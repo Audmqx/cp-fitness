@@ -38,6 +38,21 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
   guard Sanctum mal configuré rejetant les tokens client ; + plusieurs échappements unicode
   bruts dans du texte JSX (rendus littéralement `s\u00e9rie` au lieu de `série`) corrigés après
   détection visuelle en navigateur réel.
+- **Parcours athlète reconstruit fidèlement** après inspection de l'app legacy réelle en
+  navigateur (upload Litterbox déclenché depuis `legacy/`, app Workout générée ouverte et
+  utilisée comme un vrai client) : écran "Prêt à commencer ?", chrono d'exercice (préparation
+  3s puis décompte réel, ex-vérifié sur un décompte de 5s en conditions réelles), minuteur de
+  récupération auto-déclenché après validation d'une série (durée = champ `rest` de
+  l'exercice), pager d'exercices avec navigation ←/→ et barre de progression globale
+  "X / Y séries", blocs texte (retour au calme) en sous-pager ligne par ligne, modale de
+  confirmation de fin de séance, écran Résumé (notation Difficile/Correcte/Bien/Excellent,
+  douleur/gêne + zone, commentaire) envoyé au coach avec le reste des données, page
+  `/resume` dédiée (trophée + stats + détail par exercice), historique enrichi. Toute la
+  chaîne testée en conditions réelles (navigateur piloté + Laravel + BDD) : séance démarrée →
+  chrono réel exécuté jusqu'au bout → série validée avec repos réel → séance terminée →
+  synchronisée → visible dans le résumé, l'historique athlète ET l'historique coach (avec
+  badge de notation).
+
 
 ## Documentation livrée
 
@@ -60,6 +75,11 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
 - **Graphiques d'assiduité/fatigue et radar bien-être** (existaient dans legacy via Chart.js) :
   non repris — seul le graphique de progression de charges (`loadProgress`) est implémenté.
 - **Calculatrice 1RM** de l'app legacy : non portée.
+- **Regroupement en superset** (exercices "A1"/"A2" partageant une page dans le pager legacy) :
+  non repris, chaque exercice a sa propre page dans le nouveau pager (fonctionnellement
+  correct, juste moins compact visuellement pour les supersets).
+- **Son du chrono** (bip sonore de fin de décompte dans l'app legacy) : non repris, le décompte
+  est uniquement visuel.
 - **Envoi d'email d'invitation automatique** : le lien d'invitation est généré par l'API mais
   doit être partagé manuellement par le coach (copier/WhatsApp), comme décidé dans le design
   (pas de dépendance à un serveur mail).
