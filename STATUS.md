@@ -75,6 +75,20 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
   lieu d'être mappés un-à-un). Sans ce test, l'import de dossiers existants aurait
   silencieusement perdu ces données. Corrigé et reconfirmé par ré-import + lecture directe de
   l'API : tous les champs (objectifs, bien-être, suivi hebdo) arrivent maintenant intacts.
+- **Métabolisme de base + anamnèse santé + vue de profil posturale + fibres nutrition
+  comblés** après nouvelle passe d'inspection du legacy en navigateur (devtools side-by-side) :
+  calculateur Mifflin-St Jeor (MB/DET/hydratation/déficit-surplus) avec sélecteurs NAP
+  pro/sport/NEAT reproduisant exactement `getNAPMultiplier()`, vérifié en navigateur avec
+  données réelles (75kg/178cm/30ans/Homme → MB 1718 kcal, DET 2319 kcal, hydratation 3.1L,
+  identique aux calculs de `legacy/`) ; anamnèse santé complète (tags antécédents, tabac,
+  alcool, médicaments, blessures) ; 3e vue posturale « Vue de profil » (`bpProfil`) ajoutée
+  au Bilan postural avec ses propres options ; colonne fibres sur macros/aliments/repas et
+  catégorie sur aliments (bibliothèque). Bug d'API découvert et corrigé pendant la
+  vérification : `LegacyProgramImporter` ne mappait ni `napProSel/napSportSel/napNeatSel`
+  (métabolisme), ni `bpProfil` (vue de profil), ni `nutM.f`/`item.f` (fibres) — ces données
+  legacy étaient silencieusement perdues à l'import. Corrigé et reconfirmé par ré-import +
+  lecture directe de l'API. Champ `monthlyNotes` mort (jamais consommé côté UI) retiré du
+  contrat plutôt que laissé comme dette.
 
 
 ## Documentation livrée
@@ -87,8 +101,6 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
 
 ## Pas encore fait (hors scope de cette session, périmètre restant honnête)
 
-- **Vue de profil** (3e vue de posture legacy, `bpProfil` : face/profil/dos) : seules face et
-  dos ont été reprises dans l'onglet Bilan postural, la vue de profil n'a pas de champ dédié.
 - **Graphique de progression de charges** (`loadProgress`, existant) n'a pas été relié à un
   export dans le bilan mensuel (les deux onglets restent indépendants, comme dans legacy).
 - **Regroupement en superset** (exercices "A1"/"A2" partageant une page dans le pager legacy) :
