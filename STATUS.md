@@ -89,6 +89,37 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
   legacy étaient silencieusement perdues à l'import. Corrigé et reconfirmé par ré-import +
   lecture directe de l'API. Champ `monthlyNotes` mort (jamais consommé côté UI) retiré du
   contrat plutôt que laissé comme dette.
+- **6 derniers écarts fonctionnels comblés** (progression de charges reliée au bilan mensuel
+  dans l'export PDF, supersets "A1"/"A2" regroupés visuellement dans le pager athlète — port
+  fidèle de `JJ_superLetter`/`JJ_buildPages`, bip sonore de fin de chrono — port fidèle de
+  `JJ_playTones` en Web Audio API 3 tons, génération/adaptation automatique du plan de repas —
+  port fidèle de `adaptRepas()` avec sa base de 92 aliments et ses templates de recettes par
+  régime/allergies, email d'invitation automatique via Laravel Mail, code-splitting du bundle
+  front). Tous vérifiés en conditions réelles :
+  - **Progression/bilan mensuel** : sections ajoutées à l'export PDF (`ExportTab`), généré sans
+    erreur console en navigateur réel.
+  - **Supersets** : vérifié en renommant temporairement 2 exercices en `A1./A2.` sur un vrai
+    client, ouvert dans l'app Workout — les deux exercices s'affichent bien empilés sur une
+    seule page du pager (badge de bloc individuel par exercice, comme dans legacy), donnée
+    restaurée après test.
+  - **Bip sonore** : Web Audio API (3 tons 880/880/1046 Hz, mêmes enveloppes de gain que
+    `JJ_playTones`) + vibration `[300,150,300]`, déclenché aux 2 mêmes points que legacy (fin
+    de préparation, fin de chrono principal).
+  - **Génération du plan de repas** : testé en navigateur sur un vrai client (Jean Dupont,
+    75kg/178cm) — 4 repas régénérés avec aliments réels et grammages résolus, macros exactes
+    (2319 kcal = 135g P×4 + 276g G×4 + 75g L×9), persisté et relu via l'API. Fidélité vérifiée
+    ligne à ligne contre `adaptRepas()` (ratios macro par repas, seuils de déficit,
+    ajustements fins) — 2 incohérences mineures du contenu legacy sciemment préservées à
+    l'identique (non "corrigées") par exigence de fidélité.
+  - **Email d'invitation** : `ClientInviteMail` (Laravel Mail, driver `log` en dev — passer à
+    `MAIL_MAILER=smtp` en prod, voir `docs/deploiement-planethoster.md`), envoyé automatiquement
+    à la création du client et au renvoi d'invitation si une adresse est renseignée ; vérifié
+    par lecture du rendu HTML complet dans `storage/logs/laravel.log`.
+  - **Code-splitting** : plus aucun chunk > 500KB. Bundle athlète (route `/`, PWA offline)
+    passé de 1,14 Mo à 255 Ko — jsPDF/Chart.js/html2canvas ne sont plus jamais téléchargés par
+    un sportif ; le dashboard coach (`/admin/*`) et ses onglets lourds (Export, Devis/Facture,
+    Progression, Bilan mensuel, Suivi hebdo) chargent à la demande via `React.lazy`.
+
 
 
 ## Documentation livrée
@@ -99,38 +130,26 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
 - `docs/lovable-claude-workflow.md` — répartition Lovable (édite `src/**`) / Claude (édite tout,
   y compris `backend/**`), contrainte technique (1 seul `package.json` à la racine).
 
-## Pas encore fait (hors scope de cette session, périmètre restant honnête)
+## Pas encore fait (nécessite un accès que je n'ai pas dans cette session)
 
-- **Graphique de progression de charges** (`loadProgress`, existant) n'a pas été relié à un
-  export dans le bilan mensuel (les deux onglets restent indépendants, comme dans legacy).
-- **Regroupement en superset** (exercices "A1"/"A2" partageant une page dans le pager legacy) :
-  non repris, chaque exercice a sa propre page dans le nouveau pager (fonctionnellement
-  correct, juste moins compact visuellement pour les supersets).
-- **Son du chrono** (bip sonore de fin de décompte dans l'app legacy) : non repris, le décompte
-  est uniquement visuel.
-- **Génération automatique du plan de repas** (bouton "Générer/Adapter le plan de repas" de
-  l'app legacy, avec calcul DET/déficit/surplus) : la saisie manuelle des repas est disponible
-  (`NutritionTab`), mais pas l'algorithme de génération automatique.
-- **Envoi d'email d'invitation automatique** : le lien d'invitation est généré par l'API mais
-  doit être partagé manuellement par le coach (copier/WhatsApp), comme décidé dans le design
-  (pas de dépendance à un serveur mail).
-- **Déploiement réel sur Planethoster** : non fait dans cette session (pas d'accès à un compte
-  Planethoster) — le guide `docs/deploiement-planethoster.md` documente la procédure complète
-  à exécuter.
+- **Déploiement réel sur Planethoster** : non fait (pas d'accès à un compte Planethoster) — le
+  guide `docs/deploiement-planethoster.md` documente la procédure complète à exécuter,
+  y compris la config SMTP pour activer l'envoi réel des emails d'invitation
+  (`MAIL_MAILER=smtp`, sinon ils restent en `log`).
 - **Connexion effective à un dépôt GitHub + Lovable** : le repo est prêt (structure compatible)
   mais n'a pas été poussé sur GitHub ni connecté à un projet Lovable dans cette session (pas de
-  compte/repo GitHub fourni).
-- Code-splitting du bundle front (avertissement Vite sur un chunk > 500KB, à cause de
-  jsPDF/Chart.js chargés dans le même bundle que le reste) — fonctionnel mais non optimisé.
+  compte/repo GitHub fourni). Le reste (front + backend) est entièrement fonctionnel en local.
+
+Tout le périmètre fonctionnel identifiable dans le legacy sans accès externe a été comblé et
+vérifié en conditions réelles.
 
 ## Prochaines étapes suggérées
 
 1. Créer le dépôt GitHub, `git push`, connecter Lovable (voir `docs/lovable-claude-workflow.md`).
 2. Déployer le backend sur Planethoster (voir `docs/deploiement-planethoster.md`), créer la
    base MySQL de prod, exécuter les migrations, seeder le compte coach
-   (`COACH_SEED_EMAIL`/`COACH_SEED_PASSWORD` dans `backend/.env`).
+   (`COACH_SEED_EMAIL`/`COACH_SEED_PASSWORD` dans `backend/.env`), configurer le SMTP pour les
+   emails d'invitation.
 3. Migrer les dossiers clients existants via `POST /api/coach/clients/import` (export JSON
-   depuis l'app legacy).
-4. Compléter les modules restants listés ci-dessus selon la priorité du coach (bilans
-   posturaux/tests physiques et calculatrice 1RM sont probablement les plus utilisés au
-   quotidien, à juger avec l'utilisateur final).
+   depuis l'app legacy), puis "Renvoyer l'invitation" sur chaque fiche pour générer leur premier
+   lien/email d'activation.

@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Coach\SaveProgramRequest;
 use App\Http\Requests\Coach\StoreClientRequest;
 use App\Http\Requests\Coach\UpdateClientRequest;
+use App\Mail\ClientInviteMail;
 use App\Models\Client;
 use App\Services\LegacyProgramImporter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class ClientController extends Controller
@@ -41,6 +43,8 @@ class ClientController extends Controller
         ]);
 
         $client->program()->create(['data' => LegacyProgramImporter::emptyData()]);
+
+        $this->sendInviteEmail($request, $client, $token);
 
         return response()->json([
             'client' => $client->toProfileArray(),
@@ -120,6 +124,8 @@ class ClientController extends Controller
 
         $client->update($update);
 
+        $this->sendInviteEmail($request, $client, $token);
+
         return response()->json(['inviteLink' => $this->inviteLink($token)]);
     }
 
@@ -169,5 +175,18 @@ class ClientController extends Controller
     private function inviteLink(string $token): string
     {
         return rtrim(config('app.frontend_url'), '/').'/activer/'.$token;
+    }
+
+    private function sendInviteEmail(Request $request, Client $client, string $token): void
+    {
+        if (! $client->email) {
+            return;
+        }
+
+        Mail::to($client->email)->send(new ClientInviteMail(
+            clientName: $client->name,
+            coachName: $request->user()->name,
+            inviteLink: $this->inviteLink($token),
+        ));
     }
 }

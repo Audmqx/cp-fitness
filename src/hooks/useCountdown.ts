@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { initTimerAudio, playTimerDing } from '@/lib/timer-sound'
 
 type CountdownPhase = 'idle' | 'prepare' | 'running'
 
@@ -20,9 +21,11 @@ export function useCountdown(onComplete?: () => void) {
       setState((prev) => {
         if (prev.secondsLeft <= 1) {
           if (prev.phase === 'prepare') {
+            playTimerDing()
             return { ...prev, phase: 'running', secondsLeft: prev.total }
           }
           clearInterval(interval)
+          playTimerDing()
           onCompleteRef.current?.()
           return { phase: 'idle', secondsLeft: 0, total: 0, label: '' }
         }
@@ -33,6 +36,7 @@ export function useCountdown(onComplete?: () => void) {
   }, [state.phase])
 
   function start(totalSeconds: number, label: string, prepareSeconds = 0) {
+    initTimerAudio()
     if (prepareSeconds > 0) {
       setState({ phase: 'prepare', secondsLeft: prepareSeconds, total: totalSeconds, label })
     } else {

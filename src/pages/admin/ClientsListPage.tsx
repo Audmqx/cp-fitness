@@ -45,6 +45,7 @@ export function ClientsListPage() {
   const [form, setForm] = useState(emptyForm)
   const [creating, setCreating] = useState(false)
   const [inviteLink, setInviteLink] = useState<string | null>(null)
+  const [invitedByEmail, setInvitedByEmail] = useState(false)
   const [importing, setImporting] = useState(false)
 
   async function loadClients() {
@@ -100,6 +101,7 @@ export function ClientsListPage() {
       }
       const result = await createClient(payload)
       setInviteLink(result.inviteLink)
+      setInvitedByEmail(Boolean(payload.email))
     } catch {
       toast.error('Échec de la création du client.')
     } finally {
@@ -111,6 +113,7 @@ export function ClientsListPage() {
     setDialogOpen(false)
     setForm(emptyForm)
     setInviteLink(null)
+    setInvitedByEmail(false)
     loadClients()
   }
 
@@ -144,7 +147,9 @@ export function ClientsListPage() {
                   <DialogTitle>Client créé</DialogTitle>
                 </DialogHeader>
                 <p className="text-sm text-muted-foreground">
-                  Partagez ce lien avec le client pour qu'il active son compte.
+                  {invitedByEmail
+                    ? 'Un email d\u2019invitation a été envoyé au client. Vous pouvez aussi partager ce lien directement.'
+                    : "Partagez ce lien avec le client pour qu'il active son compte."}
                 </p>
                 <Input readOnly value={inviteLink} onFocus={(event) => event.target.select()} />
                 <DialogFooter>

@@ -15,7 +15,11 @@ séparé** (`backend/`, déployé sur Planethoster, édité uniquement via Claud
 5. `cd backend && composer install --no-dev --optimize-autoloader`.
 6. `.env`: `DB_CONNECTION=mysql` + identifiants de la base, `APP_URL=https://api.votredomaine.com`,
    `CORS_ALLOWED_ORIGINS=https://votredomaine.com` (ou l'URL Lovable/Vercel du front en prod),
-   `FRONTEND_URL=https://votredomaine.com` (sert à générer les liens d'invitation client).
+   `FRONTEND_URL=https://votredomaine.com` (sert à générer les liens d'invitation client),
+   `MAIL_MAILER=smtp` + `MAIL_HOST`/`MAIL_PORT`/`MAIL_USERNAME`/`MAIL_PASSWORD` d'un compte email
+   cPanel (Email Accounts → créer `noreply@votredomaine.com`, host/port SMTP visibles dans
+   "Configurer le client de messagerie") — sans ça, l'email d'invitation automatique au client
+   reste en `MAIL_MAILER=log` (écrit dans `storage/logs/laravel.log`, jamais envoyé).
 7. `php artisan key:generate --force && php artisan migrate --force && php artisan storage:link`.
 8. Document root du sous-domaine → `backend/public`. Activer AutoSSL.
 
@@ -58,8 +62,9 @@ Claude peut l'éditer).
 2. `POST https://api.votredomaine.com/api/coach/clients/import` (authentifié en coach) avec ce
    JSON en corps de requête — crée le client + son programme dans la nouvelle base.
 3. Vérifier dans `/admin` que chaque client importé a les bonnes données, puis "Renvoyer
-   l'invitation" pour générer son lien d'activation permanent (à partager comme avant, via
-   WhatsApp/copier).
+   l'invitation" pour générer son lien d'activation permanent — envoyé automatiquement par email
+   si le client a une adresse renseignée (sinon, le lien reste affiché à copier/partager
+   manuellement, comme avant).
 4. Une fois tous les dossiers migrés et vérifiés, retirer `legacy/CP_Coaching_Premium_V15.html`
    de toute distribution active (le garder en référence dans le repo suffit).
 

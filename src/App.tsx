@@ -1,18 +1,26 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { AdminLayout } from '@/components/admin/AdminLayout'
 import { AthleteLayout } from '@/components/athlete/AthleteLayout'
 import { ProtectedCoachRoute } from '@/components/ProtectedCoachRoute'
 import { ProtectedClientRoute } from '@/components/ProtectedClientRoute'
-import { CoachLoginPage } from '@/pages/admin/CoachLoginPage'
-import { ClientsListPage } from '@/pages/admin/ClientsListPage'
-import { ClientDetailPage } from '@/pages/admin/ClientDetailPage'
-import { LibraryPage } from '@/pages/admin/LibraryPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
 import { ResumePage } from '@/pages/athlete/ResumePage'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
+
+// Chargées à la demande : le dashboard coach embarque jsPDF/Chart.js, inutiles au bundle
+// athlète (PWA offline-first, doit rester léger).
+const CoachLoginPage = lazy(() => import('@/pages/admin/CoachLoginPage').then((m) => ({ default: m.CoachLoginPage })))
+const ClientsListPage = lazy(() => import('@/pages/admin/ClientsListPage').then((m) => ({ default: m.ClientsListPage })))
+const ClientDetailPage = lazy(() => import('@/pages/admin/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage })))
+const LibraryPage = lazy(() => import('@/pages/admin/LibraryPage').then((m) => ({ default: m.LibraryPage })))
+
+function AdminPageFallback() {
+  return <p className="p-6 text-sm text-muted-foreground">Chargement…</p>
+}
 
 export default function App() {
   return (
@@ -28,12 +36,40 @@ export default function App() {
           </Route>
         </Route>
 
-        <Route path="/admin/login" element={<CoachLoginPage />} />
+        <Route
+          path="/admin/login"
+          element={
+            <Suspense fallback={<AdminPageFallback />}>
+              <CoachLoginPage />
+            </Suspense>
+          }
+        />
         <Route element={<ProtectedCoachRoute />}>
           <Route element={<AdminLayout />}>
-            <Route path="/admin" element={<ClientsListPage />} />
-            <Route path="/admin/clients/:id" element={<ClientDetailPage />} />
-            <Route path="/admin/library" element={<LibraryPage />} />
+            <Route
+              path="/admin"
+              element={
+                <Suspense fallback={<AdminPageFallback />}>
+                  <ClientsListPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/admin/clients/:id"
+              element={
+                <Suspense fallback={<AdminPageFallback />}>
+                  <ClientDetailPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/admin/library"
+              element={
+                <Suspense fallback={<AdminPageFallback />}>
+                  <LibraryPage />
+                </Suspense>
+              }
+            />
           </Route>
         </Route>
       </Routes>

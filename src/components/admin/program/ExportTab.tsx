@@ -136,13 +136,47 @@ export function ExportTab({ client, program }: ExportTabProps) {
       }
     }
 
+    if (program.loadProgress.length > 0) {
+      doc.addPage()
+      y = MARGIN
+      heading('Progression des charges')
+      const weekCount = Math.max(0, ...program.loadProgress.map((line) => line.values.length))
+      const weekWidth = Math.max(10, Math.floor(140 / Math.max(1, weekCount)))
+      row(['Exercice', ...Array.from({ length: weekCount }, (_, i) => `S${i + 1}`), 'Delta'], [40, ...Array(weekCount).fill(weekWidth), 20])
+      for (const line of program.loadProgress) {
+        const numeric = line.values.filter((v): v is number => v !== null && Number.isFinite(v))
+        const delta =
+          numeric.length >= 2
+            ? `${numeric[numeric.length - 1] - numeric[0] >= 0 ? '+' : ''}${(numeric[numeric.length - 1] - numeric[0]).toFixed(1)}kg`
+            : '—'
+        row(
+          [line.label, ...line.values.map((v) => (v === null ? '—' : String(v))), delta],
+          [40, ...Array(weekCount).fill(weekWidth), 20],
+        )
+      }
+      y += 4
+    }
+
+    if (program.monthlyMetrics.length > 0) {
+      heading('Bilan mensuel — métriques corporelles')
+      row(['Mesure', 'Départ', 'Actuel', 'Évolution'], [55, 30, 30, 60])
+      for (const metric of program.monthlyMetrics) {
+        const evolution =
+          Number.isFinite(metric.start) && Number.isFinite(metric.current)
+            ? `${metric.current - metric.start >= 0 ? '+' : ''}${(metric.current - metric.start).toFixed(1)} ${metric.unit}`
+            : '—'
+        row([metric.label, String(metric.start), String(metric.current), evolution], [55, 30, 30, 60])
+      }
+    }
+
     doc.save(`programme_${client.name.replace(/\s+/g, '_')}.pdf`)
   }
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        Génère un PDF complet du programme : phases, planning, séances détaillées et nutrition.
+        Génère un PDF complet du programme : phases, planning, séances détaillées, nutrition,
+        progression des charges et bilan mensuel.
       </p>
       <Button onClick={generate} className="self-start">
         Générer le PDF du programme

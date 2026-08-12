@@ -1,8 +1,13 @@
+import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import type { ProgramData } from '@/api/coachApi'
+import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { generateMealPlan } from '@/lib/meal-generator'
+import { calculateBmr, napMultiplier } from '@/lib/protocols'
 
 type Nutrition = ProgramData['nutrition']
 type Meal = Nutrition['meals'][number]
@@ -10,13 +15,14 @@ type MealItem = Meal['items'][number]
 type Supplement = Nutrition['supplements'][number]
 
 interface NutritionTabProps {
+  client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
 }
 
 const MACRO_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'] as const
 
-export function NutritionTab({ program, onChange }: NutritionTabProps) {
+export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
   const nutrition = program.nutrition
 
   function update(patch: Partial<Nutrition>) {
@@ -36,8 +42,80 @@ export function NutritionTab({ program, onChange }: NutritionTabProps) {
     update({ supplements: nutrition.supplements.map((supplement, i) => (i === index ? { ...supplement, ...patch } : supplement)) })
   }
 
+  const [kcalMode, setKcalMode] = useState<'det' | 'def' | 'sur' | 'manual'>('det')
+  const [manualKcal, setManualKcal] = useState('')
+
+  const napX = napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat)
+  const bmr = useMemo(
+    () => calculateBmr(client.weightKg ?? 0, client.heightCm ?? 0, client.age ?? 0, client.sex ?? ''),
+    [client.weightKg, client.heightCm, client.age, client.sex],
+  )
+  const det = bmr !== null ? Math.round(bmr * napX) : null
+  const targetKcal =
+    kcalMode === 'det' ? det : kcalMode === 'def' ? (det !== null ? det - 500 : null) : kcalMode === 'sur' ? (det !== null ? det + 300 : null) : Number(manualKcal) || null
+
+  function handleGenerate() {
+    if (!targetKcal) {
+      toast.error('Définissez d’abord les kcal via Entretien / Déficit / Surplus / Manuel.')
+      return
+    }
+    const weightKg = client.weightKg ?? 0
+    if (weightKg < 30 || weightKg > 300) {
+      toast.error(`Vérifiez le poids du client (valeur aberrante : ${weightKg} kg).`)
+      return
+    }
+    const heightCm = client.heightCm ?? 0
+    if (heightCm < 100 || heightCm > 230) {
+      toast.error(`Vérifiez la taille du client (valeur aberrante : ${heightCm} cm).`)
+      return
+    }
+    const result = generateMealPlan({
+      targetKcal,
+      weightKg,
+      diet: program.nutritionAnamnesis.diet,
+      allergies: program.nutritionAnamnesis.allergies,
+      aversions: program.nutritionAnamnesis.aversions,
+      maintenanceKcal: det,
+      mealNames: nutrition.meals.map((meal) => meal.name),
+    })
+    update({ macros: result.macros, meals: result.meals })
+    toast.success('Plan de repas régénéré.')
+  }
+
   return (
     <div className="flex flex-col gap-6">
+      <section className="rounded-lg border border-dashed p-3">
+        <h3 className="mb-2 text-sm font-semibold">Génération automatique du plan de repas</h3>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label>Kcal cible</Label>
+            <Select value={kcalMode} onValueChange={(value) => setKcalMode(value as typeof kcalMode)}>
+              <SelectTrigger className="w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="det">Entretien{det !== null ? ` — ${det} kcal` : ''}</SelectItem>
+                <SelectItem value="def">Déficit -500{det !== null ? ` — ${det - 500} kcal` : ''}</SelectItem>
+                <SelectItem value="sur">Surplus +300{det !== null ? ` — ${det + 300} kcal` : ''}</SelectItem>
+                <SelectItem value="manual">Manuel</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {kcalMode === 'manual' && (
+            <div className="flex flex-col gap-1.5">
+              <Label>Kcal manuel</Label>
+              <Input type="number" className="w-32" value={manualKcal} onChange={(event) => setManualKcal(event.target.value)} />
+            </div>
+          )}
+          <Button type="button" onClick={handleGenerate}>
+            ⚡ Générer / Adapter le plan de repas
+          </Button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Régénère intégralement les macros et les repas à partir de la cible kcal, du régime, des allergies et des aversions du client.
+        </p>
+      </section>
+
       <section>
         <h3 className="mb-2 text-sm font-semibold">Macros journalières</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">

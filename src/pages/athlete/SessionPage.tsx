@@ -19,6 +19,7 @@ import {
   parseDurationSeconds,
   parseRestSeconds,
   rowSetCount,
+  type ExerciseItem,
   type WorkoutPage,
 } from '@/lib/workout'
 
@@ -144,19 +145,21 @@ export function SessionPage() {
     let hasKg = true
     pages.forEach((page) => {
       if (page.type !== 'exercise') return
-      const rowSlots = slots[page.rowKey] ?? []
-      const done = rowSlots.filter((slot): slot is NonNullable<SetSlot> => Boolean(slot))
-      if (done.length === 0) return
-      sets[page.row.exercise] = done
-      totalSetsDone += done.length
-      done.forEach((slot) => {
-        const load = parseFloat(slot.load)
-        const reps = parseFloat(slot.reps)
-        if (Number.isFinite(load) && Number.isFinite(reps)) {
-          totalKg += load * reps
-        } else {
-          hasKg = false
-        }
+      page.items.forEach((item) => {
+        const rowSlots = slots[item.rowKey] ?? []
+        const done = rowSlots.filter((slot): slot is NonNullable<SetSlot> => Boolean(slot))
+        if (done.length === 0) return
+        sets[item.row.exercise] = done
+        totalSetsDone += done.length
+        done.forEach((slot) => {
+          const load = parseFloat(slot.load)
+          const reps = parseFloat(slot.reps)
+          if (Number.isFinite(load) && Number.isFinite(reps)) {
+            totalKg += load * reps
+          } else {
+            hasKg = false
+          }
+        })
       })
     })
 
@@ -266,11 +269,11 @@ export function SessionPage() {
           {currentPage.type === 'exercise' ? (
             <ExercisePageCard
               page={currentPage}
-              slotValues={slots[currentPage.rowKey] ?? []}
-              onValidateSlot={(slotIndex, load, reps, note) =>
-                validateSlot(currentPage.rowKey, slotIndex, load, reps, note, parseRestSeconds(currentPage.row.rest))
+              slots={slots}
+              onValidateSlot={(rowKey, slotIndex, load, reps, note, restSeconds) =>
+                validateSlot(rowKey, slotIndex, load, reps, note, restSeconds)
               }
-              onStartChrono={(seconds, label) => startExerciseChrono(currentPage.rowKey, seconds, label)}
+              onStartChrono={(rowKey, seconds, label) => startExerciseChrono(rowKey, seconds, label)}
               countdownActive={countdown.phase !== 'idle'}
             />
           ) : (
@@ -335,14 +338,41 @@ export function SessionPage() {
 
 interface ExercisePageCardProps {
   page: Extract<WorkoutPage, { type: 'exercise' }>
+  slots: Record<string, SetSlot[]>
+  onValidateSlot: (rowKey: string, slotIndex: number, load: string, reps: string, note: string, restSeconds: number) => void
+  onStartChrono: (rowKey: string, seconds: number, label: string) => void
+  countdownActive: boolean
+}
+
+function ExercisePageCard({ page, slots, onValidateSlot, onStartChrono, countdownActive }: ExercisePageCardProps) {
+  return (
+    <div className="flex flex-col gap-3">
+      {page.items.map((item) => (
+        <ExerciseCard
+          key={item.rowKey}
+          item={item}
+          slotValues={slots[item.rowKey] ?? []}
+          onValidateSlot={(slotIndex, load, reps, note) =>
+            onValidateSlot(item.rowKey, slotIndex, load, reps, note, parseRestSeconds(item.row.rest))
+          }
+          onStartChrono={(seconds, label) => onStartChrono(item.rowKey, seconds, label)}
+          countdownActive={countdownActive}
+        />
+      ))}
+    </div>
+  )
+}
+
+interface ExerciseCardProps {
+  item: ExerciseItem
   slotValues: SetSlot[]
   onValidateSlot: (slotIndex: number, load: string, reps: string, note: string) => void
   onStartChrono: (seconds: number, label: string) => void
   countdownActive: boolean
 }
 
-function ExercisePageCard({ page, slotValues, onValidateSlot, onStartChrono, countdownActive }: ExercisePageCardProps) {
-  const { row } = page
+function ExerciseCard({ item, slotValues, onValidateSlot, onStartChrono, countdownActive }: ExerciseCardProps) {
+  const { row, blockTitle } = item
   const timed = isTimedRow(row)
   const setCount = rowSetCount(row)
   const durationSeconds = timed ? (parseDurationSeconds(row.reps) ?? 0) : 0
@@ -351,7 +381,7 @@ function ExercisePageCard({ page, slotValues, onValidateSlot, onStartChrono, cou
     <Card>
       <CardHeader className="gap-1 pb-2">
         <span className="w-fit rounded-full border bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-          {page.blockTitle}
+          {blockTitle}
         </span>
         <CardTitle className="text-lg">{row.exercise}</CardTitle>
         <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">

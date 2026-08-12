@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -12,21 +12,32 @@ import {
   type ClientProfile,
   type ProgramData,
 } from '@/api/coachApi'
-import { ExportTab } from '@/components/admin/program/ExportTab'
-import { InvoiceTab } from '@/components/admin/program/InvoiceTab'
-import { MonthlyBilanTab } from '@/components/admin/program/MonthlyBilanTab'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
 import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
 import { PhysicalTestsTab } from '@/components/admin/program/PhysicalTestsTab'
 import { PostureTab } from '@/components/admin/program/PostureTab'
 import { ProfileTab } from '@/components/admin/program/ProfileTab'
-import { ProgressTab } from '@/components/admin/program/ProgressTab'
 import { ScheduleTab } from '@/components/admin/program/ScheduleTab'
 import { SessionsTab } from '@/components/admin/program/SessionsTab'
-import { WeeklyTrackingTab } from '@/components/admin/program/WeeklyTrackingTab'
 import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
 import { normalizeProgram } from '@/lib/program-defaults'
+
+// Chargées à la demande : ces onglets embarquent chart.js/jsPDF, inutiles tant que le coach
+// n'y clique pas.
+const ExportTab = lazy(() => import('@/components/admin/program/ExportTab').then((m) => ({ default: m.ExportTab })))
+const InvoiceTab = lazy(() => import('@/components/admin/program/InvoiceTab').then((m) => ({ default: m.InvoiceTab })))
+const MonthlyBilanTab = lazy(() =>
+  import('@/components/admin/program/MonthlyBilanTab').then((m) => ({ default: m.MonthlyBilanTab })),
+)
+const ProgressTab = lazy(() => import('@/components/admin/program/ProgressTab').then((m) => ({ default: m.ProgressTab })))
+const WeeklyTrackingTab = lazy(() =>
+  import('@/components/admin/program/WeeklyTrackingTab').then((m) => ({ default: m.WeeklyTrackingTab })),
+)
+
+function TabFallback() {
+  return <p className="text-sm text-muted-foreground">Chargement…</p>
+}
 
 export function ClientDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -82,7 +93,11 @@ export function ClientDetailPage() {
     try {
       const link = await resendInvite(clientId)
       navigator.clipboard.writeText(link)
-      toast.success('Invitation renvoyée, lien copié dans le presse-papiers.')
+      toast.success(
+        client?.email
+          ? 'Invitation renvoyée par email, lien également copié dans le presse-papiers.'
+          : 'Invitation renvoyée, lien copié dans le presse-papiers.',
+      )
     } catch {
       toast.error("Échec du renvoi de l'invitation.")
     }
@@ -158,28 +173,38 @@ export function ClientDetailPage() {
           <SessionsTab program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="nutrition">
-          <NutritionTab program={program} onChange={handleProgramChange} />
+          <NutritionTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="progress">
-          <ProgressTab program={program} onChange={handleProgramChange} />
+          <Suspense fallback={<TabFallback />}>
+            <ProgressTab program={program} onChange={handleProgramChange} />
+          </Suspense>
         </TabsContent>
         <TabsContent value="tracking">
-          <WeeklyTrackingTab program={program} onChange={handleProgramChange} />
+          <Suspense fallback={<TabFallback />}>
+            <WeeklyTrackingTab program={program} onChange={handleProgramChange} />
+          </Suspense>
         </TabsContent>
         <TabsContent value="monthly">
-          <MonthlyBilanTab program={program} onChange={handleProgramChange} />
+          <Suspense fallback={<TabFallback />}>
+            <MonthlyBilanTab program={program} onChange={handleProgramChange} />
+          </Suspense>
         </TabsContent>
         <TabsContent value="onerm">
           <OneRmTab />
         </TabsContent>
         <TabsContent value="invoice">
-          <InvoiceTab client={client} program={program} onChange={handleProgramChange} />
+          <Suspense fallback={<TabFallback />}>
+            <InvoiceTab client={client} program={program} onChange={handleProgramChange} />
+          </Suspense>
         </TabsContent>
         <TabsContent value="history">
           <WorkoutHistoryTab clientId={clientId} />
         </TabsContent>
         <TabsContent value="export">
-          <ExportTab client={client} program={program} />
+          <Suspense fallback={<TabFallback />}>
+            <ExportTab client={client} program={program} />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </div>
