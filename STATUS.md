@@ -22,6 +22,11 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
     connexion, séance (validation de séries, fin de séance), historique — **offline-first**
     (cache IndexedDB du programme, file d'attente locale des séances terminées, synchro
     automatique au retour réseau, idempotente côté serveur).
+- **Identité visuelle** : la palette shadcn par défaut (claire, neutre) ne reprenait pas la
+  charte de `legacy/` (navy `#0B0D12` + or `#C9A84C`, extraite de `legacy/CP_Coaching_Premium_V15.html:26-31`).
+  Corrigé après vérification côté à côte en navigateur réel des deux apps : `src/index.css`
+  porte maintenant les mêmes tons (fond navy, accent or, rayon 8px identique) sur les tokens
+  CSS shadcn (`--background`, `--primary`, etc.), dans une version plus épurée que l'original.
 - **Flux vérifié en conditions réelles** (navigateur piloté + vrai serveur Laravel +
   vraie base de données) : connexion coach → création client → lien d'invitation → activation
   compte athlète → chargement du programme → édition de séance côté coach → sauvegarde →
