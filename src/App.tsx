@@ -11,6 +11,7 @@ import { LibraryPage } from '@/pages/admin/LibraryPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
+import { ResumePage } from '@/pages/athlete/ResumePage'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
         <Route element={<ProtectedClientRoute />}>
           <Route element={<AthleteLayout />}>
             <Route path="/" element={<SessionPage />} />
+            <Route path="/resume" element={<ResumePage />} />
             <Route path="/historique" element={<HistoryPage />} />
           </Route>
         </Route>

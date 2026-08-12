@@ -22,6 +22,9 @@ export function AthleteLayout() {
         <Link to="/" className="text-sm">
           Séance
         </Link>
+        <Link to="/resume" className="text-sm">
+          Résumé
+        </Link>
         <Link to="/historique" className="text-sm">
           Historique
         </Link>

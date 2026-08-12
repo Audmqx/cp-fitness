@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { fetchClientWorkoutLogs, type WorkoutLog } from '@/api/coachApi'
+
+const RATING_LABELS: Record<number, string> = { 1: 'Difficile', 2: 'Correcte', 3: 'Bien', 4: 'Excellent' }
 
 interface WorkoutHistoryTabProps {
   clientId: number
@@ -48,9 +51,12 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
               {log.totalKg != null ? ` · ${log.totalKg} kg` : ''}
             </span>
           </div>
-          {log.painPresent && (
-            <p className="mt-1 text-sm text-destructive">Douleur signalée{log.painZone ? ` (${log.painZone})` : ''}</p>
-          )}
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            {log.rating !== null ? <Badge variant="secondary">{RATING_LABELS[log.rating] ?? log.rating}</Badge> : null}
+            {log.painPresent ? (
+              <Badge variant="destructive">Douleur{log.painZone ? ` — ${log.painZone}` : ''}</Badge>
+            ) : null}
+          </div>
           {log.comment && <p className="mt-1 text-sm text-muted-foreground">{log.comment}</p>}
         </div>
       ))}
