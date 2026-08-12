@@ -146,19 +146,19 @@ export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileT
               onChange={(event) => updateObjective('constraints', event.target.value)}
             />
           </Field>
-          <Field label="Notes de santé">
+          <Field label="Historique sportif">
             <Textarea
               value={program.objectives.healthNotes}
               onChange={(event) => updateObjective('healthNotes', event.target.value)}
             />
           </Field>
-          <Field label="Autres détails">
+          <Field label="Disponibilités">
             <Textarea
               value={program.objectives.otherDetails}
               onChange={(event) => updateObjective('otherDetails', event.target.value)}
             />
           </Field>
-          <Field label="Motivation">
+          <Field label="Matériel disponible">
             <Textarea
               value={program.objectives.motivation}
               onChange={(event) => updateObjective('motivation', event.target.value)}

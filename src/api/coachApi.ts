@@ -1,4 +1,5 @@
 import { createApi, COACH_TOKEN_KEY } from './http'
+import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/lib/protocols'
 
 export const coachApi = createApi(COACH_TOKEN_KEY, () => {
   window.location.href = '/admin/login'
@@ -80,8 +81,15 @@ export interface ProgramData {
     alcohol: string
   }
   painPoints: { zone: string; type: string; intensity: string; trigger: string }[]
-  postureProtocol: { mobility: unknown[]; muscle: unknown[] }
-  physicalTests: { cardio: unknown[]; strength: unknown[] }
+  postureProtocol: {
+    frontView: string
+    backView: string
+    observation: string
+    mobility: MobilityRow[]
+    muscle: MuscleRow[]
+    attentionNotes: string
+  }
+  physicalTests: { cardio: CardioTestRow[]; strength: StrengthTestRow[] }
   phases: { label: string; weeks: number; description: string; intensityPct: number; color: string }[]
   weeklySchedule: { day: string; description: string; color: string }[]
   sessions: ProgramSession[]
@@ -91,11 +99,24 @@ export interface ProgramData {
     rules: string[]
     supplements: { name: string; dose: string; timing: string; note: string }[]
   }
-  weeklyTracking: { weekIndex: number; daysDone: boolean[]; fatigueScore: number; comment: string }[]
+  weeklyTracking: {
+    dayLabels: string[]
+    weeks: { daysDone: boolean[]; fatigueScore: number; comment: string }[]
+  }
   loadProgress: { label: string; values: (number | null)[]; color: string }[]
   wellbeing: Record<string, { initial: number; current: number }>
   monthlyMetrics: { label: string; start: number; current: number; unit: string; step: number; direction: string }[]
-  invoice: { lines: { description: string; qty: number; unitPrice: number }[] }
+  invoice: {
+    number: string
+    date: string
+    type: 'Devis' | 'Facture'
+    validity: string
+    provider: string
+    client: string
+    notes: string
+    tvaPercent: number
+    lines: { description: string; qty: number; unitPrice: number }[]
+  }
 }
 
 export interface WorkoutLog {

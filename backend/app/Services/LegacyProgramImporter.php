@@ -34,7 +34,14 @@ class LegacyProgramImporter
                 'alcohol' => '',
             ],
             'painPoints' => [],
-            'postureProtocol' => ['mobility' => [], 'muscle' => []],
+            'postureProtocol' => [
+                'frontView' => '',
+                'backView' => '',
+                'observation' => '',
+                'mobility' => [],
+                'muscle' => [],
+                'attentionNotes' => '',
+            ],
             'physicalTests' => ['cardio' => [], 'strength' => []],
             'phases' => [],
             'weeklySchedule' => [],
@@ -45,18 +52,31 @@ class LegacyProgramImporter
                 'rules' => [],
                 'supplements' => [],
             ],
-            'weeklyTracking' => [],
+            'weeklyTracking' => [
+                'dayLabels' => ['Lundi A', 'Mercredi B', 'Vendredi C'],
+                'weeks' => [],
+            ],
             'loadProgress' => [],
             'wellbeing' => [
-                'energy' => ['initial' => 0, 'current' => 0],
-                'sleep' => ['initial' => 0, 'current' => 0],
-                'recovery' => ['initial' => 0, 'current' => 0],
-                'motivation' => ['initial' => 0, 'current' => 0],
-                'nutrition' => ['initial' => 0, 'current' => 0],
-                'hydration' => ['initial' => 0, 'current' => 0],
+                'energie' => ['initial' => 5, 'current' => 5],
+                'sommeil' => ['initial' => 5, 'current' => 5],
+                'recup' => ['initial' => 5, 'current' => 5],
+                'motiv' => ['initial' => 5, 'current' => 5],
+                'nutri' => ['initial' => 5, 'current' => 5],
+                'hydra' => ['initial' => 5, 'current' => 5],
             ],
             'monthlyMetrics' => [],
-            'invoice' => ['lines' => []],
+            'invoice' => [
+                'number' => '',
+                'date' => '',
+                'type' => 'Devis',
+                'validity' => '30 jours',
+                'provider' => '',
+                'client' => '',
+                'notes' => '',
+                'tvaPercent' => 0,
+                'lines' => [],
+            ],
         ];
     }
 
@@ -104,33 +124,40 @@ class LegacyProgramImporter
                 'trigger' => (string) ($row['declencheur'] ?? ''),
             ], $this->arr($legacy['douleurRows'] ?? [])),
             'postureProtocol' => [
+                'frontView' => $this->str($legacy, 'bpFace'),
+                'backView' => $this->str($legacy, 'bpDos'),
+                'observation' => $this->str($legacy, 'bpObs'),
                 'mobility' => array_map(fn (array $row) => [
-                    'movement' => (string) ($row['g'] ?? ''),
-                    'joints' => (string) ($row['art'] ?? ''),
-                    'side' => (string) ($row['cote'] ?? ''),
+                    'targetArea' => (string) ($row['art'] ?? ''),
+                    'test' => (string) ($row['g'] ?? ''),
+                    'side' => (string) ($row['cote'] ?? 'Bi'),
+                    'minutes' => is_numeric($row['dur'] ?? null) ? (float) $row['dur'] : 2,
                     'score' => (string) ($row['score'] ?? ''),
-                    'limitSign' => (string) ($row['lim'] ?? ''),
-                    'referenceStandard' => (string) ($row['ref'] ?? ''),
+                    'alertLimit' => (string) ($row['lim'] ?? ''),
+                    'normal' => (string) ($row['ref'] ?? ''),
                 ], $this->arr($legacy['mobRows'] ?? [])),
                 'muscle' => array_map(fn (array $row) => [
-                    'muscle' => (string) ($row['n'] ?? ''),
-                    'side' => (string) ($row['cote'] ?? ''),
+                    'name' => (string) ($row['n'] ?? ''),
+                    'side' => (string) ($row['cote'] ?? 'Bi'),
                     'level' => (string) ($row['niveau'] ?? ''),
                 ], $this->arr($legacy['muscleRows'] ?? [])),
+                'attentionNotes' => $this->str($legacy, 'bpReco'),
             ],
             'physicalTests' => [
                 'cardio' => array_map(fn (array $row) => [
                     'test' => (string) ($row['test'] ?? ''),
-                    'level' => (string) ($row['niveau'] ?? ''),
+                    'level' => (string) ($row['niveau'] ?? 'Débutant'),
+                    'minutes' => is_numeric($row['dur'] ?? null) ? (float) $row['dur'] : 8,
                     'result' => (string) ($row['resultat'] ?? ''),
                     'interpretation' => (string) ($row['interpretation'] ?? ''),
                 ], $this->arr($legacy['cardioRows'] ?? [])),
                 'strength' => array_map(fn (array $row) => [
-                    'movement' => (string) ($row['g'] ?? ''),
-                    'side' => (string) ($row['cote'] ?? ''),
+                    'test' => (string) ($row['g'] ?? ''),
+                    'side' => (string) ($row['cote'] ?? 'Bi'),
+                    'minutes' => is_numeric($row['dur'] ?? null) ? (float) $row['dur'] : 1.5,
                     'score' => (string) ($row['score'] ?? ''),
-                    'limitSign' => (string) ($row['lim'] ?? ''),
-                    'referenceStandard' => (string) ($row['ref'] ?? ''),
+                    'alertLimit' => (string) ($row['lim'] ?? ''),
+                    'normal' => (string) ($row['ref'] ?? ''),
                 ], $this->arr($legacy['forceRows'] ?? [])),
             ],
             'phases' => array_map(fn (array $row) => [
@@ -176,24 +203,26 @@ class LegacyProgramImporter
                     'note' => (string) ($supplement['nt'] ?? ''),
                 ], $this->arr($legacy['suppls'] ?? [])),
             ],
-            'weeklyTracking' => array_values(array_map(fn (array $week, int $index) => [
-                'weekIndex' => $index,
-                'daysDone' => array_map(fn ($done) => (bool) $done, $this->arr($week['j'] ?? [])),
-                'fatigueScore' => (int) ($week['f'] ?? 0),
-                'comment' => (string) ($week['c'] ?? ''),
-            ], $this->arr($legacy['wkD'] ?? []), array_keys($this->arr($legacy['wkD'] ?? [])))),
+            'weeklyTracking' => [
+                'dayLabels' => array_values(array_map(fn ($day) => (string) $day, $this->arr($legacy['suivJ'] ?? ['Lundi A', 'Mercredi B', 'Vendredi C']))),
+                'weeks' => array_values(array_map(fn (array $week) => [
+                    'daysDone' => array_map(fn ($done) => (bool) $done, $this->arr($week['j'] ?? [])),
+                    'fatigueScore' => (int) ($week['f'] ?? 0),
+                    'comment' => (string) ($week['c'] ?? ''),
+                ], $this->arr($legacy['wkD'] ?? []))),
+            ],
             'loadProgress' => array_map(fn (array $row) => [
                 'label' => (string) ($row['l'] ?? ''),
                 'values' => array_map(fn ($v) => $v === '' || $v === null ? null : $v, $this->arr($row['v'] ?? [])),
                 'color' => (string) ($row['c'] ?? ''),
             ], $this->arr($legacy['pRows'] ?? [])),
             'wellbeing' => [
-                'energy' => $this->wellbeingScale($legacy, 'energie'),
-                'sleep' => $this->wellbeingScale($legacy, 'sommeil'),
-                'recovery' => $this->wellbeingScale($legacy, 'recup'),
-                'motivation' => $this->wellbeingScale($legacy, 'motiv'),
-                'nutrition' => $this->wellbeingScale($legacy, 'nutri'),
-                'hydration' => $this->wellbeingScale($legacy, 'hydra'),
+                'energie' => $this->wellbeingScale($legacy, 'energie'),
+                'sommeil' => $this->wellbeingScale($legacy, 'sommeil'),
+                'recup' => $this->wellbeingScale($legacy, 'recup'),
+                'motiv' => $this->wellbeingScale($legacy, 'motiv'),
+                'nutri' => $this->wellbeingScale($legacy, 'nutri'),
+                'hydra' => $this->wellbeingScale($legacy, 'hydra'),
             ],
             'monthlyMetrics' => array_map(fn (array $row) => [
                 'label' => (string) ($row['l'] ?? ''),
@@ -204,6 +233,14 @@ class LegacyProgramImporter
                 'direction' => $row['dir'] ?? '',
             ], $this->arr($legacy['mtrq'] ?? [])),
             'invoice' => [
+                'number' => $this->str($legacy, 'invN'),
+                'date' => $this->str($legacy, 'invD'),
+                'type' => $this->str($legacy, 'invT') !== '' ? $this->str($legacy, 'invT') : 'Devis',
+                'validity' => $this->str($legacy, 'invE'),
+                'provider' => $this->str($legacy, 'invPre'),
+                'client' => $this->str($legacy, 'invCli'),
+                'notes' => $this->str($legacy, 'invNt'),
+                'tvaPercent' => is_numeric($legacy['invTva'] ?? null) ? (float) $legacy['invTva'] : 0,
                 'lines' => array_map(fn (array $line) => [
                     'description' => (string) ($line['d'] ?? ''),
                     'qty' => (float) ($line['q'] ?? 0),
@@ -241,26 +278,13 @@ class LegacyProgramImporter
 
     private function mapObjectives(array $legacy): array
     {
-        $otherDetails = [];
-
-        foreach ([
-            'oh' => 'Historique sportif',
-            'od' => 'Disponibilités',
-            'om' => 'Matériel disponible',
-        ] as $key => $label) {
-            $value = $this->str($legacy, $key);
-            if ($value !== '') {
-                $otherDetails[] = $label.' : '.$value;
-            }
-        }
-
         return [
             'primary' => $this->str($legacy, 'op'),
             'secondary' => $this->str($legacy, 'os'),
             'constraints' => $this->str($legacy, 'oc'),
-            'healthNotes' => '',
-            'otherDetails' => implode("\n", $otherDetails),
-            'motivation' => '',
+            'healthNotes' => $this->str($legacy, 'oh'),
+            'otherDetails' => $this->str($legacy, 'od'),
+            'motivation' => $this->str($legacy, 'om'),
         ];
     }
 

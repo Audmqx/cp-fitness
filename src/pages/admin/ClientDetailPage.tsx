@@ -13,13 +13,20 @@ import {
   type ProgramData,
 } from '@/api/coachApi'
 import { ExportTab } from '@/components/admin/program/ExportTab'
+import { InvoiceTab } from '@/components/admin/program/InvoiceTab'
+import { MonthlyBilanTab } from '@/components/admin/program/MonthlyBilanTab'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
+import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
+import { PhysicalTestsTab } from '@/components/admin/program/PhysicalTestsTab'
+import { PostureTab } from '@/components/admin/program/PostureTab'
 import { ProfileTab } from '@/components/admin/program/ProfileTab'
 import { ProgressTab } from '@/components/admin/program/ProgressTab'
 import { ScheduleTab } from '@/components/admin/program/ScheduleTab'
 import { SessionsTab } from '@/components/admin/program/SessionsTab'
+import { WeeklyTrackingTab } from '@/components/admin/program/WeeklyTrackingTab'
 import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
+import { normalizeProgram } from '@/lib/program-defaults'
 
 export function ClientDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -35,7 +42,7 @@ export function ClientDetailPage() {
     try {
       const data = await fetchClient(clientId)
       setClient(data.client)
-      setProgram(data.program)
+      setProgram(normalizeProgram(data.program))
     } catch {
       toast.error('Impossible de charger ce client.')
     } finally {
@@ -118,16 +125,28 @@ export function ClientDetailPage() {
       <Tabs defaultValue="profile">
         <TabsList className="flex-wrap">
           <TabsTrigger value="profile">Profil</TabsTrigger>
+          <TabsTrigger value="posture">Bilan postural</TabsTrigger>
+          <TabsTrigger value="physical">Tests physiques</TabsTrigger>
           <TabsTrigger value="phases">Phases</TabsTrigger>
           <TabsTrigger value="schedule">Planning</TabsTrigger>
           <TabsTrigger value="sessions">Séances</TabsTrigger>
           <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
           <TabsTrigger value="progress">Progression</TabsTrigger>
+          <TabsTrigger value="tracking">Suivi hebdo</TabsTrigger>
+          <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>
+          <TabsTrigger value="onerm">1RM</TabsTrigger>
+          <TabsTrigger value="invoice">Devis/Facture</TabsTrigger>
           <TabsTrigger value="history">Historique</TabsTrigger>
           <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           <ProfileTab client={client} program={program} onChange={handleProgramChange} onSaveClient={handleSaveClient} />
+        </TabsContent>
+        <TabsContent value="posture">
+          <PostureTab program={program} onChange={handleProgramChange} />
+        </TabsContent>
+        <TabsContent value="physical">
+          <PhysicalTestsTab program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="phases">
           <PhasesTab program={program} onChange={handleProgramChange} />
@@ -143,6 +162,18 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="progress">
           <ProgressTab program={program} onChange={handleProgramChange} />
+        </TabsContent>
+        <TabsContent value="tracking">
+          <WeeklyTrackingTab program={program} onChange={handleProgramChange} />
+        </TabsContent>
+        <TabsContent value="monthly">
+          <MonthlyBilanTab program={program} onChange={handleProgramChange} />
+        </TabsContent>
+        <TabsContent value="onerm">
+          <OneRmTab />
+        </TabsContent>
+        <TabsContent value="invoice">
+          <InvoiceTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="history">
           <WorkoutHistoryTab clientId={clientId} />

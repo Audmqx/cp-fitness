@@ -52,6 +52,29 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
   chrono réel exécuté jusqu'au bout → série validée avec repos réel → séance terminée →
   synchronisée → visible dans le résumé, l'historique athlète ET l'historique coach (avec
   badge de notation).
+- **6 modules coach manquants comblés** après inspection module par module de l'app legacy en
+  navigateur (protocoles de référence `MOB_ALL`/`CARDIO_ALL`/`FORCE_ALL` extraits exactement
+  du code source, formule 1RM Epley extraite et reproduite à l'identique) : Bilan postural
+  (posture globale, mobilité articulaire avec 3 niveaux de protocole Express/Standard/Complet,
+  muscles raccourcis, douleurs, points d'attention), Tests physiques (cardio + force
+  fonctionnelle), Suivi hebdomadaire (jours d'entraînement éditables, grille 8 semaines,
+  fatigue, graphiques Chart.js assiduité/fatigue), Bilan mensuel (radar bien-être 6 axes,
+  métriques personnalisées), Devis/Facture (en-tête complet, prestations, TVA, export PDF),
+  Calculatrice 1RM (formule Epley vérifiée: `round(poids*(1+reps/30))`, résultat identique à
+  l'original sur un cas testé : 100kg×8 → 127kg). Vérifiés en navigateur réel : clic sur un
+  protocole charge bien les 3 tableaux (mobilité/cardio/force) simultanément avec confirmation
+  si données existantes, comme dans l'original.
+- **Bug d'import découvert et corrigé grâce aux tests avec données réelles** : un premier jeu
+  de test client (export au format legacy, importé via un nouveau bouton "Importer (legacy)"
+  ajouté à la liste des clients) a révélé que `LegacyProgramImporter.php` utilisait des noms de
+  champs incompatibles avec le contrat front (clés bien-être en anglais `energy/sleep/...` au
+  lieu du français `energie/sommeil/...` utilisé par le graphique radar, `weeklyTracking`
+  exporté en tableau au lieu de l'objet `{dayLabels,weeks}` attendu, champs de mobilité/force
+  nommés `movement/joints/limitSign` au lieu de `test/targetArea/alertLimit`, 3 champs
+  d'objectifs — historique sportif/disponibilités/matériel — concaténés dans un seul champ au
+  lieu d'être mappés un-à-un). Sans ce test, l'import de dossiers existants aurait
+  silencieusement perdu ces données. Corrigé et reconfirmé par ré-import + lecture directe de
+  l'API : tous les champs (objectifs, bien-être, suivi hebdo) arrivent maintenant intacts.
 
 
 ## Documentation livrée
@@ -64,22 +87,18 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
 
 ## Pas encore fait (hors scope de cette session, périmètre restant honnête)
 
-- **Bilans posturaux & tests physiques** (`postureProtocol`, `physicalTests` dans le contrat) :
-  colonnes/API déjà présentes dans `client_programs.data`, mais aucun écran d'édition dédié côté
-  coach — les protocoles `MOB_ALL`/`CARDIO_ALL`/`FORCE_ALL` de l'app legacy (listes de
-  référence par niveau) n'ont pas été portés.
-- **Suivi hebdomadaire visuel** (`weeklyTracking`) et **bilan mensuel** (`monthlyMetrics`,
-  `wellbeing`) : champs API présents, pas d'onglet UI dédié.
-- **Devis/facture** (`invoice`) : champ API présent (vide), pas d'écran de saisie ni de PDF
-  facture dédié (l'ExportTab ne génère que le PDF programme).
-- **Graphiques d'assiduité/fatigue et radar bien-être** (existaient dans legacy via Chart.js) :
-  non repris — seul le graphique de progression de charges (`loadProgress`) est implémenté.
-- **Calculatrice 1RM** de l'app legacy : non portée.
+- **Vue de profil** (3e vue de posture legacy, `bpProfil` : face/profil/dos) : seules face et
+  dos ont été reprises dans l'onglet Bilan postural, la vue de profil n'a pas de champ dédié.
+- **Graphique de progression de charges** (`loadProgress`, existant) n'a pas été relié à un
+  export dans le bilan mensuel (les deux onglets restent indépendants, comme dans legacy).
 - **Regroupement en superset** (exercices "A1"/"A2" partageant une page dans le pager legacy) :
   non repris, chaque exercice a sa propre page dans le nouveau pager (fonctionnellement
   correct, juste moins compact visuellement pour les supersets).
 - **Son du chrono** (bip sonore de fin de décompte dans l'app legacy) : non repris, le décompte
   est uniquement visuel.
+- **Génération automatique du plan de repas** (bouton "Générer/Adapter le plan de repas" de
+  l'app legacy, avec calcul DET/déficit/surplus) : la saisie manuelle des repas est disponible
+  (`NutritionTab`), mais pas l'algorithme de génération automatique.
 - **Envoi d'email d'invitation automatique** : le lien d'invitation est généré par l'API mais
   doit être partagé manuellement par le coach (copier/WhatsApp), comme décidé dans le design
   (pas de dépendance à un serveur mail).

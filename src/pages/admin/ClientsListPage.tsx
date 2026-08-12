@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { createClient, fetchClients, type ClientProfile, type ClientSummary } from '@/api/coachApi'
+import { createClient, fetchClients, importLegacyClient, type ClientProfile, type ClientSummary } from '@/api/coachApi'
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 const SEXES = ['Homme', 'Femme']
@@ -45,6 +45,7 @@ export function ClientsListPage() {
   const [form, setForm] = useState(emptyForm)
   const [creating, setCreating] = useState(false)
   const [inviteLink, setInviteLink] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
 
   async function loadClients() {
     setLoading(true)
@@ -60,6 +61,24 @@ export function ClientsListPage() {
   useEffect(() => {
     loadClients()
   }, [])
+
+  async function handleImportFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setImporting(true)
+    try {
+      const text = await file.text()
+      const legacyJson = JSON.parse(text)
+      await importLegacyClient(legacyJson)
+      toast.success('Client importé avec succès.')
+      await loadClients()
+    } catch {
+      toast.error("Échec de l'import. Vérifie que le fichier est un export valide.")
+    } finally {
+      setImporting(false)
+    }
+  }
 
   function set<K extends keyof typeof emptyForm>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -105,8 +124,19 @@ export function ClientsListPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Clients</h1>
-        <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : handleDialogClose())}>
-          <Button onClick={() => setDialogOpen(true)}>Nouveau client</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => document.getElementById('legacy-import-input')?.click()} disabled={importing}>
+            {importing ? 'Import…' : 'Importer (legacy)'}
+          </Button>
+          <input
+            id="legacy-import-input"
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(event) => void handleImportFile(event)}
+          />
+          <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : handleDialogClose())}>
+            <Button onClick={() => setDialogOpen(true)}>Nouveau client</Button>
           <DialogContent>
             {inviteLink ? (
               <>
@@ -193,6 +223,7 @@ export function ClientsListPage() {
             )}
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {loading ? (
