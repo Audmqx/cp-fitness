@@ -1,0 +1,274 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import type { ProgramBlock, ProgramData, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
+
+interface SessionsTabProps {
+  program: ProgramData
+  onChange: (patch: Partial<ProgramData>) => void
+}
+
+const emptyRow: ProgramExerciseRow = {
+  exercise: '',
+  sets: '',
+  reps: '',
+  rir: '',
+  rest: '',
+  load: '',
+  note: '',
+  videoUrl: '',
+}
+
+function nextSessionId(sessions: ProgramSession[]) {
+  const used = new Set(sessions.map((session) => session.id))
+  for (let i = 0; i < 26; i++) {
+    const letter = String.fromCharCode(65 + i)
+    if (!used.has(letter)) return letter
+  }
+  return `S${sessions.length + 1}`
+}
+
+export function SessionsTab({ program, onChange }: SessionsTabProps) {
+  const sessions = program.sessions
+  const [activeIndex, setActiveIndex] = useState(0)
+  const clampedIndex = Math.min(activeIndex, Math.max(sessions.length - 1, 0))
+  const active = sessions[clampedIndex]
+
+  function updateSessions(next: ProgramSession[]) {
+    onChange({ sessions: next })
+  }
+
+  function addSession() {
+    const id = nextSessionId(sessions)
+    updateSessions([...sessions, { id, label: `Séance ${id}`, subtitle: '', blocks: [] }])
+    setActiveIndex(sessions.length)
+  }
+
+  function removeSession(index: number) {
+    updateSessions(sessions.filter((_, i) => i !== index))
+    setActiveIndex(0)
+  }
+
+  function moveSession(index: number, direction: -1 | 1) {
+    const target = index + direction
+    if (target < 0 || target >= sessions.length) return
+    const next = [...sessions]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    updateSessions(next)
+    setActiveIndex(target)
+  }
+
+  function updateSession(index: number, patch: Partial<ProgramSession>) {
+    updateSessions(sessions.map((session, i) => (i === index ? { ...session, ...patch } : session)))
+  }
+
+  if (sessions.length === 0) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-muted-foreground">Aucune séance pour l'instant.</p>
+        <Button variant="outline" onClick={addSession} className="self-start">
+          + Ajouter une séance
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {sessions.map((session, index) => (
+          <Button
+            key={session.id}
+            type="button"
+            variant={index === clampedIndex ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setActiveIndex(index)}
+          >
+            {session.label || session.id}
+          </Button>
+        ))}
+        <Button variant="outline" size="sm" onClick={addSession}>
+          + Séance
+        </Button>
+      </div>
+
+      {active && (
+        <div className="flex flex-col gap-4 rounded-lg border p-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label>Nom</Label>
+              <Input value={active.label} onChange={(event) => updateSession(clampedIndex, { label: event.target.value })} />
+            </div>
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Label>Sous-titre</Label>
+              <Input
+                value={active.subtitle}
+                onChange={(event) => updateSession(clampedIndex, { subtitle: event.target.value })}
+              />
+            </div>
+            <Button variant="outline" size="icon-sm" onClick={() => moveSession(clampedIndex, -1)} disabled={clampedIndex === 0}>
+              ↑
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={() => moveSession(clampedIndex, 1)}
+              disabled={clampedIndex === sessions.length - 1}
+            >
+              ↓
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => removeSession(clampedIndex)}>
+              Supprimer la séance
+            </Button>
+          </div>
+
+          <BlocksEditor blocks={active.blocks} onChange={(blocks) => updateSession(clampedIndex, { blocks })} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BlocksEditor({ blocks, onChange }: { blocks: ProgramBlock[]; onChange: (blocks: ProgramBlock[]) => void }) {
+  function update(index: number, patch: Partial<ProgramBlock>) {
+    onChange(blocks.map((block, i) => (i === index ? { ...block, ...patch } : block)))
+  }
+
+  function remove(index: number) {
+    onChange(blocks.filter((_, i) => i !== index))
+  }
+
+  function move(index: number, direction: -1 | 1) {
+    const target = index + direction
+    if (target < 0 || target >= blocks.length) return
+    const next = [...blocks]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    onChange(next)
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {blocks.map((block, index) => (
+        <div key={index} className="rounded-lg border p-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Label>Titre du bloc</Label>
+              <Input value={block.title} onChange={(event) => update(index, { title: event.target.value })} />
+            </div>
+            <Button variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
+              ↑
+            </Button>
+            <Button variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === blocks.length - 1}>
+              ↓
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => remove(index)}>
+              Supprimer le bloc
+            </Button>
+          </div>
+
+          {block.isText ? (
+            <TextLinesEditor lines={block.lines ?? []} onChange={(lines) => update(index, { lines })} />
+          ) : (
+            <ExerciseRowsEditor rows={block.rows ?? []} onChange={(rows) => update(index, { rows })} />
+          )}
+        </div>
+      ))}
+
+      <div className="flex gap-2">
+        <Button variant="outline" size="sm" onClick={() => onChange([...blocks, { title: 'Nouveau bloc', isText: false, rows: [{ ...emptyRow }] }])}>
+          + Bloc exercices
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => onChange([...blocks, { title: 'Notes', isText: true, lines: [''] }])}>
+          + Bloc texte
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (lines: string[]) => void }) {
+  function update(index: number, value: string) {
+    onChange(lines.map((line, i) => (i === index ? value : line)))
+  }
+
+  function remove(index: number) {
+    onChange(lines.filter((_, i) => i !== index))
+  }
+
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      {lines.map((line, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <Input value={line} onChange={(event) => update(index, event.target.value)} />
+          <Button variant="destructive" size="icon-sm" onClick={() => remove(index)}>
+            ✕
+          </Button>
+        </div>
+      ))}
+      <Button variant="outline" size="sm" onClick={() => onChange([...lines, ''])} className="self-start">
+        + Ligne
+      </Button>
+    </div>
+  )
+}
+
+const ROW_FIELDS: { key: keyof ProgramExerciseRow; label: string }[] = [
+  { key: 'exercise', label: 'Exercice' },
+  { key: 'sets', label: 'Séries' },
+  { key: 'reps', label: 'Reps' },
+  { key: 'rir', label: 'RIR' },
+  { key: 'rest', label: 'Repos' },
+  { key: 'load', label: 'Charge' },
+  { key: 'note', label: 'Note' },
+  { key: 'videoUrl', label: 'Vidéo' },
+]
+
+function ExerciseRowsEditor({ rows, onChange }: { rows: ProgramExerciseRow[]; onChange: (rows: ProgramExerciseRow[]) => void }) {
+  function update(index: number, patch: Partial<ProgramExerciseRow>) {
+    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+  }
+
+  function remove(index: number) {
+    onChange(rows.filter((_, i) => i !== index))
+  }
+
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {ROW_FIELDS.map((field) => (
+              <TableHead key={field.key}>{field.label}</TableHead>
+            ))}
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row, index) => (
+            <TableRow key={index}>
+              {ROW_FIELDS.map((field) => (
+                <TableCell key={field.key}>
+                  <Input
+                    className="min-w-24"
+                    value={row[field.key]}
+                    onChange={(event) => update(index, { [field.key]: event.target.value })}
+                  />
+                </TableCell>
+              ))}
+              <TableCell>
+                <Button variant="destructive" size="icon-sm" onClick={() => remove(index)}>
+                  ✕
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Button variant="outline" size="sm" onClick={() => onChange([...rows, { ...emptyRow }])} className="mt-2">
+        + Ligne
+      </Button>
+    </div>
+  )
+}

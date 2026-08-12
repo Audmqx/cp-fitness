@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Http\Controllers\Coach;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Coach\SaveProgramRequest;
+use App\Http\Requests\Coach\StoreClientRequest;
+use App\Http\Requests\Coach\UpdateClientRequest;
+use App\Models\Client;
+use App\Services\LegacyProgramImporter;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class ClientController extends Controller
+{
+    public function index(Request $request)
+    {
+        $clients = $request->user()->clients()->orderBy('updated_at', 'desc')->get();
+
+        return response()->json($clients->map->toSummaryArray());
+    }
+
+    public function store(StoreClientRequest $request)
+    {
+        $data = $request->validated();
+        $token = Str::random(48);
+
+        $client = $request->user()->clients()->create([
+            'name' => $data['name'],
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'sex' => $data['sex'] ?? null,
+            'age' => $data['age'] ?? null,
+            'height_cm' => $data['heightCm'] ?? null,
+            'weight_kg' => $data['weightKg'] ?? null,
+            'level' => $data['level'] ?? null,
+            'program_duration_weeks' => $data['programDurationWeeks'] ?? null,
+            'status' => 'invited',
+            'invite_token' => $token,
+            'invited_at' => now(),
+        ]);
+
+        $client->program()->create(['data' => LegacyProgramImporter::emptyData()]);
+
+        return response()->json([
+            'client' => $client->toProfileArray(),
+            'inviteLink' => $this->inviteLink($token),
+        ]);
+    }
+
+    public function show(Request $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        return response()->json([
+            'client' => $client->toProfileArray(),
+            'program' => optional($client->program)->data ?? LegacyProgramImporter::emptyData(),
+        ]);
+    }
+
+    public function update(UpdateClientRequest $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        $data = $request->validated();
+        $columns = [
+            'name' => 'name',
+            'email' => 'email',
+            'phone' => 'phone',
+            'sex' => 'sex',
+            'age' => 'age',
+            'heightCm' => 'height_cm',
+            'weightKg' => 'weight_kg',
+            'level' => 'level',
+            'programDurationWeeks' => 'program_duration_weeks',
+        ];
+
+        $mapped = [];
+        foreach ($columns as $input => $column) {
+            if (array_key_exists($input, $data)) {
+                $mapped[$column] = $data[$input];
+            }
+        }
+
+        $client->update($mapped);
+
+        return response()->json($client->toProfileArray());
+    }
+
+    public function destroy(Request $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        $client->delete();
+
+        return response()->json(null, 204);
+    }
+
+    public function saveProgram(SaveProgramRequest $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        $data = $request->validated();
+
+        $client->program()->updateOrCreate(['client_id' => $client->id], ['data' => $data]);
+
+        return response()->json($data);
+    }
+
+    public function resendInvite(Request $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        $token = Str::random(48);
+        $update = ['invite_token' => $token, 'invited_at' => now()];
+
+        if ($client->status !== 'active') {
+            $update['status'] = 'invited';
+        }
+
+        $client->update($update);
+
+        return response()->json(['inviteLink' => $this->inviteLink($token)]);
+    }
+
+    public function workoutLogs(Request $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        $logs = $client->workoutSessionLogs()->orderBy('performed_at', 'desc')->paginate(20);
+
+        return response()->json($logs->through(fn ($log) => $log->toApiArray()));
+    }
+
+    public function import(Request $request)
+    {
+        $legacy = $request->json()->all();
+        $mapped = (new LegacyProgramImporter())->map($legacy);
+        $profile = $mapped['profile'];
+
+        $client = $request->user()->clients()->create([
+            'name' => $profile['name'] !== '' ? $profile['name'] : 'Client importé',
+            'email' => $profile['email'],
+            'phone' => $profile['phone'],
+            'sex' => $profile['sex'],
+            'age' => $profile['age'],
+            'height_cm' => $profile['heightCm'],
+            'weight_kg' => $profile['weightKg'],
+            'level' => $profile['level'],
+            'program_duration_weeks' => $profile['programDurationWeeks'],
+            'status' => 'invited',
+        ]);
+
+        $client->program()->create(['data' => $mapped['program']]);
+
+        return response()->json([
+            'client' => $client->toProfileArray(),
+            'program' => $mapped['program'],
+        ]);
+    }
+
+    private function authorizeClient(Request $request, Client $client): void
+    {
+        if ($client->coach_id !== $request->user()->id) {
+            abort(404);
+        }
+    }
+
+    private function inviteLink(string $token): string
+    {
+        return rtrim(config('app.frontend_url'), '/').'/activer/'.$token;
+    }
+}

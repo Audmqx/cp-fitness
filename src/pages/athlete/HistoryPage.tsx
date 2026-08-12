@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { fetchClientWorkoutLogs } from '@/api/clientApi'
+import type { WorkoutLogEntry } from '@/api/clientApi'
+import type { WorkoutLog } from '@/api/coachApi'
+import { getQueuedLogs } from '@/db/local'
+
+export function HistoryPage() {
+  const [logs, setLogs] = useState<WorkoutLog[]>([])
+  const [page, setPage] = useState(1)
+  const [lastPage, setLastPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [queuedLogs, setQueuedLogs] = useState<WorkoutLogEntry[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoading(true)
+      try {
+        const data = await fetchClientWorkoutLogs(page)
+        if (!cancelled) {
+          setLogs(data.data as WorkoutLog[])
+          setLastPage(data.last_page)
+        }
+      } catch {
+        if (!cancelled) {
+          setLogs([])
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [page])
+
+  useEffect(() => {
+    void getQueuedLogs().then(setQueuedLogs)
+  }, [logs])
+
+  return (
+    <div className="flex flex-col gap-4 pb-4">
+      {queuedLogs.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {queuedLogs.map((entry) => (
+            <Card key={entry.clientUuid}>
+              <CardContent className="flex items-center justify-between py-3">
+                <div className="text-sm">
+                  <p className="font-medium">{new Date(entry.performedAt).toLocaleString()}</p>
+                  <p className="text-muted-foreground">
+                    {entry.totalSets} séries{entry.totalKg !== null ? ` · ${entry.totalKg}kg` : ''}
+                    {entry.durationMinutes !== null ? ` \u00b7 ${entry.durationMinutes} min` : ''}
+                  </p>
+                </div>
+                <Badge variant="outline">En attente de synchro</Badge>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : null}
+
+      {loading ? (
+        <p className="text-sm text-muted-foreground">Chargement…</p>
+      ) : logs.length === 0 && queuedLogs.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aucune séance enregistrée.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {logs.map((log) => (
+            <Card key={log.id}>
+              <CardContent className="py-3 text-sm">
+                <p className="font-medium">{new Date(log.performedAt).toLocaleString()}</p>
+                <p className="text-muted-foreground">
+                  {log.durationMinutes !== null ? `${log.durationMinutes} min \u00b7 ` : ''}
+                  {log.totalSets} séries
+                  {log.totalKg !== null ? ` \u00b7 ${log.totalKg}kg` : ''}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {lastPage > 1 ? (
+        <div className="flex items-center justify-between">
+          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
+            Précédent
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {page} / {lastPage}
+          </span>
+          <Button variant="outline" disabled={page >= lastPage} onClick={() => setPage((current) => current + 1)}>
+            Suivant
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  )
+}

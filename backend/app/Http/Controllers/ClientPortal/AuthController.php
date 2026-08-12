@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers\ClientPortal;
+
+use App\Http\Controllers\Controller;
+use App\Models\Client;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+class AuthController extends Controller
+{
+    public function activate(Request $request)
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $client = Client::where('invite_token', $data['token'])->first();
+
+        if (! $client) {
+            throw ValidationException::withMessages([
+                'token' => ['Lien d\'invitation invalide ou déjà utilisé.'],
+            ]);
+        }
+
+        $client->update([
+            'password' => Hash::make($data['password']),
+            'status' => 'active',
+            'invite_token' => null,
+            'activated_at' => now(),
+        ]);
+
+        $token = $client->createToken('workout-app', ['client'])->plainTextToken;
+
+        return response()->json(['token' => $token]);
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $client = Client::where('email', $credentials['email'])->first();
+
+        if (! $client || ! $client->password || ! Hash::check($credentials['password'], $client->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['Identifiants invalides.'],
+            ]);
+        }
+
+        $token = $client->createToken('workout-app', ['client'])->plainTextToken;
+
+        return response()->json(['token' => $token]);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json(null, 204);
+    }
+
+    public function me(Request $request)
+    {
+        return response()->json($request->user());
+    }
+}

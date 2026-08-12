@@ -1,0 +1,122 @@
+# Contrat API — Coach Fitness
+
+Source de vérité pour `backend` (Laravel) et le front (app React unique, espaces `/admin/*`
+coach et `/` athlète). Toute divergence doit être corrigée ici en premier. Auth: Sanctum, tokens
+Bearer (pas de mode cookie SPA). Les chemins ci-dessous sont relatifs à `routes/api.php`
+(préfixe `/api` déjà géré par Laravel, à ne pas répéter côté front — le front préfixe déjà via
+`VITE_API_BASE_URL`).
+
+## Schéma BDD (MySQL) — `backend/database/migrations`
+
+```
+coach
+  id, name, email (unique), password, phone, logo_path (nullable),
+  library JSON  -- { exercises: [{name,muscleGroup,sets,reps,rir,rest,note,videoUrl}],
+                --   foods: [{name,protein,carbs,fat,kcal}] }
+  timestamps
+
+clients
+  id, coach_id (FK coach.id),
+  name, email (unique, nullable tant que non activé), password (nullable),
+  phone, sex, age, height_cm, weight_kg, level, program_duration_weeks,
+  status enum('invited','active','archived') default 'invited',
+  invite_token (nullable, unique), invited_at, activated_at,
+  timestamps
+
+client_programs
+  id, client_id (FK clients.id, unique — relation 1:1),
+  data JSON,  -- voir "Forme de program_data" ci-dessous
+  timestamps
+
+workout_sessions_log
+  id, client_id (FK clients.id),
+  client_uuid (string, unique per client_id — clé d'idempotence pour la synchro offline),
+  performed_at datetime, duration_minutes int,
+  sets JSON,  -- { "<nom exercice>": [{load, reps, note}, ...], ... }
+  total_sets int, total_kg decimal(8,2) nullable,
+  rating tinyint nullable, pain_present boolean default false, pain_zone string nullable,
+  comment text nullable,
+  created_at
+  UNIQUE (client_id, client_uuid)
+```
+
+### Forme de `client_programs.data` (JSON)
+
+```jsonc
+{
+  "objectives": { "primary": "", "secondary": "", "constraints": "", "healthNotes": "", "otherDetails": "", "motivation": "" },
+  "measurements": { "waist": null, "hips": null, "bodyFat": null },
+  "nutritionAnamnesis": { "diet": "", "allergies": [], "aversions": "" },
+  "healthAnamnesis": { "tags": [], "history": "", "medications": "", "injuries": "", "smoking": "", "alcohol": "" },
+  "painPoints": [{ "zone": "", "type": "", "intensity": "", "trigger": "" }],
+  "postureProtocol": { "mobility": [], "muscle": [] },
+  "physicalTests": { "cardio": [], "strength": [] },
+  "phases": [{ "label": "", "weeks": 0, "description": "", "intensityPct": 0, "color": "" }],
+  "weeklySchedule": [{ "day": "", "description": "", "color": "" }],
+  "sessions": [
+    {
+      "id": "A", "label": "Séance A", "subtitle": "",
+      "blocks": [
+        { "title": "", "isText": false, "rows": [{ "exercise": "", "sets": "", "reps": "", "rir": "", "rest": "", "load": "", "note": "", "videoUrl": "" }] },
+        { "title": "", "isText": true, "lines": ["..."] }
+      ]
+    }
+  ],
+  "nutrition": {
+    "macros": { "kcal": 0, "protein": 0, "carbs": 0, "fat": 0 },
+    "meals": [{ "name": "", "recipe": "", "items": [{ "name": "", "protein": 0, "carbs": 0, "fat": 0 }] }],
+    "rules": ["..."],
+    "supplements": [{ "name": "", "dose": "", "timing": "", "note": "" }]
+  },
+  "weeklyTracking": [{ "weekIndex": 0, "daysDone": [false], "fatigueScore": 0, "comment": "" }],
+  "loadProgress": [{ "label": "", "values": [null], "color": "" }],
+  "wellbeing": {
+    "energy": { "initial": 0, "current": 0 }, "sleep": { "initial": 0, "current": 0 },
+    "recovery": { "initial": 0, "current": 0 }, "motivation": { "initial": 0, "current": 0 },
+    "nutrition": { "initial": 0, "current": 0 }, "hydration": { "initial": 0, "current": 0 }
+  },
+  "monthlyMetrics": [{ "label": "", "start": 0, "current": 0, "unit": "", "step": 0, "direction": "" }],
+  "invoice": { "lines": [{ "description": "", "qty": 0, "unitPrice": 0 }] }
+}
+```
+
+## Endpoints
+
+Auth coach (guard `sanctum`, ability `coach`):
+- `POST /api/coach/login` `{email,password}` → `{token}`
+- `POST /api/coach/logout`
+- `GET /api/coach/me`
+- `PUT /api/coach/account` `{name,email,phone}`
+- `POST /api/coach/account/logo` (multipart) → `{logoUrl}`
+
+Auth client (guard `sanctum`, ability `client`):
+- `POST /api/client/activate` `{token,password}` → `{token}` (première connexion via lien d'invitation)
+- `POST /api/client/login` `{email,password}` → `{token}`
+- `POST /api/client/logout`
+- `GET /api/client/me`
+
+Coach — gestion clients (auth coach requise):
+- `GET /api/coach/clients` → liste `[{id,name,email,status,level,updatedAt}]`
+- `POST /api/coach/clients` `{name,email,phone,sex,age,heightCm,weightKg,level,programDurationWeeks}` → crée + génère `inviteLink`
+- `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
+- `PUT /api/coach/clients/{id}` → met à jour les champs de profil
+- `DELETE /api/coach/clients/{id}`
+- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel)
+- `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
+- `POST /api/coach/clients/import` (multipart ou JSON brut export legacy) → convertit un export `getState()` de l'ancienne app en `clients` + `client_programs`, pour la migration des dossiers existants
+- `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
+
+Coach — bibliothèque perso:
+- `GET /api/coach/library` → `{exercises:[],foods:[]}`
+- `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
+
+Client (app Workout, auth client requise):
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...]}`
+- `GET /api/client/workout-logs?page=` → propre historique
+- `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
+
+## Conventions
+
+- Toutes les réponses JSON en camelCase (le contrat ci-dessus fait foi, pas les noms de colonnes SQL).
+- Erreurs de validation Laravel standard: `422 {message, errors:{field:[...]}}`.
+- `401` si token absent/invalide, `403` si mauvaise ability (coach appelant une route client ou inverse).

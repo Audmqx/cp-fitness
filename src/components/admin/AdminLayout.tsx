@@ -1,0 +1,38 @@
+import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { useCoachAuth } from '@/stores/useCoachAuth'
+
+export function AdminLayout() {
+  const navigate = useNavigate()
+  const logout = useCoachAuth((state) => state.logout)
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b">
+        <div className="container flex h-14 items-center justify-between">
+          <nav className="flex items-center gap-4 text-sm">
+            <Link to="/admin" className="font-semibold">
+              Clients
+            </Link>
+            <Link to="/admin/library" className="text-muted-foreground hover:text-foreground">
+              Bibliothèque
+            </Link>
+          </nav>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              logout()
+              navigate('/admin/login')
+            }}
+          >
+            Déconnexion
+          </Button>
+        </div>
+      </header>
+      <main className="container py-6">
+        <Outlet />
+      </main>
+    </div>
+  )
+}

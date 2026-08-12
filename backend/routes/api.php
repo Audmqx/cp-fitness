@@ -1,0 +1,45 @@
+<?php
+
+use App\Http\Controllers\Coach\AccountController as CoachAccountController;
+use App\Http\Controllers\Coach\AuthController as CoachAuthController;
+use App\Http\Controllers\Coach\ClientController as CoachClientController;
+use App\Http\Controllers\Coach\LibraryController as CoachLibraryController;
+use App\Http\Controllers\ClientPortal\AuthController as ClientAuthController;
+use App\Http\Controllers\ClientPortal\ProgramController as ClientProgramController;
+use App\Http\Controllers\ClientPortal\WorkoutLogController as ClientWorkoutLogController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/coach/login', [CoachAuthController::class, 'login']);
+
+Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function () {
+    Route::post('/logout', [CoachAuthController::class, 'logout']);
+    Route::get('/me', [CoachAuthController::class, 'me']);
+
+    Route::put('/account', [CoachAccountController::class, 'update']);
+    Route::post('/account/logo', [CoachAccountController::class, 'uploadLogo']);
+
+    Route::get('/clients', [CoachClientController::class, 'index']);
+    Route::post('/clients', [CoachClientController::class, 'store']);
+    Route::post('/clients/import', [CoachClientController::class, 'import']);
+    Route::get('/clients/{client}', [CoachClientController::class, 'show']);
+    Route::put('/clients/{client}', [CoachClientController::class, 'update']);
+    Route::delete('/clients/{client}', [CoachClientController::class, 'destroy']);
+    Route::put('/clients/{client}/program', [CoachClientController::class, 'saveProgram']);
+    Route::post('/clients/{client}/invite/resend', [CoachClientController::class, 'resendInvite']);
+    Route::get('/clients/{client}/workout-logs', [CoachClientController::class, 'workoutLogs']);
+
+    Route::get('/library', [CoachLibraryController::class, 'show']);
+    Route::put('/library', [CoachLibraryController::class, 'update']);
+});
+
+Route::post('/client/activate', [ClientAuthController::class, 'activate']);
+Route::post('/client/login', [ClientAuthController::class, 'login']);
+
+Route::middleware(['auth:sanctum', 'client'])->prefix('client')->group(function () {
+    Route::post('/logout', [ClientAuthController::class, 'logout']);
+    Route::get('/me', [ClientAuthController::class, 'me']);
+
+    Route::get('/program', [ClientProgramController::class, 'show']);
+    Route::get('/workout-logs', [ClientWorkoutLogController::class, 'index']);
+    Route::post('/workout-logs/sync', [ClientWorkoutLogController::class, 'sync']);
+});

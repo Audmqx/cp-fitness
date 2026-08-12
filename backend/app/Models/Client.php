@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+
+class Client extends Authenticatable
+{
+    use HasApiTokens, HasFactory, Notifiable;
+
+    protected $fillable = [
+        'coach_id',
+        'name',
+        'email',
+        'password',
+        'phone',
+        'sex',
+        'age',
+        'height_cm',
+        'weight_kg',
+        'level',
+        'program_duration_weeks',
+        'status',
+        'invite_token',
+        'invited_at',
+        'activated_at',
+    ];
+
+    protected $hidden = [
+        'password',
+        'invite_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'invited_at' => 'datetime',
+            'activated_at' => 'datetime',
+        ];
+    }
+
+    public function coach()
+    {
+        return $this->belongsTo(Coach::class);
+    }
+
+    public function program()
+    {
+        return $this->hasOne(ClientProgram::class);
+    }
+
+    public function workoutSessionLogs()
+    {
+        return $this->hasMany(WorkoutSessionLog::class);
+    }
+
+    public function toSummaryArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'status' => $this->status,
+            'level' => $this->level,
+            'updatedAt' => optional($this->updated_at)->toJSON(),
+        ];
+    }
+
+    public function toProfileArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'sex' => $this->sex,
+            'age' => $this->age === null ? null : (int) $this->age,
+            'heightCm' => $this->height_cm === null ? null : (int) $this->height_cm,
+            'weightKg' => $this->weight_kg === null ? null : (float) $this->weight_kg,
+            'level' => $this->level,
+            'programDurationWeeks' => $this->program_duration_weeks === null ? null : (int) $this->program_duration_weeks,
+            'status' => $this->status,
+        ];
+    }
+}

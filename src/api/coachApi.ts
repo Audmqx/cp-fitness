@@ -1,0 +1,209 @@
+import { createApi, COACH_TOKEN_KEY } from './http'
+
+export const coachApi = createApi(COACH_TOKEN_KEY, () => {
+  window.location.href = '/admin/login'
+})
+
+export interface CoachProfile {
+  id: number
+  name: string
+  email: string
+  phone: string | null
+  logoPath: string | null
+}
+
+export interface ClientSummary {
+  id: number
+  name: string
+  email: string | null
+  status: 'invited' | 'active' | 'archived'
+  level: string | null
+  updatedAt: string
+}
+
+export interface ClientProfile {
+  id: number
+  name: string
+  email: string | null
+  phone: string | null
+  sex: string | null
+  age: number | null
+  heightCm: number | null
+  weightKg: number | null
+  level: string | null
+  programDurationWeeks: number | null
+  status: 'invited' | 'active' | 'archived'
+}
+
+export interface ProgramExerciseRow {
+  exercise: string
+  sets: string
+  reps: string
+  rir: string
+  rest: string
+  load: string
+  note: string
+  videoUrl: string
+}
+
+export interface ProgramBlock {
+  title: string
+  isText: boolean
+  rows?: ProgramExerciseRow[]
+  lines?: string[]
+}
+
+export interface ProgramSession {
+  id: string
+  label: string
+  subtitle: string
+  blocks: ProgramBlock[]
+}
+
+export interface ProgramData {
+  objectives: {
+    primary: string
+    secondary: string
+    constraints: string
+    healthNotes: string
+    otherDetails: string
+    motivation: string
+  }
+  measurements: { waist: number | null; hips: number | null; bodyFat: number | null }
+  nutritionAnamnesis: { diet: string; allergies: string[]; aversions: string }
+  healthAnamnesis: {
+    tags: string[]
+    history: string
+    medications: string
+    injuries: string
+    smoking: string
+    alcohol: string
+  }
+  painPoints: { zone: string; type: string; intensity: string; trigger: string }[]
+  postureProtocol: { mobility: unknown[]; muscle: unknown[] }
+  physicalTests: { cardio: unknown[]; strength: unknown[] }
+  phases: { label: string; weeks: number; description: string; intensityPct: number; color: string }[]
+  weeklySchedule: { day: string; description: string; color: string }[]
+  sessions: ProgramSession[]
+  nutrition: {
+    macros: { kcal: number; protein: number; carbs: number; fat: number }
+    meals: { name: string; recipe: string; items: { name: string; protein: number; carbs: number; fat: number }[] }[]
+    rules: string[]
+    supplements: { name: string; dose: string; timing: string; note: string }[]
+  }
+  weeklyTracking: { weekIndex: number; daysDone: boolean[]; fatigueScore: number; comment: string }[]
+  loadProgress: { label: string; values: (number | null)[]; color: string }[]
+  wellbeing: Record<string, { initial: number; current: number }>
+  monthlyMetrics: { label: string; start: number; current: number; unit: string; step: number; direction: string }[]
+  invoice: { lines: { description: string; qty: number; unitPrice: number }[] }
+}
+
+export interface WorkoutLog {
+  id: number
+  performedAt: string
+  durationMinutes: number | null
+  sets: Record<string, { load: string; reps: string; note: string }[]>
+  totalSets: number
+  totalKg: number | null
+  rating: number | null
+  painPresent: boolean
+  painZone: string | null
+  comment: string | null
+}
+
+export interface LibraryData {
+  exercises: {
+    name: string
+    muscleGroup: string
+    sets: string
+    reps: string
+    rir: string
+    rest: string
+    note: string
+    videoUrl: string
+  }[]
+  foods: { name: string; protein: number; carbs: number; fat: number; kcal: number }[]
+}
+
+export async function coachLogin(email: string, password: string) {
+  const { data } = await coachApi.post<{ token: string }>('/coach/login', { email, password })
+  return data.token
+}
+
+export async function coachLogout() {
+  await coachApi.post('/coach/logout')
+}
+
+export async function fetchCoachMe() {
+  const { data } = await coachApi.get<CoachProfile>('/coach/me')
+  return data
+}
+
+export async function updateCoachAccount(payload: Partial<Pick<CoachProfile, 'name' | 'email' | 'phone'>>) {
+  const { data } = await coachApi.put<CoachProfile>('/coach/account', payload)
+  return data
+}
+
+export async function uploadCoachLogo(file: File) {
+  const form = new FormData()
+  form.append('logo', file)
+  const { data } = await coachApi.post<{ logoUrl: string }>('/coach/account/logo', form)
+  return data.logoUrl
+}
+
+export async function fetchClients() {
+  const { data } = await coachApi.get<ClientSummary[]>('/coach/clients')
+  return data
+}
+
+export async function createClient(payload: Partial<ClientProfile>) {
+  const { data } = await coachApi.post<{ client: ClientProfile; inviteLink: string }>('/coach/clients', payload)
+  return data
+}
+
+export async function fetchClient(id: number) {
+  const { data } = await coachApi.get<{ client: ClientProfile; program: ProgramData }>(`/coach/clients/${id}`)
+  return data
+}
+
+export async function updateClient(id: number, payload: Partial<ClientProfile>) {
+  const { data } = await coachApi.put<ClientProfile>(`/coach/clients/${id}`, payload)
+  return data
+}
+
+export async function deleteClient(id: number) {
+  await coachApi.delete(`/coach/clients/${id}`)
+}
+
+export async function saveProgram(id: number, program: ProgramData) {
+  const { data } = await coachApi.put<ProgramData>(`/coach/clients/${id}/program`, program)
+  return data
+}
+
+export async function resendInvite(id: number) {
+  const { data } = await coachApi.post<{ inviteLink: string }>(`/coach/clients/${id}/invite/resend`)
+  return data.inviteLink
+}
+
+export async function importLegacyClient(legacyJson: unknown) {
+  const { data } = await coachApi.post('/coach/clients/import', legacyJson)
+  return data
+}
+
+export async function fetchClientWorkoutLogs(id: number, page = 1) {
+  const { data } = await coachApi.get<{ data: WorkoutLog[]; current_page: number; last_page: number }>(
+    `/coach/clients/${id}/workout-logs`,
+    { params: { page } },
+  )
+  return data
+}
+
+export async function fetchLibrary() {
+  const { data } = await coachApi.get<LibraryData>('/coach/library')
+  return data
+}
+
+export async function saveLibrary(library: LibraryData) {
+  const { data } = await coachApi.put<LibraryData>('/coach/library', library)
+  return data
+}
