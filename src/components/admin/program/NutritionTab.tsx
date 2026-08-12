@@ -14,7 +14,7 @@ interface NutritionTabProps {
   onChange: (patch: Partial<ProgramData>) => void
 }
 
-const MACRO_KEYS = ['kcal', 'protein', 'carbs', 'fat'] as const
+const MACRO_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'] as const
 
 export function NutritionTab({ program, onChange }: NutritionTabProps) {
   const nutrition = program.nutrition
@@ -40,7 +40,7 @@ export function NutritionTab({ program, onChange }: NutritionTabProps) {
     <div className="flex flex-col gap-6">
       <section>
         <h3 className="mb-2 text-sm font-semibold">Macros journalières</h3>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {MACRO_KEYS.map((key) => (
             <div key={key} className="flex flex-col gap-1.5">
               <Label className="capitalize">{key}</Label>
@@ -106,6 +106,13 @@ export function NutritionTab({ program, onChange }: NutritionTabProps) {
                       value={item.fat}
                       onChange={(event) => updateMealItem(mealIndex, itemIndex, { fat: Number(event.target.value) })}
                     />
+                    <Input
+                      className="w-20"
+                      type="number"
+                      placeholder="Fibres"
+                      value={item.fiber}
+                      onChange={(event) => updateMealItem(mealIndex, itemIndex, { fiber: Number(event.target.value) })}
+                    />
                     <Button
                       variant="destructive"
                       size="icon-sm"
@@ -118,7 +125,7 @@ export function NutritionTab({ program, onChange }: NutritionTabProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => updateMeal(mealIndex, { items: [...meal.items, { name: '', protein: 0, carbs: 0, fat: 0 }] })}
+                  onClick={() => updateMeal(mealIndex, { items: [...meal.items, { name: '', protein: 0, carbs: 0, fat: 0, fiber: 0 }] })}
                   className="self-start"
                 >
                   + Aliment

@@ -1,11 +1,22 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import {
+  HEALTH_TAGS,
+  NAP_NEAT,
+  NAP_PRO,
+  NAP_SPORT,
+  SMOKING_OPTIONS,
+  calculateBmr,
+  hydrationLitersPerDay,
+  napMultiplier,
+} from '@/lib/protocols'
 
 interface ProfileTabProps {
   client: ClientProfile
@@ -63,6 +74,36 @@ export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileT
   function updateMeasurement(key: keyof ProgramData['measurements'], value: string) {
     onChange({ measurements: { ...program.measurements, [key]: value === '' ? null : Number(value) } })
   }
+
+  function updateMetabolism(key: keyof ProgramData['metabolism'], value: string) {
+    onChange({ metabolism: { ...program.metabolism, [key]: value } })
+  }
+
+  function updateHealthAnamnesis(patch: Partial<ProgramData['healthAnamnesis']>) {
+    onChange({ healthAnamnesis: { ...program.healthAnamnesis, ...patch } })
+  }
+
+  function toggleHealthTag(tagId: string) {
+    const tags = program.healthAnamnesis.tags.includes(tagId)
+      ? program.healthAnamnesis.tags.filter((tag) => tag !== tagId)
+      : [...program.healthAnamnesis.tags, tagId]
+    updateHealthAnamnesis({ tags })
+  }
+
+  const weightKg = Number(form.weightKg) || 0
+  const heightCm = Number(form.heightCm) || 0
+  const age = Number(form.age) || 0
+
+  const bmr = useMemo(() => calculateBmr(weightKg, heightCm, age, form.sex), [weightKg, heightCm, age, form.sex])
+  const napX = useMemo(
+    () => napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
+    [program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat],
+  )
+  const det = bmr !== null ? Math.round(bmr * napX) : null
+  const hydration = useMemo(
+    () => hydrationLitersPerDay(weightKg, program.metabolism.activitySport),
+    [weightKg, program.metabolism.activitySport],
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -123,9 +164,97 @@ export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileT
             />
           </Field>
         </div>
-        <Button className="mt-4" onClick={handleSaveClient} disabled={savingClient}>
+        <Button className="mt-3" onClick={handleSaveClient} disabled={savingClient}>
           {savingClient ? 'Enregistrement…' : 'Enregistrer le profil'}
         </Button>
+      </section>
+
+      <section className="rounded-lg border p-4">
+        <h3 className="mb-3 text-sm font-semibold">Métabolisme de base — Mifflin-St Jeor</h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-lg bg-muted p-3">
+            <p className="text-xs text-muted-foreground">Métabolisme de base (MB)</p>
+            <p className="text-2xl font-bold text-primary">{bmr ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {bmr !== null
+                ? form.sex === 'Homme'
+                  ? `10×${weightKg}+6.25×${heightCm}−5×${age}+5`
+                  : `10×${weightKg}+6.25×${heightCm}−5×${age}−161`
+                : 'Renseignez poids, taille, âge'}
+            </p>
+          </div>
+          <div className="rounded-lg bg-muted p-3">
+            <p className="text-xs text-muted-foreground">DET — Entretien</p>
+            <p className="text-2xl font-bold text-emerald-500">{det ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">NAP ×{napX.toFixed(2)} — Pro+Sport+NEAT</p>
+          </div>
+          <div className="rounded-lg bg-muted p-3">
+            <p className="text-xs text-muted-foreground">Hydratation recommandée</p>
+            <p className="text-2xl font-bold text-sky-500">{hydration ?? '—'} <span className="text-sm font-normal text-muted-foreground">L/j</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">35 ml/kg + bonus sport</p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <Label className="mb-1 block text-xs">💼 Activité professionnelle</Label>
+            <Select value={program.metabolism.activityPro} onValueChange={(value) => updateMetabolism('activityPro', value)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {NAP_PRO.map((option) => (
+                  <SelectItem key={option.id} value={option.id}>
+                    {option.label} — {option.sub}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs">🏋️ Sport / entraînement</Label>
+            <Select value={program.metabolism.activitySport} onValueChange={(value) => updateMetabolism('activitySport', value)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {NAP_SPORT.map((option) => (
+                  <SelectItem key={option.id} value={option.id}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs">🚶 NEAT — Activité hors sport</Label>
+            <Select value={program.metabolism.activityNeat} onValueChange={(value) => updateMetabolism('activityNeat', value)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {NAP_NEAT.map((option) => (
+                  <SelectItem key={option.id} value={option.id}>
+                    {option.label} — {option.sub}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-sky-500/40 bg-sky-500/5 p-3">
+            <p className="text-xs text-sky-500">Déficit −500 kcal</p>
+            <p className="text-xl font-bold text-sky-500">{det !== null ? det - 500 : '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">≈ −0,5 kg/sem</p>
+          </div>
+          <div className="rounded-lg border border-purple-500/40 bg-purple-500/5 p-3">
+            <p className="text-xs text-purple-500">Surplus +300 kcal</p>
+            <p className="text-xl font-bold text-purple-500">{det !== null ? det + 300 : '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">Lean bulk</p>
+          </div>
+        </div>
       </section>
 
       <section className="rounded-lg border p-4">
@@ -135,10 +264,7 @@ export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileT
             <Textarea value={program.objectives.primary} onChange={(event) => updateObjective('primary', event.target.value)} />
           </Field>
           <Field label="Objectif secondaire">
-            <Textarea
-              value={program.objectives.secondary}
-              onChange={(event) => updateObjective('secondary', event.target.value)}
-            />
+            <Textarea value={program.objectives.secondary} onChange={(event) => updateObjective('secondary', event.target.value)} />
           </Field>
           <Field label="Contraintes">
             <Textarea
@@ -162,6 +288,76 @@ export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileT
             <Textarea
               value={program.objectives.motivation}
               onChange={(event) => updateObjective('motivation', event.target.value)}
+            />
+          </Field>
+        </div>
+      </section>
+
+      <section className="rounded-lg border p-4">
+        <h3 className="mb-3 text-sm font-semibold">Anamnèse santé</h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <Label className="mb-1 block text-xs">Tabac</Label>
+            <Select
+              value={program.healthAnamnesis.smoking || undefined}
+              onValueChange={(value) => updateHealthAnamnesis({ smoking: value })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="— Sélectionner —" />
+              </SelectTrigger>
+              <SelectContent>
+                {SMOKING_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Field label="Alcool (verres / semaine)">
+            <Input
+              type="number"
+              value={program.healthAnamnesis.alcohol}
+              onChange={(event) => updateHealthAnamnesis({ alcohol: event.target.value })}
+            />
+          </Field>
+        </div>
+
+        <p className="mt-4 mb-2 text-xs font-semibold text-muted-foreground">Antécédents médicaux & chirurgicaux</p>
+        <div className="mb-3 flex flex-wrap gap-2">
+          {HEALTH_TAGS.map((tag) => {
+            const active = program.healthAnamnesis.tags.includes(tag.id)
+            return (
+              <Badge
+                key={tag.id}
+                variant={active ? 'default' : 'outline'}
+                className="cursor-pointer select-none"
+                onClick={() => toggleHealthTag(tag.id)}
+              >
+                {tag.label}
+              </Badge>
+            )
+          })}
+        </div>
+        <Textarea
+          className="mb-3"
+          placeholder="Ex : opération genou droit (2021), hernie discale L4-L5, hypertension traitée…"
+          value={program.healthAnamnesis.history}
+          onChange={(event) => updateHealthAnamnesis({ history: event.target.value })}
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Médicaments actuels">
+            <Input
+              placeholder="Ex : bêta-bloquants, Levothyrox…"
+              value={program.healthAnamnesis.medications}
+              onChange={(event) => updateHealthAnamnesis({ medications: event.target.value })}
+            />
+          </Field>
+          <Field label="Blessures sportives antérieures">
+            <Input
+              placeholder="Ex : entorse cheville droite (2022), tendinite épaule…"
+              value={program.healthAnamnesis.injuries}
+              onChange={(event) => updateHealthAnamnesis({ injuries: event.target.value })}
             />
           </Field>
         </div>

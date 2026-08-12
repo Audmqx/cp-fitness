@@ -24,6 +24,7 @@ class LegacyProgramImporter
                 'motivation' => '',
             ],
             'measurements' => ['waist' => null, 'hips' => null, 'bodyFat' => null],
+            'metabolism' => ['activityPro' => 'bureau', 'activitySport' => 's34', 'activityNeat' => 'n0'],
             'nutritionAnamnesis' => ['diet' => '', 'allergies' => [], 'aversions' => ''],
             'healthAnamnesis' => [
                 'tags' => [],
@@ -36,6 +37,7 @@ class LegacyProgramImporter
             'painPoints' => [],
             'postureProtocol' => [
                 'frontView' => '',
+                'sideView' => '',
                 'backView' => '',
                 'observation' => '',
                 'mobility' => [],
@@ -104,6 +106,11 @@ class LegacyProgramImporter
                 'hips' => $this->float($legacy, 'cc-hanches'),
                 'bodyFat' => $this->float($legacy, 'cc-mg'),
             ],
+            'metabolism' => [
+                'activityPro' => $this->str($legacy, 'napProSel') ?: 'bureau',
+                'activitySport' => $this->str($legacy, 'napSportSel') ?: 's34',
+                'activityNeat' => $this->str($legacy, 'napNeatSel') ?: 'n0',
+            ],
             'nutritionAnamnesis' => [
                 'diet' => (string) ($legacy['nutAnam']['diet'] ?? ''),
                 'allergies' => $this->arr($legacy['nutAnam']['allergies'] ?? []),
@@ -125,6 +132,7 @@ class LegacyProgramImporter
             ], $this->arr($legacy['douleurRows'] ?? [])),
             'postureProtocol' => [
                 'frontView' => $this->str($legacy, 'bpFace'),
+                'sideView' => $this->str($legacy, 'bpProfil'),
                 'backView' => $this->str($legacy, 'bpDos'),
                 'observation' => $this->str($legacy, 'bpObs'),
                 'mobility' => array_map(fn (array $row) => [
@@ -184,6 +192,7 @@ class LegacyProgramImporter
                     'protein' => $this->float($legacy['nutM'] ?? [], 'p') ?? 0,
                     'carbs' => $this->float($legacy['nutM'] ?? [], 'g') ?? 0,
                     'fat' => $this->float($legacy['nutM'] ?? [], 'l') ?? 0,
+                    'fiber' => $this->float($legacy['nutM'] ?? [], 'f') ?? 0,
                 ],
                 'meals' => array_map(fn (array $meal) => [
                     'name' => (string) ($meal['n'] ?? ''),
@@ -193,6 +202,7 @@ class LegacyProgramImporter
                         'protein' => (float) ($item['p'] ?? 0),
                         'carbs' => (float) ($item['g'] ?? 0),
                         'fat' => (float) ($item['l'] ?? 0),
+                        'fiber' => (float) ($item['f'] ?? 0),
                     ], $this->arr($meal['items'] ?? [])),
                 ], $this->arr($legacy['repas'] ?? [])),
                 'rules' => array_map(fn ($rule) => (string) $rule, $this->arr($legacy['nrules'] ?? [])),

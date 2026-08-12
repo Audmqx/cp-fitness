@@ -71,6 +71,7 @@ export interface ProgramData {
     motivation: string
   }
   measurements: { waist: number | null; hips: number | null; bodyFat: number | null }
+  metabolism: { activityPro: string; activitySport: string; activityNeat: string }
   nutritionAnamnesis: { diet: string; allergies: string[]; aversions: string }
   healthAnamnesis: {
     tags: string[]
@@ -83,6 +84,7 @@ export interface ProgramData {
   painPoints: { zone: string; type: string; intensity: string; trigger: string }[]
   postureProtocol: {
     frontView: string
+    sideView: string
     backView: string
     observation: string
     mobility: MobilityRow[]
@@ -94,8 +96,8 @@ export interface ProgramData {
   weeklySchedule: { day: string; description: string; color: string }[]
   sessions: ProgramSession[]
   nutrition: {
-    macros: { kcal: number; protein: number; carbs: number; fat: number }
-    meals: { name: string; recipe: string; items: { name: string; protein: number; carbs: number; fat: number }[] }[]
+    macros: { kcal: number; protein: number; carbs: number; fat: number; fiber: number }
+    meals: { name: string; recipe: string; items: { name: string; protein: number; carbs: number; fat: number; fiber: number }[] }[]
     rules: string[]
     supplements: { name: string; dose: string; timing: string; note: string }[]
   }
@@ -143,7 +145,7 @@ export interface LibraryData {
     note: string
     videoUrl: string
   }[]
-  foods: { name: string; protein: number; carbs: number; fat: number; kcal: number }[]
+  foods: { name: string; category: string; protein: number; carbs: number; fat: number; fiber: number; kcal: number }[]
 }
 
 export async function coachLogin(email: string, password: string) {

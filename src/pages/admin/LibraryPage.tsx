@@ -10,7 +10,7 @@ type Exercise = LibraryData['exercises'][number]
 type Food = LibraryData['foods'][number]
 
 const emptyExercise: Exercise = { name: '', muscleGroup: '', sets: '', reps: '', rir: '', rest: '', note: '', videoUrl: '' }
-const emptyFood: Food = { name: '', protein: 0, carbs: 0, fat: 0, kcal: 0 }
+const emptyFood: Food = { name: '', category: '', protein: 0, carbs: 0, fat: 0, fiber: 0, kcal: 0 }
 
 const EXERCISE_FIELDS: { key: keyof Exercise; label: string }[] = [
   { key: 'name', label: 'Nom' },
@@ -145,9 +145,11 @@ export function LibraryPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nom</TableHead>
+                  <TableHead>Catégorie</TableHead>
                   <TableHead>Protéines</TableHead>
                   <TableHead>Glucides</TableHead>
                   <TableHead>Lipides</TableHead>
+                  <TableHead>Fibres</TableHead>
                   <TableHead>Kcal</TableHead>
                   <TableHead />
                 </TableRow>
@@ -157,6 +159,9 @@ export function LibraryPage() {
                   <TableRow key={index}>
                     <TableCell>
                       <Input className="min-w-32" value={food.name} onChange={(event) => updateFood(index, { name: event.target.value })} />
+                    </TableCell>
+                    <TableCell>
+                      <Input className="min-w-28" value={food.category} onChange={(event) => updateFood(index, { category: event.target.value })} />
                     </TableCell>
                     <TableCell>
                       <Input
@@ -180,6 +185,14 @@ export function LibraryPage() {
                         type="number"
                         value={food.fat}
                         onChange={(event) => updateFood(index, { fat: Number(event.target.value) })}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        className="w-20"
+                        type="number"
+                        value={food.fiber}
+                        onChange={(event) => updateFood(index, { fiber: Number(event.target.value) })}
                       />
                     </TableCell>
                     <TableCell>

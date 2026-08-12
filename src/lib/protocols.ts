@@ -138,3 +138,121 @@ export function estimateOneRepMax(weightKg: number, reps: number): number {
 }
 
 export const ONE_RM_PERCENTAGES = [100, 95, 90, 85, 80, 75, 70, 65, 60]
+
+export const POSTURE_FRONT_OPTIONS = [
+  'Symétrique',
+  'Épaule droite abaissée',
+  'Épaule gauche abaissée',
+  'Inclinaison latérale droite',
+  'Inclinaison latérale gauche',
+  'Genou valgus (rentrant)',
+  'Genou varus (sortant)',
+]
+
+export const POSTURE_PROFILE_OPTIONS = [
+  'Posture neutre',
+  'Hyperlordose lombaire',
+  'Hypercyphose dorsale (dos rond)',
+  'Tête en avant (forward head)',
+  'Bassin antéversé',
+  'Bassin rétroversé',
+  'Sway back (dos cambré + bassin en avant)',
+]
+
+export const POSTURE_BACK_OPTIONS = [
+  'Alignement correct',
+  'Scoliose légère',
+  'Scoliose marquée',
+  'Scapulas décollées',
+  'Asymétrie lombaire',
+]
+
+export const DIET_OPTIONS: { value: string; label: string }[] = [
+  { value: 'omnivore', label: 'Omnivore' },
+  { value: 'mediterranean', label: 'Méditerranéen' },
+  { value: 'paleo', label: 'Paléo' },
+  { value: 'halal', label: 'Halal' },
+  { value: 'vegetarian', label: 'Végétarien' },
+  { value: 'vegan', label: 'Végétalien (Vegan)' },
+]
+
+export const SMOKING_OPTIONS = ['Non', 'Occasionnel', 'Quotidien', 'Sevré']
+
+export const HEALTH_TAGS: { id: string; label: string }[] = [
+  { id: 'cardio', label: 'Cardiovasculaire ❤️' },
+  { id: 'respi', label: 'Respiratoire 🫁' },
+  { id: 'ortho', label: 'Orthopédique / articulaire 🦴' },
+  { id: 'metabo', label: 'Métabolique / diabète 🩸' },
+  { id: 'neuro', label: 'Neurologique 🧠' },
+  { id: 'autre', label: 'Autre' },
+]
+
+export interface NapOption {
+  id: string
+  label: string
+  sub?: string
+  a: number
+}
+
+export const NAP_PRO: NapOption[] = [
+  { id: 'bureau', label: 'Bureau / assis', sub: 'Sédentaire toute la journée', a: 0 },
+  { id: 'debout', label: 'Debout / léger', sub: 'Caissier, vendeur, enseignant', a: 0.1 },
+  { id: 'physleg', label: 'Physique modéré', sub: 'Artisan, commercial terrain', a: 0.25 },
+  { id: 'physint', label: 'Physique intensif', sub: 'Maçon, déménageur, athlète professionnel', a: 0.45 },
+]
+
+export const NAP_SPORT: NapOption[] = [
+  { id: 's0', label: 'Aucun sport', a: 0 },
+  { id: 's12', label: '1–2 × / semaine', a: 0.075 },
+  { id: 's34', label: '3–4 × / semaine', a: 0.15 },
+  { id: 's56', label: '5–6 × / semaine', a: 0.225 },
+  { id: 's7', label: 'Tous les jours', a: 0.3 },
+  { id: 's2j', label: '2 séances / jour', a: 0.375 },
+]
+
+export const NAP_NEAT: NapOption[] = [
+  { id: 'n-', label: 'Peu actif hors travail', sub: 'Voiture, sofa, <5 000 pas/j', a: -0.05 },
+  { id: 'n0', label: 'Normal', sub: '~8 000 pas/j, sorties occasionnelles', a: 0 },
+  { id: 'n+', label: 'Très actif au quotidien', sub: 'Marche, vélo, jardinage, >12 000 pas', a: 0.075 },
+]
+
+const SPORT_HYDRATION_ML: Record<string, number> = { s0: 0, s12: 250, s34: 500, s56: 750, s7: 750, s2j: 1000 }
+
+export function calculateBmr(weightKg: number, heightCm: number, age: number, sex: string): number | null {
+  if (!(weightKg > 0) || !(heightCm > 0) || !(age > 0)) return null
+  const base = 10 * weightKg + 6.25 * heightCm - 5 * age
+  return Math.round(sex === 'Homme' ? base + 5 : base - 161)
+}
+
+export function napMultiplier(proId: string, sportId: string, neatId: string): number {
+  const pro = NAP_PRO.find((option) => option.id === proId) ?? NAP_PRO[0]
+  const sport = NAP_SPORT.find((option) => option.id === sportId) ?? NAP_SPORT[2]
+  const neat = NAP_NEAT.find((option) => option.id === neatId) ?? NAP_NEAT[1]
+  return Math.min(2, Math.max(1.2, 1.2 + pro.a + sport.a + neat.a))
+}
+
+export function hydrationLitersPerDay(weightKg: number, sportId: string): number | null {
+  if (!(weightKg > 0)) return null
+  const sportMl = SPORT_HYDRATION_ML[sportId] ?? 0
+  return Math.round((weightKg * 35 + sportMl) / 100) / 10
+}
+
+export interface MacroTargets {
+  kcal: number
+  protein: number
+  carbs: number
+  fat: number
+  fiber: number
+}
+
+export function calculateMacros(kcal: number, weightKg: number): MacroTargets {
+  const weight = Math.max(50, weightKg || 75)
+  const protein = Math.round(weight * 1.8)
+  const fat = Math.round(weight * 1)
+  let carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4))
+  const computedKcal = protein * 4 + carbs * 4 + fat * 9
+  const diff = Math.round(kcal) - computedKcal
+  carbs = Math.max(50, carbs + Math.round(diff / 4))
+  const fiber = Math.max(25, Math.min(45, Math.round((kcal / 1000) * 14)))
+  return { kcal: Math.round(kcal), protein, carbs, fat, fiber }
+}

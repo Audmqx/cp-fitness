@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import type { ProgramData } from '@/api/coachApi'
-import { PROTOCOL_LEVELS, protocolCardio, protocolMobility, protocolStrength, type MobilityRow, type MuscleRow } from '@/lib/protocols'
+import { PROTOCOL_LEVELS, POSTURE_BACK_OPTIONS, POSTURE_FRONT_OPTIONS, POSTURE_PROFILE_OPTIONS, protocolCardio, protocolMobility, protocolStrength, type MobilityRow, type MuscleRow } from '@/lib/protocols'
 
 type Posture = ProgramData['postureProtocol']
 type PainPoint = ProgramData['painPoints'][number]
@@ -15,7 +15,6 @@ interface PostureTabProps {
   onChange: (patch: Partial<ProgramData>) => void
 }
 
-const VIEW_OPTIONS = ['Normale', 'Légère asymétrie', 'Asymétrie marquée']
 const SIDE_OPTIONS: MobilityRow['side'][] = ['Bi', 'Droit', 'Gauche']
 const MUSCLE_LEVEL_OPTIONS: Exclude<MuscleRow['level'], ''>[] = ['Léger', 'Modéré', 'Important']
 
@@ -69,15 +68,30 @@ export function PostureTab({ program, onChange }: PostureTabProps) {
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Posture globale</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1.5">
             <Label>Vue de face</Label>
             <Select value={posture.frontView || undefined} onValueChange={(value) => update({ frontView: value })}>
               <SelectTrigger>
-                <SelectValue placeholder="—" />
+                <SelectValue placeholder="— Sélectionner —" />
               </SelectTrigger>
               <SelectContent>
-                {VIEW_OPTIONS.map((option) => (
+                {POSTURE_FRONT_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>Vue de profil</Label>
+            <Select value={posture.sideView || undefined} onValueChange={(value) => update({ sideView: value })}>
+              <SelectTrigger>
+                <SelectValue placeholder="— Sélectionner —" />
+              </SelectTrigger>
+              <SelectContent>
+                {POSTURE_PROFILE_OPTIONS.map((option) => (
                   <SelectItem key={option} value={option}>
                     {option}
                   </SelectItem>
@@ -89,10 +103,10 @@ export function PostureTab({ program, onChange }: PostureTabProps) {
             <Label>Vue de dos</Label>
             <Select value={posture.backView || undefined} onValueChange={(value) => update({ backView: value })}>
               <SelectTrigger>
-                <SelectValue placeholder="—" />
+                <SelectValue placeholder="— Sélectionner —" />
               </SelectTrigger>
               <SelectContent>
-                {VIEW_OPTIONS.map((option) => (
+                {POSTURE_BACK_OPTIONS.map((option) => (
                   <SelectItem key={option} value={option}>
                     {option}
                   </SelectItem>
