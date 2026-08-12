@@ -104,12 +104,12 @@ export function ClientDetailPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-6 py-3 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         <div>
           <h1 className="text-xl font-semibold">{client.name}</h1>
           <p className="text-sm text-muted-foreground">{client.email ?? 'Pas encore activé'}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={handleResendInvite}>
             Renvoyer l'invitation
           </Button>
@@ -123,7 +123,7 @@ export function ClientDetailPage() {
       </div>
 
       <Tabs defaultValue="profile">
-        <TabsList className="flex-wrap">
+        <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="profile">Profil</TabsTrigger>
           <TabsTrigger value="posture">Bilan postural</TabsTrigger>
           <TabsTrigger value="physical">Tests physiques</TabsTrigger>

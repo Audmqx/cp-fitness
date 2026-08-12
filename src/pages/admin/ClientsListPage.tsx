@@ -122,9 +122,9 @@ export function ClientsListPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Clients</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => document.getElementById('legacy-import-input')?.click()} disabled={importing}>
             {importing ? 'Import…' : 'Importer (legacy)'}
           </Button>
@@ -159,7 +159,7 @@ export function ClientsListPage() {
                 <DialogHeader>
                   <DialogTitle>Nouveau client</DialogTitle>
                 </DialogHeader>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Nom">
                     <Input value={form.name} onChange={(event) => set('name', event.target.value)} />
                   </Field>
