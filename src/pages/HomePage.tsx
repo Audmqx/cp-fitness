@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
-import charlesHero from '@/assets/charles-hero.jpg'
+import charlesHeroVideo from '@/assets/charles-hero.mp4'
 
 // Trace une fibre en courbe douce (arcs alternés) plutôt qu'une ligne brisée — évoque un brin de fibre musculaire.
 function buildFiberPath(x: number, amplitude: number, height: number, waves: number): string {
@@ -151,11 +151,14 @@ export function HomePage() {
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
             className="relative order-first aspect-[4/5] overflow-hidden rounded-2xl sm:order-none"
           >
-            <img
-              src={charlesHero}
-              alt="Charles Pennone, coach sportif à Nice"
+            <video
+              src={charlesHeroVideo}
               className="h-full w-full object-cover"
-              loading="eager"
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
             />
             <div
               className="pointer-events-none absolute inset-0"
