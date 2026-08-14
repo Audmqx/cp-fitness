@@ -1,4 +1,4 @@
-import { Chart as ChartJS, Filler, Legend, RadialLinearScale, Tooltip } from 'chart.js'
+import { Chart as ChartJS, Filler, Legend, LineElement, PointElement, RadialLinearScale, Tooltip } from 'chart.js'
 import { Radar } from 'react-chartjs-2'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { ProgramData } from '@/api/coachApi'
 import { WELLBEING_AXES } from '@/lib/protocols'
 
-ChartJS.register(RadialLinearScale, Filler, Tooltip, Legend)
+ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 
 type Wellbeing = ProgramData['wellbeing']
 type WellbeingScore = Wellbeing[string]
