@@ -10,7 +10,7 @@ Lovable n'est plus utilisé pour ce projet.
 
 1. Dans l'ancienne app (`legacy/CP_Coaching_Premium_V15.html`, utilisable en local le temps de la
    bascule), pour chaque dossier client: bouton **Exporter** → récupère le JSON.
-2. `POST https://api.votredomaine.com/api/coach/clients/import` (authentifié en coach) avec ce
+2. `POST https://cp-coaching.fr/api/coach/clients/import` (authentifié en coach) avec ce
    JSON en corps de requête — crée le client + son programme dans la nouvelle base.
 3. Vérifier dans `/admin` que chaque client importé a les bonnes données, puis "Renvoyer
    l'invitation" pour générer son lien d'activation permanent — envoyé automatiquement par email
