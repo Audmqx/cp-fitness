@@ -3,7 +3,6 @@ import { motion } from 'framer-motion'
 import { ClipboardCheck, Dumbbell, History } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
-import { OnlineStatusBadge } from './OnlineStatusBadge'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -19,12 +18,9 @@ export function AthleteLayout() {
   return (
     <div className="min-h-screen bg-background pb-20">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-md">
-        <span className="text-lg font-bold tracking-tight text-foreground">
-          Work<span className="text-primary">out</span>
-        </span>
+        <span className="text-sm font-medium tracking-[0.2em] text-foreground uppercase">Charles Pennone</span>
         <div className="flex items-center gap-2">
           {pendingCount > 0 ? <Badge variant="outline">{pendingCount} en attente</Badge> : null}
-          <OnlineStatusBadge />
         </div>
       </header>
 
