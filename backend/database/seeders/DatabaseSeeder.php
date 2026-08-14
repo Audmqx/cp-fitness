@@ -11,10 +11,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         Coach::firstOrCreate(
-            ['email' => env('COACH_SEED_EMAIL', 'coach@example.com')],
+            ['email' => config('coach.seed_email')],
             [
-                'name' => env('COACH_SEED_NAME', 'Coach'),
-                'password' => Hash::make(env('COACH_SEED_PASSWORD', 'password')),
+                'name' => config('coach.seed_name'),
+                'password' => Hash::make(config('coach.seed_password')),
             ],
         );
     }
