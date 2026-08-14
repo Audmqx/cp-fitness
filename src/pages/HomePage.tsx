@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
+import charlesHero from '@/assets/charles-hero.jpg'
 
 // Trace une fibre en courbe douce (arcs alternés) plutôt qu'une ligne brisée — évoque un brin de fibre musculaire.
 function buildFiberPath(x: number, amplitude: number, height: number, waves: number): string {
@@ -102,9 +103,8 @@ export function HomePage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 sm:px-10">
-        <section className="relative flex min-h-[80vh] flex-col justify-center overflow-hidden py-16">
-          <MuscleFiberBackground />
-          <div className="relative z-10">
+        <section className="grid min-h-[80vh] grid-cols-1 items-center gap-12 py-16 sm:grid-cols-2 sm:gap-8">
+          <div>
             <motion.p
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -117,7 +117,7 @@ export function HomePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="font-serif text-[clamp(2.75rem,8vw,6.5rem)] leading-[0.98] font-light tracking-tight text-balance"
+              className="font-serif text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.04] font-light tracking-tight text-balance"
             >
               Un accompagnement sportif, taillé pour vous.
             </motion.h1>
@@ -137,7 +137,7 @@ export function HomePage() {
               className="mt-10"
             >
               <a
-                href="mailto:contact@charlespennone.fr"
+                href="mailto:contact@cp-coaching.fr"
                 className="group inline-flex items-center gap-2 border-b border-primary/40 pb-1 text-base font-medium text-foreground transition-colors hover:border-primary"
               >
                 Prendre contact
@@ -145,6 +145,23 @@ export function HomePage() {
               </a>
             </motion.div>
           </div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            className="relative order-first aspect-[4/5] overflow-hidden rounded-2xl sm:order-none"
+          >
+            <img
+              src={charlesHero}
+              alt="Charles Pennone, coach sportif à Nice"
+              className="h-full w-full object-cover"
+              loading="eager"
+            />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{ boxShadow: 'inset 0 0 60px 10px oklch(0.17 0.014 265 / 0.35)' }}
+            />
+          </motion.div>
         </section>
 
         <section className="border-t border-border/70 py-24">
@@ -169,23 +186,24 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="border-t border-border/70 py-24 sm:py-32">
+        <section className="relative overflow-hidden border-t border-border/70 py-24 sm:py-32">
+          <MuscleFiberBackground />
           <motion.h2
             {...fadeUp}
-            className="max-w-2xl font-serif text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] font-light text-balance"
+            className="relative z-10 max-w-2xl font-serif text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] font-light text-balance"
           >
             Prêt à commencer&nbsp;?
           </motion.h2>
           <motion.div
             {...fadeUp}
             transition={{ ...fadeUp.transition, delay: 0.1 }}
-            className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
+            className="relative z-10 mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
           >
             <a
-              href="mailto:contact@charlespennone.fr"
+              href="mailto:contact@cp-coaching.fr"
               className="group inline-flex items-center gap-2 text-base font-medium text-foreground transition-colors hover:text-primary"
             >
-              contact@charlespennone.fr
+              contact@cp-coaching.fr
               <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
             <span className="hidden text-border sm:inline">/</span>
