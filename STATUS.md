@@ -1,9 +1,11 @@
 # Statut du projet — Coach Fitness
 
 Refonte de `legacy/CP_Coaching_Premium_V15.html` (app mono-fichier, 100% client, localStorage,
-partage via lien Litterbox expirant 72h) en architecture **FRONT (React) / BACK (Laravel) / BDD
-(MySQL)**. Voir `docs/superpowers/specs/2026-08-12-front-back-db-split-design.md` pour le design
-complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
+partage via lien Litterbox expirant 72h) en architecture **FRONT (React) / BACK (Laravel) / BDD**.
+Voir `docs/superpowers/specs/2026-08-12-front-back-db-split-design.md` pour le design complet et
+`docs/api-contract.md` pour le contrat d'API/schéma faisant foi. **Note :** la BDD de conception
+initiale ci-dessous mentionne MySQL — la production réelle (voir section "Déploiement" plus bas)
+utilise PostgreSQL.
 
 ## Fait et vérifié (test bout-en-bout réel, navigateur + backend Laravel + BDD)
 
@@ -130,26 +132,42 @@ complet et `docs/api-contract.md` pour le contrat d'API/schéma faisant foi.
 - `docs/lovable-claude-workflow.md` — répartition Lovable (édite `src/**`) / Claude (édite tout,
   y compris `backend/**`), contrainte technique (1 seul `package.json` à la racine).
 
-## Pas encore fait (nécessite un accès que je n'ai pas dans cette session)
+## Déploiement (fait — production vivante sur https://cp-coaching.fr)
 
-- **Déploiement réel sur Planethoster** : non fait (pas d'accès à un compte Planethoster) — le
-  guide `docs/deploiement-planethoster.md` documente la procédure complète à exécuter,
-  y compris la config SMTP pour activer l'envoi réel des emails d'invitation
-  (`MAIL_MAILER=smtp`, sinon ils restent en `log`).
-- **Connexion effective à un dépôt GitHub + Lovable** : le repo est prêt (structure compatible)
-  mais n'a pas été poussé sur GitHub ni connecté à un projet Lovable dans cette session (pas de
-  compte/repo GitHub fourni). Le reste (front + backend) est entièrement fonctionnel en local.
+Domaine unique, Laravel + SPA React servis depuis le même `public/`, PostgreSQL 16 (pas MySQL —
+voir note ci-dessous), déploiement continu via GitHub Actions sur push `master`, repo public
+`github.com/Audmqx/cp-fitness`. Lovable n'est plus utilisé pour ce projet ; toute mention de
+MySQL ou Lovable ailleurs dans ce fichier décrit l'état du projet avant le déploiement (session du
+2026-08-14) et ne reflète plus l'architecture réelle. Voir `docs/deploiement-planethoster.md` et
+`docs/superpowers/specs/2026-08-14-production-deployment-design.md` pour l'architecture retenue,
+`docs/superpowers/plans/2026-08-14-production-deployment.md` pour la procédure détaillée.
 
-Tout le périmètre fonctionnel identifiable dans le legacy sans accès externe a été comblé et
-vérifié en conditions réelles.
+Le compte coach réel (`charles@cp-coaching.fr`) est seedé en production, l'envoi d'email
+d'invitation (SMTP réel) et la création/suppression de client ont été testés de bout en bout en
+conditions réelles (navigateur piloté sur le site en prod + vérification serveur).
 
-## Prochaines étapes suggérées
+### Dettes connues (issues des tests et de la revue post-déploiement du 2026-08-14)
 
-1. Créer le dépôt GitHub, `git push`, connecter Lovable (voir `docs/lovable-claude-workflow.md`).
-2. Déployer le backend sur Planethoster (voir `docs/deploiement-planethoster.md`), créer la
-   base MySQL de prod, exécuter les migrations, seeder le compte coach
-   (`COACH_SEED_EMAIL`/`COACH_SEED_PASSWORD` dans `backend/.env`), configurer le SMTP pour les
-   emails d'invitation.
-3. Migrer les dossiers clients existants via `POST /api/coach/clients/import` (export JSON
-   depuis l'app legacy), puis "Renvoyer l'invitation" sur chaque fiche pour générer leur premier
-   lien/email d'activation.
+- Aucun rate limiting global n'existait sur l'API — corrigé (`throttleApi()` + `RateLimiter::for('api', ...)`
+  dans `AppServiceProvider`, 60 req/min).
+- `DatabaseSeeder` lisait ses valeurs via `env()` directement, qui renvoie `null` une fois
+  `config:cache` exécuté (systématique en prod) — corrigé en passant par `config/coach.php`, avec
+  un garde-fou qui refuse de seeder un mot de passe par défaut si `COACH_SEED_PASSWORD` est absent.
+- Le listing de répertoire Apache était actif sur `/assets/` (directive `Options -Indexes` mal
+  placée dans un `<IfModule>` que LiteSpeed ne reconnaît pas) — corrigé.
+- La chaîne de déploiement SSH masquait les échecs de `migrate`/cache derrière un `|| true` global
+  — corrigé (`set -e`).
+- `MonthlyBilanTab` (onglet "Bilan mensuel") plantait toute l'app (page blanche) — Chart.js
+  nécessite `PointElement`/`LineElement` pour un graphique radar, non enregistrés — corrigé.
+- La création/le renvoi d'invitation client plantait en 500 si l'envoi d'email échouait (domaine
+  invalide, etc.), alors que le client était déjà créé en base — corrigé : l'échec d'envoi est
+  maintenant catché et exposé via un champ `emailSent` dans la réponse, le coach peut partager le
+  lien d'activation manuellement.
+- Une requête API non authentifiée sans header `Accept: application/json` explicite plantait en
+  500 (`Route [login] not defined`) au lieu d'un 401 — corrigé (route `login` dédiée renvoyant du
+  JSON). Le frontend réel n'était pas affecté (axios envoie toujours ce header).
+- La route de fallback SPA `^(?!api|up).*$` exclut tout chemin commençant littéralement par "api"
+  ou "up" (ex. `/apikeys`, `/uploads` → 404 au lieu du fallback). Aucune route front actuelle n'est
+  concernée ; à corriger en `^(?!api/|api$|up/|up$).*$` si une telle route est ajoutée un jour.
+- Migration des dossiers clients existants (legacy → prod) : toujours à faire, voir
+  `docs/deploiement-planethoster.md` section "Migration des dossiers clients existants".
