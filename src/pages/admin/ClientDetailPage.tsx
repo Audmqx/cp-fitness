@@ -74,7 +74,7 @@ export function ClientDetailPage() {
     setSaving(true)
     try {
       const saved = await saveProgram(clientId, program)
-      setProgram(saved)
+      setProgram(normalizeProgram(saved))
       toast.success('Programme enregistré.')
     } catch {
       toast.error("Échec de l'enregistrement du programme.")
