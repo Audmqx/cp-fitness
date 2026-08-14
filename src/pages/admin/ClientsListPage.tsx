@@ -101,7 +101,10 @@ export function ClientsListPage() {
       }
       const result = await createClient(payload)
       setInviteLink(result.inviteLink)
-      setInvitedByEmail(Boolean(payload.email))
+      setInvitedByEmail(result.emailSent)
+      if (payload.email && !result.emailSent) {
+        toast.error("L'email d'invitation n'a pas pu être envoyé — partagez le lien manuellement.")
+      }
     } catch {
       toast.error('Échec de la création du client.')
     } finally {

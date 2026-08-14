@@ -180,7 +180,10 @@ export async function fetchClients() {
 }
 
 export async function createClient(payload: Partial<ClientProfile>) {
-  const { data } = await coachApi.post<{ client: ClientProfile; inviteLink: string }>('/coach/clients', payload)
+  const { data } = await coachApi.post<{ client: ClientProfile; inviteLink: string; emailSent: boolean }>(
+    '/coach/clients',
+    payload,
+  )
   return data
 }
 
@@ -204,8 +207,10 @@ export async function saveProgram(id: number, program: ProgramData) {
 }
 
 export async function resendInvite(id: number) {
-  const { data } = await coachApi.post<{ inviteLink: string }>(`/coach/clients/${id}/invite/resend`)
-  return data.inviteLink
+  const { data } = await coachApi.post<{ inviteLink: string; emailSent: boolean }>(
+    `/coach/clients/${id}/invite/resend`,
+  )
+  return data
 }
 
 export async function importLegacyClient(legacyJson: unknown) {

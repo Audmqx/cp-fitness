@@ -91,13 +91,15 @@ export function ClientDetailPage() {
 
   async function handleResendInvite() {
     try {
-      const link = await resendInvite(clientId)
-      navigator.clipboard.writeText(link)
-      toast.success(
-        client?.email
-          ? 'Invitation renvoyée par email, lien également copié dans le presse-papiers.'
-          : 'Invitation renvoyée, lien copié dans le presse-papiers.',
-      )
+      const { inviteLink, emailSent } = await resendInvite(clientId)
+      navigator.clipboard.writeText(inviteLink)
+      if (emailSent) {
+        toast.success('Invitation renvoyée par email, lien également copié dans le presse-papiers.')
+      } else if (client?.email) {
+        toast.error("L'email n'a pas pu être envoyé — lien copié dans le presse-papiers, à partager manuellement.")
+      } else {
+        toast.success('Invitation renvoyée, lien copié dans le presse-papiers.')
+      }
     } catch {
       toast.error("Échec du renvoi de l'invitation.")
     }

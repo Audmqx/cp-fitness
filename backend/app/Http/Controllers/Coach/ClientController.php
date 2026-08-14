@@ -10,8 +10,10 @@ use App\Mail\ClientInviteMail;
 use App\Models\Client;
 use App\Services\LegacyProgramImporter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ClientController extends Controller
 {
@@ -44,11 +46,12 @@ class ClientController extends Controller
 
         $client->program()->create(['data' => LegacyProgramImporter::emptyData()]);
 
-        $this->sendInviteEmail($request, $client, $token);
+        $emailSent = $this->sendInviteEmail($request, $client, $token);
 
         return response()->json([
             'client' => $client->toProfileArray(),
             'inviteLink' => $this->inviteLink($token),
+            'emailSent' => $emailSent,
         ]);
     }
 
@@ -124,9 +127,12 @@ class ClientController extends Controller
 
         $client->update($update);
 
-        $this->sendInviteEmail($request, $client, $token);
+        $emailSent = $this->sendInviteEmail($request, $client, $token);
 
-        return response()->json(['inviteLink' => $this->inviteLink($token)]);
+        return response()->json([
+            'inviteLink' => $this->inviteLink($token),
+            'emailSent' => $emailSent,
+        ]);
     }
 
     public function workoutLogs(Request $request, Client $client)
@@ -177,16 +183,28 @@ class ClientController extends Controller
         return rtrim(config('app.frontend_url'), '/').'/activer/'.$token;
     }
 
-    private function sendInviteEmail(Request $request, Client $client, string $token): void
+    private function sendInviteEmail(Request $request, Client $client, string $token): bool
     {
         if (! $client->email) {
-            return;
+            return false;
         }
 
-        Mail::to($client->email)->send(new ClientInviteMail(
-            clientName: $client->name,
-            coachName: $request->user()->name,
-            inviteLink: $this->inviteLink($token),
-        ));
+        try {
+            Mail::to($client->email)->send(new ClientInviteMail(
+                clientName: $client->name,
+                coachName: $request->user()->name,
+                inviteLink: $this->inviteLink($token),
+            ));
+
+            return true;
+        } catch (Throwable $exception) {
+            Log::warning('Client invite email failed to send.', [
+                'client_id' => $client->id,
+                'email' => $client->email,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 }
