@@ -1,27 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronLeft, ChevronRight, Clock, PartyPopper, Play, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { fetchClientProgram } from '@/api/clientApi'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
-import { getCachedProgram, queueWorkoutLog, setCachedProgram } from '@/db/local'
+import {
+  clearSavedProgress,
+  getCachedProgram,
+  getSavedProgress,
+  queueWorkoutLog,
+  setCachedProgram,
+  setSavedProgress,
+  type SavedSessionProgress,
+} from '@/db/local'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
 import { useCountdown, formatSeconds } from '@/hooks/useCountdown'
 import { CountdownBar } from '@/components/athlete/CountdownBar'
-import {
-  buildWorkoutPages,
-  countTotalSets,
-  isTimedRow,
-  parseDurationSeconds,
-  parseRestSeconds,
-  rowSetCount,
-  type ExerciseItem,
-  type WorkoutPage,
-} from '@/lib/workout'
+import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
+import { TextPageCard } from '@/components/athlete/TextPageCard'
+import { SummaryForm } from '@/components/athlete/SummaryForm'
+import { buildWorkoutPages, countTotalSets, type WorkoutPage } from '@/lib/workout'
 
 type SetSlot = { load: string; reps: string; note: string } | null
 
@@ -41,6 +43,7 @@ export function SessionPage() {
   const [comment, setComment] = useState('')
   const [sessionStartAt, setSessionStartAt] = useState<number | null>(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [resumeRecord, setResumeRecord] = useState<SavedSessionProgress | null>(null)
 
   const pendingChronoCompletion = useRef<(() => void) | null>(null)
   const countdown = useCountdown(() => {
@@ -74,6 +77,10 @@ export function SessionPage() {
   }, [program, selectedSessionId])
 
   useEffect(() => {
+    void getSavedProgress().then(setResumeRecord)
+  }, [])
+
+  useEffect(() => {
     if (phase !== 'active' || sessionStartAt === null) return
     const interval = setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - sessionStartAt) / 1000))
@@ -81,12 +88,20 @@ export function SessionPage() {
     return () => clearInterval(interval)
   }, [phase, sessionStartAt])
 
+  useEffect(() => {
+    if (phase === 'gate' || !selectedSessionId || sessionStartAt === null) return
+    void setSavedProgress({ sessionId: selectedSessionId, pageIndex, slots, sessionStartAt })
+  }, [phase, selectedSessionId, pageIndex, slots, sessionStartAt])
+
   const selectedSession = program?.sessions.find((session) => session.id === selectedSessionId) ?? program?.sessions[0]
   const pages = useMemo<WorkoutPage[]>(() => (selectedSession ? buildWorkoutPages(selectedSession) : []), [selectedSession])
   const totalSets = selectedSession ? countTotalSets(selectedSession) : 0
   const doneSets = Object.values(slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
 
   function handleSelectSession(sessionId: string) {
+    if (phase !== 'gate' && selectedSessionId && sessionStartAt !== null) {
+      setResumeRecord({ key: 'current', sessionId: selectedSessionId, pageIndex, slots, sessionStartAt, savedAt: new Date().toISOString() })
+    }
     setSelectedSessionId(sessionId)
     setPageIndex(0)
     setSlots({})
@@ -100,6 +115,23 @@ export function SessionPage() {
     setPageIndex(0)
     setSessionStartAt(Date.now())
     setElapsedSeconds(0)
+  }
+
+  function resumeSavedProgress() {
+    if (!resumeRecord) return
+    setSelectedSessionId(resumeRecord.sessionId)
+    setSlots(resumeRecord.slots)
+    setPageIndex(resumeRecord.pageIndex)
+    setSessionStartAt(resumeRecord.sessionStartAt)
+    setElapsedSeconds(Math.floor((Date.now() - resumeRecord.sessionStartAt) / 1000))
+    setPhase('active')
+    setResumeRecord(null)
+    countdown.stop()
+  }
+
+  function discardSavedProgress() {
+    setResumeRecord(null)
+    void clearSavedProgress()
   }
 
   function setSlot(rowKey: string, slotIndex: number, value: SetSlot) {
@@ -177,6 +209,7 @@ export function SessionPage() {
     }
 
     await queueWorkoutLog(entry)
+    await clearSavedProgress()
     if (navigator.onLine) {
       void syncNow()
     }
@@ -190,7 +223,7 @@ export function SessionPage() {
     setPainPresent(false)
     setPainZone('')
     setComment('')
-    navigate('/resume')
+    navigate('/entrainement/resume')
   }
 
   if (loading) {
@@ -208,6 +241,7 @@ export function SessionPage() {
   const currentPage = pages[pageIndex]
   const isLastPage = pageIndex === pages.length - 1
   const hasAnyValidatedSet = doneSets > 0
+  const progressRatio = totalSets > 0 ? doneSets / totalSets : 0
 
   return (
     <div className="flex flex-col gap-3 pb-4">
@@ -223,16 +257,25 @@ export function SessionPage() {
 
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-1 items-center gap-2 overflow-x-auto">
-          {program.sessions.map((session) => (
-            <Button
-              key={session.id}
-              size="sm"
-              variant={session.id === selectedSessionId ? 'default' : 'outline'}
-              onClick={() => handleSelectSession(session.id)}
-            >
-              {session.label}
-            </Button>
-          ))}
+          {program.sessions.map((session) => {
+            const active = session.id === selectedSessionId
+            return (
+              <button
+                key={session.id}
+                onClick={() => handleSelectSession(session.id)}
+                className={cnPill(active)}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="session-active-pill"
+                    className="absolute inset-0 rounded-full bg-primary"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                ) : null}
+                <span className="relative">{session.label}</span>
+              </button>
+            )
+          })}
         </div>
         {phase === 'active' ? (
           <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">{formatSeconds(elapsedSeconds)}</span>
@@ -242,7 +285,12 @@ export function SessionPage() {
       {totalSets > 0 ? (
         <div className="flex items-center gap-2">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-            <div className="h-full bg-primary transition-all" style={{ width: `${(doneSets / totalSets) * 100}%` }} />
+            <motion.div
+              className="h-full rounded-full bg-primary"
+              animate={{ width: `${progressRatio * 100}%` }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              style={progressRatio >= 1 ? { boxShadow: '0 0 12px 1px var(--primary)' } : undefined}
+            />
           </div>
           <span className="whitespace-nowrap text-xs text-muted-foreground">
             {doneSets} / {totalSets} séries
@@ -250,52 +298,103 @@ export function SessionPage() {
         </div>
       ) : null}
 
+      {phase === 'gate' && resumeRecord && program ? (
+        <ResumeBanner
+          record={resumeRecord}
+          program={program}
+          onResume={resumeSavedProgress}
+          onDiscard={discardSavedProgress}
+        />
+      ) : null}
+
       {phase === 'gate' ? (
-        <Card className="border-primary/40 bg-primary/5">
-          <CardContent className="flex items-center justify-between gap-4 py-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Prêt à commencer ?</p>
-              <p className="text-lg font-semibold">{selectedSession.label}</p>
-            </div>
-            <Button size="lg" onClick={startSession}>
-              ▶ Commencer
-            </Button>
-          </CardContent>
-        </Card>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+          <Card className="relative overflow-hidden border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/25 blur-3xl"
+            />
+            <CardContent className="relative flex items-center justify-between gap-4 py-6">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Prêt à commencer ?</p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{selectedSession.label}</p>
+              </div>
+              <motion.div whileTap={{ scale: 0.93 }}>
+                <Button size="lg" className="gap-2 shadow-[0_10px_30px_-12px_var(--primary)]" onClick={startSession}>
+                  <Play className="size-4 fill-current" />
+                  Commencer
+                </Button>
+              </motion.div>
+            </CardContent>
+          </Card>
+        </motion.div>
       ) : null}
 
       {phase === 'active' && currentPage ? (
         <>
-          {currentPage.type === 'exercise' ? (
-            <ExercisePageCard
-              page={currentPage}
-              slots={slots}
-              onValidateSlot={(rowKey, slotIndex, load, reps, note, restSeconds) =>
-                validateSlot(rowKey, slotIndex, load, reps, note, restSeconds)
-              }
-              onStartChrono={(rowKey, seconds, label) => startExerciseChrono(rowKey, seconds, label)}
-              countdownActive={countdown.phase !== 'idle'}
-            />
-          ) : (
-            <TextPageCard page={currentPage} />
-          )}
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div
+              key={pageIndex}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+            >
+              {currentPage.type === 'exercise' ? (
+                <ExercisePageCard
+                  page={currentPage}
+                  slots={slots}
+                  onValidateSlot={(rowKey, slotIndex, load, reps, note, restSeconds) =>
+                    validateSlot(rowKey, slotIndex, load, reps, note, restSeconds)
+                  }
+                  onStartChrono={(rowKey, seconds, label) => startExerciseChrono(rowKey, seconds, label)}
+                  countdownActive={countdown.phase !== 'idle'}
+                />
+              ) : (
+                <TextPageCard page={currentPage} />
+              )}
+            </motion.div>
+          </AnimatePresence>
 
           <div className="flex items-center justify-center gap-4">
             <Button variant="outline" size="icon" disabled={pageIndex === 0} onClick={() => goToPage(pageIndex - 1)}>
-              ←
+              <ChevronLeft className="size-4" />
             </Button>
-            <span className="text-sm text-muted-foreground">
-              {pageIndex + 1} / {pages.length}
-            </span>
-            <Button variant="outline" size="icon" disabled={pageIndex === pages.length - 1} onClick={() => goToPage(pageIndex + 1)}>
-              →
+            {pages.length <= 14 ? (
+              <div className="flex items-center gap-1.5">
+                {pages.map((_, index) => (
+                  <span
+                    key={index}
+                    className={cnDot(index === pageIndex)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {pageIndex + 1} / {pages.length}
+              </span>
+            )}
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={pageIndex === pages.length - 1}
+              onClick={() => goToPage(pageIndex + 1)}
+            >
+              <ChevronRight className="size-4" />
             </Button>
           </div>
 
           {isLastPage ? (
-            <Button size="lg" disabled={!hasAnyValidatedSet} onClick={() => setConfirmOpen(true)}>
-              Terminer la séance
-            </Button>
+            <motion.div whileTap={hasAnyValidatedSet ? { scale: 0.98 } : undefined}>
+              <Button
+                size="lg"
+                className="w-full shadow-[0_10px_30px_-12px_var(--primary)]"
+                disabled={!hasAnyValidatedSet}
+                onClick={() => setConfirmOpen(true)}
+              >
+                Terminer la séance
+              </Button>
+            </motion.div>
           ) : null}
         </>
       ) : null}
@@ -317,7 +416,17 @@ export function SessionPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>✅ Terminer la séance ?</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <motion.span
+                initial={{ scale: 0, rotate: -15 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                className="flex size-7 items-center justify-center rounded-full bg-primary/15 text-primary"
+              >
+                <PartyPopper className="size-4" />
+              </motion.span>
+              Terminer la séance ?
+            </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             Tes résultats seront enregistrés et synchronisés avec ton coach.
@@ -336,306 +445,68 @@ export function SessionPage() {
   )
 }
 
-interface ExercisePageCardProps {
-  page: Extract<WorkoutPage, { type: 'exercise' }>
-  slots: Record<string, SetSlot[]>
-  onValidateSlot: (rowKey: string, slotIndex: number, load: string, reps: string, note: string, restSeconds: number) => void
-  onStartChrono: (rowKey: string, seconds: number, label: string) => void
-  countdownActive: boolean
+interface ResumeBannerProps {
+  record: SavedSessionProgress
+  program: ClientProgramView
+  onResume: () => void
+  onDiscard: () => void
 }
 
-function ExercisePageCard({ page, slots, onValidateSlot, onStartChrono, countdownActive }: ExercisePageCardProps) {
-  return (
-    <div className="flex flex-col gap-3">
-      {page.items.map((item) => (
-        <ExerciseCard
-          key={item.rowKey}
-          item={item}
-          slotValues={slots[item.rowKey] ?? []}
-          onValidateSlot={(slotIndex, load, reps, note) =>
-            onValidateSlot(item.rowKey, slotIndex, load, reps, note, parseRestSeconds(item.row.rest))
-          }
-          onStartChrono={(seconds, label) => onStartChrono(item.rowKey, seconds, label)}
-          countdownActive={countdownActive}
-        />
-      ))}
-    </div>
-  )
+function formatElapsedSince(timestamp: number): string {
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000))
+  if (minutes < 1) return 'à l’instant'
+  if (minutes < 60) return `il y a ${minutes} min`
+  return `il y a ${Math.floor(minutes / 60)} h`
 }
 
-interface ExerciseCardProps {
-  item: ExerciseItem
-  slotValues: SetSlot[]
-  onValidateSlot: (slotIndex: number, load: string, reps: string, note: string) => void
-  onStartChrono: (seconds: number, label: string) => void
-  countdownActive: boolean
-}
-
-function ExerciseCard({ item, slotValues, onValidateSlot, onStartChrono, countdownActive }: ExerciseCardProps) {
-  const { row, blockTitle } = item
-  const timed = isTimedRow(row)
-  const setCount = rowSetCount(row)
-  const durationSeconds = timed ? (parseDurationSeconds(row.reps) ?? 0) : 0
+function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProps) {
+  const session = program.sessions.find((item) => item.id === record.sessionId)
+  const totalSets = session ? countTotalSets(session) : 0
+  const doneSets = Object.values(record.slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
 
   return (
-    <Card>
-      <CardHeader className="gap-1 pb-2">
-        <span className="w-fit rounded-full border bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-          {blockTitle}
-        </span>
-        <CardTitle className="text-lg">{row.exercise}</CardTitle>
-        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full bg-muted px-2 py-0.5">
-            {row.sets} x {row.reps}
-          </span>
-          {row.rir ? <span className="rounded-full bg-muted px-2 py-0.5">RIR {row.rir}</span> : null}
-          {row.rest ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{row.rest}</span> : null}
-        </div>
-        {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {timed
-          ? Array.from({ length: setCount }, (_, slotIndex) => (
-              <TimedSetRow
-                key={slotIndex}
-                slotIndex={slotIndex}
-                setCount={setCount}
-                durationSeconds={durationSeconds}
-                durationLabel={row.reps}
-                done={slotValues[slotIndex] ?? null}
-                disabled={countdownActive}
-                onStart={() => onStartChrono(durationSeconds, row.reps)}
-              />
-            ))
-          : Array.from({ length: setCount }, (_, slotIndex) => (
-              <RepSetRow
-                key={slotIndex}
-                slotIndex={slotIndex}
-                setCount={setCount}
-                targetReps={row.reps}
-                done={slotValues[slotIndex] ?? null}
-                onValidate={(load, reps, note) => onValidateSlot(slotIndex, load, reps, note)}
-              />
-            ))}
-      </CardContent>
-    </Card>
-  )
-}
-
-function RepSetRow({
-  slotIndex,
-  setCount,
-  targetReps,
-  done,
-  onValidate,
-}: {
-  slotIndex: number
-  setCount: number
-  targetReps: string
-  done: SetSlot
-  onValidate: (load: string, reps: string, note: string) => void
-}) {
-  const [load, setLoad] = useState('')
-  const [reps, setReps] = useState('')
-  const [note, setNote] = useState('')
-
-  if (done) {
-    return (
-      <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-        <p className="text-xs font-semibold text-muted-foreground">
-          Série {slotIndex + 1} / {setCount}
-        </p>
-        <div className="mt-2 flex items-center justify-between">
-          <div>
-            <span className="text-lg font-bold text-primary">{done.load || '—'}kg</span>
-            <span className="ml-2 text-sm text-muted-foreground">x{done.reps}</span>
+    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+      <Card className="border border-primary/40 bg-primary/5">
+        <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <Clock className="size-4" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {session?.label ?? 'Séance'} en cours — {formatElapsedSince(record.sessionStartAt)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {doneSets} / {totalSets} séries déjà validées
+              </p>
+            </div>
           </div>
-          <span className="text-sm text-primary">✓ Fait</span>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="rounded-lg border p-3">
-      <p className="text-xs font-semibold text-muted-foreground">
-        Série {slotIndex + 1} / {setCount} <span className="text-primary">{targetReps}</span>
-      </p>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <div>
-          <p className="mb-1 text-xs text-muted-foreground">Charge (kg)</p>
-          <Input inputMode="decimal" placeholder="kg" value={load} onChange={(event) => setLoad(event.target.value)} />
-        </div>
-        <div>
-          <p className="mb-1 text-xs text-muted-foreground">Reps faites</p>
-          <Input inputMode="numeric" placeholder={targetReps} value={reps} onChange={(event) => setReps(event.target.value)} />
-        </div>
-      </div>
-      <Input className="mt-2" placeholder="Note..." value={note} onChange={(event) => setNote(event.target.value)} />
-      <Button className="mt-2 w-full" disabled={!reps.trim()} onClick={() => onValidate(load, reps, note)}>
-        Valider série {slotIndex + 1}
-      </Button>
-    </div>
-  )
-}
-
-function TimedSetRow({
-  slotIndex,
-  setCount,
-  durationLabel,
-  done,
-  disabled,
-  onStart,
-}: {
-  slotIndex: number
-  setCount: number
-  durationSeconds: number
-  durationLabel: string
-  done: SetSlot
-  disabled: boolean
-  onStart: () => void
-}) {
-  if (done) {
-    return (
-      <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-        <p className="text-xs font-semibold text-muted-foreground">
-          Série {slotIndex + 1} / {setCount}
-        </p>
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-lg font-bold text-primary">{done.reps}</span>
-          <span className="text-sm text-primary">✓ Fait</span>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="rounded-lg border p-3">
-      <p className="text-xs font-semibold text-muted-foreground">
-        Série {slotIndex + 1} / {setCount} <span className="text-primary">{durationLabel}</span>
-      </p>
-      <Button className="mt-2 w-full" disabled={disabled} onClick={onStart}>
-        ⏱ Démarrer le chrono ({durationLabel})
-      </Button>
-    </div>
-  )
-}
-
-function TextPageCard({ page }: { page: Extract<WorkoutPage, { type: 'text' }> }) {
-  const [lineIndex, setLineIndex] = useState(0)
-  const line = page.lines[lineIndex] ?? ''
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <span className="w-fit rounded-full border bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-          {page.blockTitle}
-        </span>
-        <CardTitle className="text-base">{line}</CardTitle>
-      </CardHeader>
-      {page.lines.length > 1 ? (
-        <CardContent className="flex items-center justify-center gap-4 pt-0">
-          <Button
-            variant="outline"
-            size="icon"
-            disabled={lineIndex === 0}
-            onClick={() => setLineIndex((current) => current - 1)}
-          >
-            ←
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            {lineIndex + 1} / {page.lines.length}
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            disabled={lineIndex === page.lines.length - 1}
-            onClick={() => setLineIndex((current) => current + 1)}
-          >
-            →
-          </Button>
-        </CardContent>
-      ) : null}
-    </Card>
-  )
-}
-
-interface SummaryFormProps {
-  rating: number | null
-  onRating: (value: number) => void
-  painPresent: boolean
-  onPainPresent: (value: boolean) => void
-  painZone: string
-  onPainZone: (value: string) => void
-  comment: string
-  onComment: (value: string) => void
-  onSubmit: () => void
-}
-
-const RATING_LABELS = ['Difficile', 'Correcte', 'Bien', 'Excellent']
-
-function SummaryForm({
-  rating,
-  onRating,
-  painPresent,
-  onPainPresent,
-  painZone,
-  onPainZone,
-  comment,
-  onComment,
-  onSubmit,
-}: SummaryFormProps) {
-  return (
-    <div className="flex flex-col gap-3">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Comment s'est passée cette séance ?</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-4 gap-2">
-          {RATING_LABELS.map((label, index) => (
-            <Button
-              key={label}
-              variant={rating === index + 1 ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => onRating(index + 1)}
-            >
-              {label}
+          <div className="flex gap-2 sm:shrink-0">
+            <Button size="sm" className="flex-1 gap-1.5 sm:flex-none" onClick={onResume}>
+              <Play className="size-3.5 fill-current" />
+              Reprendre
             </Button>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Douleur ou gêne pendant la séance ?</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex gap-2">
-            <Button variant={!painPresent ? 'default' : 'outline'} size="sm" onClick={() => onPainPresent(false)}>
-              Non
-            </Button>
-            <Button variant={painPresent ? 'default' : 'outline'} size="sm" onClick={() => onPainPresent(true)}>
-              Oui
+            <Button size="sm" variant="outline" className="flex-1 gap-1.5 sm:flex-none" onClick={onDiscard}>
+              <RotateCcw className="size-3.5" />
+              Recommencer
             </Button>
           </div>
-          {painPresent ? (
-            <Input placeholder="Zone concernée" value={painZone} onChange={(event) => onPainZone(event.target.value)} />
-          ) : null}
         </CardContent>
       </Card>
-
-      <div>
-        <p className="mb-1 text-sm text-muted-foreground">Un commentaire pour ton coach ? (optionnel)</p>
-        <Textarea
-          placeholder="Fatigue inhabituelle, sensations particulières..."
-          value={comment}
-          onChange={(event) => onComment(event.target.value)}
-        />
-      </div>
-
-      <Button size="lg" onClick={onSubmit}>
-        Envoyer mes résultats au coach
-      </Button>
-    </div>
+    </motion.div>
   )
+}
+
+function cnPill(active: boolean) {
+  return [
+    'relative shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+    active ? 'text-primary-foreground' : 'border border-border/70 bg-card/60 text-muted-foreground hover:text-foreground',
+  ].join(' ')
+}
+
+function cnDot(active: boolean) {
+  return [
+    'h-1.5 rounded-full transition-all duration-300',
+    active ? 'w-4 bg-primary' : 'w-1.5 bg-muted',
+  ].join(' ')
 }

@@ -1,0 +1,112 @@
+import { motion } from 'framer-motion'
+import { Frown, Meh, PartyPopper, Send, Smile } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+
+interface SummaryFormProps {
+  rating: number | null
+  onRating: (value: number) => void
+  painPresent: boolean
+  onPainPresent: (value: boolean) => void
+  painZone: string
+  onPainZone: (value: string) => void
+  comment: string
+  onComment: (value: string) => void
+  onSubmit: () => void
+}
+
+const RATINGS = [
+  { label: 'Difficile', Icon: Frown },
+  { label: 'Correcte', Icon: Meh },
+  { label: 'Bien', Icon: Smile },
+  { label: 'Excellent', Icon: PartyPopper },
+]
+
+export function SummaryForm({
+  rating,
+  onRating,
+  painPresent,
+  onPainPresent,
+  painZone,
+  onPainZone,
+  comment,
+  onComment,
+  onSubmit,
+}: SummaryFormProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      className="flex flex-col gap-3"
+    >
+      <Card className="border border-border/70">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">Comment s'est passée cette séance ?</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-4 gap-2">
+          {RATINGS.map(({ label, Icon }, index) => {
+            const selected = rating === index + 1
+            return (
+              <motion.button
+                key={label}
+                type="button"
+                whileTap={{ scale: 0.93 }}
+                animate={selected ? { scale: 1.04 } : { scale: 1 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                onClick={() => onRating(index + 1)}
+                className={cn(
+                  'flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-medium transition-colors',
+                  selected
+                    ? 'border-primary/50 bg-primary/10 text-primary'
+                    : 'border-border/70 bg-card/60 text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Icon className="size-5" />
+                {label}
+              </motion.button>
+            )
+          })}
+        </CardContent>
+      </Card>
+
+      <Card className="border border-border/70">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">Douleur ou gêne pendant la séance ?</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex gap-2">
+            <Button variant={!painPresent ? 'default' : 'outline'} size="sm" onClick={() => onPainPresent(false)}>
+              Non
+            </Button>
+            <Button variant={painPresent ? 'default' : 'outline'} size="sm" onClick={() => onPainPresent(true)}>
+              Oui
+            </Button>
+          </div>
+          {painPresent ? (
+            <Input placeholder="Zone concernée" value={painZone} onChange={(event) => onPainZone(event.target.value)} />
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <div>
+        <p className="mb-1 text-sm text-muted-foreground">Un commentaire pour ton coach ? (optionnel)</p>
+        <Textarea
+          placeholder="Fatigue inhabituelle, sensations particulières..."
+          value={comment}
+          onChange={(event) => onComment(event.target.value)}
+        />
+      </div>
+
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button size="lg" className="w-full gap-2 shadow-[0_8px_24px_-10px_var(--primary)]" onClick={onSubmit}>
+          <Send className="size-4" />
+          Envoyer mes résultats au coach
+        </Button>
+      </motion.div>
+    </motion.div>
+  )
+}

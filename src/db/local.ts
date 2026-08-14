@@ -7,6 +7,15 @@ interface CachedProgram {
   cachedAt: string
 }
 
+export interface SavedSessionProgress {
+  key: 'current'
+  sessionId: string
+  pageIndex: number
+  slots: Record<string, ({ load: string; reps: string; note: string } | null)[]>
+  sessionStartAt: number
+  savedAt: string
+}
+
 interface WorkoutDBSchema extends DBSchema {
   program: {
     key: string
@@ -16,12 +25,21 @@ interface WorkoutDBSchema extends DBSchema {
     key: string
     value: WorkoutLogEntry
   }
+  progress: {
+    key: string
+    value: SavedSessionProgress
+  }
 }
 
-const dbPromise = openDB<WorkoutDBSchema>('workout-db', 1, {
-  upgrade(db) {
-    db.createObjectStore('program', { keyPath: 'key' })
-    db.createObjectStore('outbox', { keyPath: 'clientUuid' })
+const dbPromise = openDB<WorkoutDBSchema>('workout-db', 2, {
+  upgrade(db, oldVersion) {
+    if (oldVersion < 1) {
+      db.createObjectStore('program', { keyPath: 'key' })
+      db.createObjectStore('outbox', { keyPath: 'clientUuid' })
+    }
+    if (oldVersion < 2) {
+      db.createObjectStore('progress', { keyPath: 'key' })
+    }
   },
 })
 
@@ -49,4 +67,20 @@ export async function getQueuedLogs(): Promise<WorkoutLogEntry[]> {
 export async function removeQueuedLog(clientUuid: string): Promise<void> {
   const db = await dbPromise
   await db.delete('outbox', clientUuid)
+}
+
+export async function getSavedProgress(): Promise<SavedSessionProgress | null> {
+  const db = await dbPromise
+  const entry = await db.get('progress', 'current')
+  return entry ?? null
+}
+
+export async function setSavedProgress(progress: Omit<SavedSessionProgress, 'key' | 'savedAt'>): Promise<void> {
+  const db = await dbPromise
+  await db.put('progress', { key: 'current', savedAt: new Date().toISOString(), ...progress })
+}
+
+export async function clearSavedProgress(): Promise<void> {
+  const db = await dbPromise
+  await db.delete('progress', 'current')
 }

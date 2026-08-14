@@ -18,7 +18,7 @@ export function LoginPage() {
     event.preventDefault()
     try {
       await login(email, password)
-      navigate('/')
+      navigate('/entrainement')
     } catch {
       toast.error('Identifiants incorrects')
     }

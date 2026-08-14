@@ -5,6 +5,8 @@ import { AdminLayout } from '@/components/admin/AdminLayout'
 import { AthleteLayout } from '@/components/athlete/AthleteLayout'
 import { ProtectedCoachRoute } from '@/components/ProtectedCoachRoute'
 import { ProtectedClientRoute } from '@/components/ProtectedClientRoute'
+import { HomePage } from '@/pages/HomePage'
+import { RecipesPage } from '@/pages/RecipesPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
@@ -26,13 +28,15 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/recettes" element={<RecipesPage />} />
         <Route path="/activer/:token" element={<ActivatePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedClientRoute />}>
           <Route element={<AthleteLayout />}>
-            <Route path="/" element={<SessionPage />} />
-            <Route path="/resume" element={<ResumePage />} />
-            <Route path="/historique" element={<HistoryPage />} />
+            <Route path="/entrainement" element={<SessionPage />} />
+            <Route path="/entrainement/resume" element={<ResumePage />} />
+            <Route path="/entrainement/historique" element={<HistoryPage />} />
           </Route>
         </Route>
 

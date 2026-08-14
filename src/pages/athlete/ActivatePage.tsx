@@ -31,7 +31,7 @@ export function ActivatePage() {
     }
     try {
       await activate(token, password)
-      navigate('/')
+      navigate('/entrainement')
     } catch {
       toast.error('Impossible d\u2019activer le compte, v\u00e9rifiez le lien')
     }

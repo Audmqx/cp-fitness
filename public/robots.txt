@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /$
+Allow: /login
+Allow: /recettes
+Disallow: /entrainement
+Disallow: /admin
+Disallow: /activer/
+
+Sitemap: https://www.cp-coaching.fr/sitemap.xml
