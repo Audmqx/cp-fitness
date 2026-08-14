@@ -10,11 +10,19 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $password = config('coach.seed_password');
+
+        if (blank($password)) {
+            throw new \RuntimeException(
+                'COACH_SEED_PASSWORD is not set — refusing to seed a coach account with a default password.'
+            );
+        }
+
         Coach::firstOrCreate(
             ['email' => config('coach.seed_email')],
             [
                 'name' => config('coach.seed_name'),
-                'password' => Hash::make(config('coach.seed_password')),
+                'password' => Hash::make($password),
             ],
         );
     }
