@@ -6,8 +6,8 @@ En production sur https://cp-coaching.fr.
 ## Façon de travailler
 
 - Répondre en français, simplement, sans jargon. Une seule action à la fois pour l'utilisateur.
-- **Tout push sur `master` met le vrai site en ligne** (`.github/workflows/deploy.yml`, migrations comprises,
-  sans tests avant déploiement). Travailler sur une branche et demander un accord explicite avant tout push ou
+- **Tout push sur `master` met le vrai site en ligne** si les tests passent (`.github/workflows/deploy.yml`,
+  migrations comprises). Les autres branches lancent seulement les tests. Travailler sur une branche et demander un accord explicite avant tout push ou
   merge sur `master`.
 - Ne jamais inventer un tarif, un avis client, un résultat ou un diplôme : demander.
 - Le dépôt est public : ni mot de passe, ni clé, ni donnée de client dans le code, les tests ou les commits.

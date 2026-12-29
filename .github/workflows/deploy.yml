@@ -1,12 +1,55 @@
 name: Deploy
 
+# Les tests tournent sur toutes les branches ; seule `master` est mise en ligne, et seulement s'ils passent.
 on:
-  push:
-    branches: [master]
+  push: {}
   workflow_dispatch: {}
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo_sqlite, sqlite3, bcmath, curl, dom, fileinfo, filter, hash, openssl, pcre, tokenizer, xml
+          coverage: none
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-interaction --no-progress
+
+      - name: Test backend
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php vendor/bin/phpunit
+
   deploy:
+    needs: test
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

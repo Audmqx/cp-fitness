@@ -1,0 +1,132 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Client;
+use App\Models\Coach;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * Parcours essentiels du site : s'ils cassent, la mise en ligne doit être bloquée.
+ */
+class ClientJourneyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PASSWORD = 'motdepasse-de-test';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+    }
+
+    /** Requête avec un jeton donné ; oublie l'utilisateur mis en cache par la requête précédente. */
+    private function api(string $method, string $uri, array $data = [], ?string $token = null): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->json($method, '/api'.$uri, $data, $token ? ['Authorization' => 'Bearer '.$token] : []);
+    }
+
+    private function coachToken(string $email = 'coach@example.com'): string
+    {
+        Coach::create(['name' => 'Coach', 'email' => $email, 'password' => Hash::make(self::PASSWORD)]);
+
+        return $this->api('POST', '/coach/login', ['email' => $email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->json('token');
+    }
+
+    /** @return array{id: int, invite: string} */
+    private function inviteClient(string $coachToken): array
+    {
+        $response = $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'email' => 'client@example.com'], $coachToken)
+            ->assertOk();
+
+        return ['id' => $response->json('client.id'), 'invite' => basename($response->json('inviteLink'))];
+    }
+
+    private function activate(string $invite): TestResponse
+    {
+        return $this->api('POST', '/client/activate', ['token' => $invite, 'password' => self::PASSWORD]);
+    }
+
+    public function test_wrong_password_is_refused(): void
+    {
+        $this->coachToken();
+
+        $this->api('POST', '/coach/login', ['email' => 'coach@example.com', 'password' => 'mauvais'])->assertStatus(422);
+    }
+
+    public function test_client_can_activate_once_then_log_in(): void
+    {
+        $client = $this->inviteClient($this->coachToken());
+
+        $this->activate($client['invite'])->assertOk();
+        $this->activate($client['invite'])->assertStatus(422);
+
+        $token = $this->api('POST', '/client/login', ['email' => 'client@example.com', 'password' => self::PASSWORD])
+            ->assertOk()
+            ->json('token');
+
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('client.name', 'Client Test');
+
+        $this->api('POST', '/client/logout', [], $token)->assertNoContent();
+        $this->api('GET', '/client/program', [], $token)->assertUnauthorized();
+    }
+
+    public function test_client_cannot_open_coach_area(): void
+    {
+        $client = $this->inviteClient($this->coachToken());
+        $token = $this->activate($client['invite'])->json('token');
+
+        $this->api('GET', '/coach/clients', [], $token)->assertForbidden();
+        $this->api('GET', '/coach/clients/'.$client['id'], [], $token)->assertForbidden();
+    }
+
+    public function test_coach_cannot_open_another_coachs_client(): void
+    {
+        $client = $this->inviteClient($this->coachToken());
+        $otherCoach = $this->coachToken('autre@example.com');
+
+        $this->api('GET', '/coach/clients/'.$client['id'], [], $otherCoach)->assertNotFound();
+        $this->api('DELETE', '/coach/clients/'.$client['id'], [], $otherCoach)->assertNotFound();
+        $this->assertNotNull(Client::find($client['id']));
+    }
+
+    public function test_workout_is_saved_once_and_visible_to_coach(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $token = $this->activate($client['invite'])->json('token');
+        $logs = ['logs' => [[
+            'clientUuid' => 'seance-1',
+            'performedAt' => '2026-01-15T10:00:00Z',
+            'durationMinutes' => 45,
+            'sets' => ['Squat' => [['load' => '60', 'reps' => '8', 'note' => '']]],
+            'totalSets' => 1,
+            'totalKg' => 480,
+        ]]];
+
+        $this->api('POST', '/client/workout-logs/sync', $logs, $token)->assertOk()->assertJsonPath('results.0.status', 'created');
+        $this->api('POST', '/client/workout-logs/sync', $logs, $token)->assertOk()->assertJsonPath('results.0.status', 'duplicate');
+
+        $this->api('GET', '/coach/clients/'.$client['id'].'/workout-logs', [], $coach)->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_deleting_a_client_deletes_their_data(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+
+        $this->api('DELETE', '/coach/clients/'.$client['id'], [], $coach)->assertNoContent();
+
+        $this->assertDatabaseMissing('clients', ['id' => $client['id']]);
+        $this->assertDatabaseMissing('client_programs', ['client_id' => $client['id']]);
+    }
+}
