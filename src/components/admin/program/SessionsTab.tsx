@@ -1,9 +1,14 @@
 import { useState } from 'react'
+import { BookmarkPlus, Library } from 'lucide-react'
+import { toast } from 'sonner'
+import { ExerciseLibraryPicker } from '@/components/admin/program/ExerciseLibraryPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ProgramBlock, ProgramData, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
+import { useExerciseLibrary, type ExerciseLibrary } from '@/hooks/useExerciseLibrary'
+import { addRows, hasExercise, rowFromLibrary } from '@/lib/library'
 
 interface SessionsTabProps {
   program: ProgramData
@@ -32,6 +37,7 @@ function nextSessionId(sessions: ProgramSession[]) {
 
 export function SessionsTab({ program, onChange }: SessionsTabProps) {
   const sessions = program.sessions
+  const library = useExerciseLibrary()
   const [activeIndex, setActiveIndex] = useState(0)
   const clampedIndex = Math.min(activeIndex, Math.max(sessions.length - 1, 0))
   const active = sessions[clampedIndex]
@@ -124,14 +130,24 @@ export function SessionsTab({ program, onChange }: SessionsTabProps) {
             </Button>
           </div>
 
-          <BlocksEditor blocks={active.blocks} onChange={(blocks) => updateSession(clampedIndex, { blocks })} />
+          <BlocksEditor
+            blocks={active.blocks}
+            library={library}
+            onChange={(blocks) => updateSession(clampedIndex, { blocks })}
+          />
         </div>
       )}
     </div>
   )
 }
 
-function BlocksEditor({ blocks, onChange }: { blocks: ProgramBlock[]; onChange: (blocks: ProgramBlock[]) => void }) {
+interface BlocksEditorProps {
+  blocks: ProgramBlock[]
+  library: ExerciseLibrary
+  onChange: (blocks: ProgramBlock[]) => void
+}
+
+function BlocksEditor({ blocks, library, onChange }: BlocksEditorProps) {
   function update(index: number, patch: Partial<ProgramBlock>) {
     onChange(blocks.map((block, i) => (i === index ? { ...block, ...patch } : block)))
   }
@@ -171,7 +187,7 @@ function BlocksEditor({ blocks, onChange }: { blocks: ProgramBlock[]; onChange: 
           {block.isText ? (
             <TextLinesEditor lines={block.lines ?? []} onChange={(lines) => update(index, { lines })} />
           ) : (
-            <ExerciseRowsEditor rows={block.rows ?? []} onChange={(rows) => update(index, { rows })} />
+            <ExerciseRowsEditor rows={block.rows ?? []} library={library} onChange={(rows) => update(index, { rows })} />
           )}
         </div>
       ))}
@@ -225,7 +241,23 @@ const ROW_FIELDS: { key: keyof ProgramExerciseRow; label: string }[] = [
   { key: 'videoUrl', label: 'Vidéo' },
 ]
 
-function ExerciseRowsEditor({ rows, onChange }: { rows: ProgramExerciseRow[]; onChange: (rows: ProgramExerciseRow[]) => void }) {
+interface ExerciseRowsEditorProps {
+  rows: ProgramExerciseRow[]
+  library: ExerciseLibrary
+  onChange: (rows: ProgramExerciseRow[]) => void
+}
+
+function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps) {
+  const [pickerOpen, setPickerOpen] = useState(false)
+
+  async function openPicker() {
+    if ((await library.refresh()) || library.exercises) {
+      setPickerOpen(true)
+    } else {
+      toast.error('Impossible de charger la bibliothèque.')
+    }
+  }
+
   function update(index: number, patch: Partial<ProgramExerciseRow>) {
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
   }
@@ -258,17 +290,47 @@ function ExerciseRowsEditor({ rows, onChange }: { rows: ProgramExerciseRow[]; on
                 </TableCell>
               ))}
               <TableCell>
-                <Button variant="destructive" size="icon-sm" onClick={() => remove(index)}>
-                  ✕
-                </Button>
+                <div className="flex gap-1">
+                  <Button variant="destructive" size="icon-sm" onClick={() => remove(index)}>
+                    ✕
+                  </Button>
+                  {library.exercises && row.exercise.trim() && !hasExercise(library.exercises, row.exercise) ? (
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      disabled={library.saving}
+                      aria-label="Ajouter à la bibliothèque"
+                      title="Ajouter à la bibliothèque"
+                      onClick={() => void library.addFromRow(row)}
+                    >
+                      <BookmarkPlus />
+                    </Button>
+                  ) : null}
+                </div>
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <Button variant="outline" size="sm" onClick={() => onChange([...rows, { ...emptyRow }])} className="mt-2">
-        + Ligne
-      </Button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => void openPicker()}>
+          <Library />
+          Choisir dans la bibliothèque
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => onChange([...rows, { ...emptyRow }])}>
+          + Ligne vide
+        </Button>
+      </div>
+      {pickerOpen && library.exercises ? (
+        <ExerciseLibraryPicker
+          exercises={library.exercises}
+          onClose={() => setPickerOpen(false)}
+          onAdd={(exercises) => {
+            onChange(addRows(rows, exercises.map(rowFromLibrary)))
+            setPickerOpen(false)
+          }}
+        />
+      ) : null}
     </div>
   )
 }
