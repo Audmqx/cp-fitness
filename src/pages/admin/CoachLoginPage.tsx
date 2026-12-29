@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
+import { CONNECTION_ERROR } from '@/api/http'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,6 +11,7 @@ import { useCoachAuth } from '@/stores/useCoachAuth'
 
 function extractApiErrorMessage(error: unknown): string | undefined {
   if (!axios.isAxiosError(error)) return undefined
+  if (!error.response) return CONNECTION_ERROR
   const data = error.response?.data
   if (data && typeof data === 'object' && 'message' in data && typeof data.message === 'string') {
     return data.message

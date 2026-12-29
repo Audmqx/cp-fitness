@@ -2,6 +2,8 @@ import axios from 'axios'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL as string
 
+export const CONNECTION_ERROR = 'Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.'
+
 // Token may live in localStorage ("rester connecté") or sessionStorage (session only).
 export function getStoredToken(tokenKey: string): string | null {
   return localStorage.getItem(tokenKey) ?? sessionStorage.getItem(tokenKey)

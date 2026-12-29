@@ -67,7 +67,7 @@ jobs:
       - name: Build frontend
         run: npm run build
         env:
-          VITE_API_BASE_URL: https://cp-coaching.fr/api
+          VITE_API_BASE_URL: /api
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2

@@ -8,4 +8,4 @@ Disallow: /entrainement
 Disallow: /admin
 Disallow: /activer/
 
-Sitemap: https://www.cp-coaching.fr/sitemap.xml
+Sitemap: https://cp-coaching.fr/sitemap.xml
