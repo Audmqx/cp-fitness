@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowUpRight, Clock } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Clock, Play } from 'lucide-react'
+import { SiteFooter } from '@/components/SiteFooter'
 
 declare global {
   interface Window {
@@ -98,8 +99,10 @@ const RECIPES: Recipe[] = [
   },
 ]
 
-function useInstagramEmbed() {
+// Instagram dépose des cookies tiers : rien n'est chargé avant l'accord du visiteur.
+function useInstagramEmbed(enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return
     const existing = document.querySelector('script[src="https://www.instagram.com/embed.js"]')
     if (existing) {
       window.instgrm?.Embeds.process()
@@ -110,7 +113,7 @@ function useInstagramEmbed() {
     script.async = true
     script.onload = () => window.instgrm?.Embeds.process()
     document.body.appendChild(script)
-  }, [])
+  }, [enabled])
 }
 
 const fadeUp = {
@@ -121,20 +124,8 @@ const fadeUp = {
 }
 
 export function RecipesPage() {
-  useInstagramEmbed()
-  const embedProcessed = useRef(false)
-
-  useEffect(() => {
-    if (embedProcessed.current) return
-    const interval = setInterval(() => {
-      if (window.instgrm) {
-        window.instgrm.Embeds.process()
-        embedProcessed.current = true
-        clearInterval(interval)
-      }
-    }, 300)
-    return () => clearInterval(interval)
-  }, [])
+  const [videosEnabled, setVideosEnabled] = useState(false)
+  useInstagramEmbed(videosEnabled)
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -213,21 +204,40 @@ export function RecipesPage() {
                 ))}
               </ul>
               <div className="mt-6 overflow-hidden rounded-xl">
-                <blockquote
-                  className="instagram-media"
-                  data-instgrm-permalink={`https://www.instagram.com/reel/${recipe.shortcode}/`}
-                  data-instgrm-version="14"
-                  style={{ margin: 0 }}
-                >
-                  <a
-                    href={`https://www.instagram.com/reel/${recipe.shortcode}/`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm text-primary underline-offset-4 hover:underline"
+                {videosEnabled ? (
+                  <blockquote
+                    className="instagram-media"
+                    data-instgrm-permalink={`https://www.instagram.com/reel/${recipe.shortcode}/`}
+                    data-instgrm-version="14"
+                    style={{ margin: 0 }}
                   >
-                    Voir la vidéo sur Instagram
-                  </a>
-                </blockquote>
+                    <a
+                      href={`https://www.instagram.com/reel/${recipe.shortcode}/`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm text-primary underline-offset-4 hover:underline"
+                    >
+                      Voir la vidéo sur Instagram
+                    </a>
+                  </blockquote>
+                ) : (
+                  <div className="flex flex-col items-start gap-4 rounded-xl border border-border bg-card p-6">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Vidéo hébergée par Instagram, qui peut déposer des cookies.{' '}
+                      <Link to="/confidentialite" className="text-primary underline underline-offset-4">
+                        En savoir plus
+                      </Link>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setVideosEnabled(true)}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:border-primary hover:text-primary"
+                    >
+                      <Play className="size-4" aria-hidden />
+                      Afficher les vidéos
+                    </button>
+                  </div>
+                )}
               </div>
             </motion.article>
           ))}
@@ -246,9 +256,7 @@ export function RecipesPage() {
         </motion.div>
       </main>
 
-      <footer className="mx-auto max-w-5xl px-6 py-10 sm:px-10">
-        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Charles Pennone — Coaching sportif</p>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

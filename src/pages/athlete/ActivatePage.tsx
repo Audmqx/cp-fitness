@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { LegalLinks } from '@/components/SiteFooter'
 import { useClientAuth } from '@/stores/useClientAuth'
 
 export function ActivatePage() {
@@ -71,6 +72,9 @@ export function ActivatePage() {
               Activer mon compte
             </Button>
           </form>
+          <div className="mt-6">
+            <LegalLinks />
+          </div>
         </CardContent>
       </Card>
     </div>

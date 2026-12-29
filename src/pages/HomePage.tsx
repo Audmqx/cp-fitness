@@ -1,7 +1,40 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Dumbbell, History, MessageCircle, Phone, Timer } from 'lucide-react'
+import { SiteFooter } from '@/components/SiteFooter'
 import charlesHeroVideo from '@/assets/charles-hero.mp4'
+
+const PHONE_DISPLAY = '06 33 57 06 15'
+const PHONE_HREF = 'tel:+33633570615'
+const WHATSAPP_HREF = `https://wa.me/33633570615?text=${encodeURIComponent(
+  'Bonjour Charles, je souhaite réserver mon bilan offert.',
+)}`
+
+function ContactButtons() {
+  return (
+    <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <a
+          href={WHATSAPP_HREF}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <MessageCircle className="size-5" aria-hidden />
+          Réserver mon bilan offert
+        </a>
+        <a
+          href={PHONE_HREF}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border px-6 text-base font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary hover:text-primary"
+        >
+          <Phone className="size-4" aria-hidden />
+          {PHONE_DISPLAY}
+        </a>
+      </div>
+      <p className="mt-4 text-sm text-muted-foreground">Réservation sur WhatsApp. 20 à 30 minutes, sans engagement.</p>
+    </div>
+  )
+}
 
 // Trace une fibre en courbe douce (arcs alternés) plutôt qu'une ligne brisée — évoque un brin de fibre musculaire.
 function buildFiberPath(x: number, amplitude: number, height: number, waves: number): string {
@@ -61,18 +94,72 @@ function MuscleFiberBackground() {
 const PILLARS = [
   {
     number: '01',
-    title: 'Bilan complet',
-    text: 'Anamnèse, objectifs, contraintes de vie et de santé — pour partir d’une lecture juste de votre situation.',
+    title: 'Votre bilan offert',
+    text: '20 à 30 minutes pour parler de vos objectifs, de votre niveau et de vos contraintes.',
   },
   {
     number: '02',
-    title: 'Programme sur-mesure',
+    title: 'Votre programme sur mesure',
     text: 'Rien de générique. Chaque séance est pensée, ajustée et affinée en fonction de vos progrès réels.',
   },
   {
     number: '03',
-    title: 'Suivi rapproché',
-    text: 'Coaching en présentiel, exigeant et attentif, jusqu’à l’atteinte du résultat visé.',
+    title: 'Vos séances et votre suivi',
+    text: 'Un coaching en présentiel, exigeant et attentif, et un espace client pour suivre vos progrès.',
+  },
+]
+
+const ABOUT = [
+  {
+    title: 'Diplôme',
+    text: 'BPJEPS, double option haltéro-musculation et cours collectifs.',
+  },
+  {
+    title: 'Spécialités',
+    text: 'Hypertrophie (prise de muscle) et transformation physique.',
+  },
+  {
+    title: 'Lieux',
+    text: 'À Nice et ses alentours : à domicile, en extérieur ou à votre hôtel.',
+  },
+]
+
+const CLIENT_AREA = [
+  {
+    icon: Dumbbell,
+    title: 'Votre programme sur votre téléphone',
+    text: 'Exercices, séries, répétitions et temps de repos : tout est prêt avant de commencer.',
+  },
+  {
+    icon: Timer,
+    title: 'Un guide pendant la séance',
+    text: 'Le minuteur de repos se lance après chaque série. Votre programme reste accessible même sans réseau.',
+  },
+  {
+    icon: History,
+    title: 'Un historique partagé avec votre coach',
+    text: 'Vos charges, votre ressenti et vos commentaires lui sont transmis pour ajuster la suite.',
+  },
+]
+
+const FAQ = [
+  {
+    question: 'Je débute, est-ce fait pour moi ?',
+    answer: 'Oui. L’accompagnement est ouvert à tous les niveaux et le programme est construit à partir du vôtre.',
+  },
+  {
+    question: 'Comment se passe le bilan offert ?',
+    answer:
+      'Vous échangez 20 à 30 minutes avec Charles sur vos objectifs, votre niveau et vos disponibilités. Il vous explique ensuite l’accompagnement qui vous correspond. Vous restez libre de donner suite ou non.',
+  },
+  {
+    question: 'Où se déroulent les séances ?',
+    answer: 'À Nice et dans ses alentours : chez vous, en extérieur ou à votre hôtel.',
+  },
+  {
+    question: 'J’ai une blessure ou un problème de santé, que faire ?',
+    answer:
+      'Parlez-en avant la première séance, de préférence de vive voix. Selon votre situation, un avis médical pourra vous être demandé avant de commencer.',
   },
 ]
 
@@ -103,7 +190,7 @@ export function HomePage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 sm:px-10">
-        <section className="grid min-h-[80vh] grid-cols-1 items-center gap-12 py-16 sm:grid-cols-2 sm:gap-8">
+        <section className="grid grid-cols-1 items-center gap-12 pt-6 pb-16 sm:min-h-[80vh] sm:grid-cols-2 sm:gap-8 sm:py-16">
           <div>
             <motion.p
               initial={{ opacity: 0, y: 12 }}
@@ -111,7 +198,7 @@ export function HomePage() {
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="mb-6 text-xs font-semibold tracking-[0.3em] text-primary uppercase"
             >
-              Coaching sportif — Présentiel
+              Coach sportif — Nice et alentours
             </motion.p>
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
@@ -119,7 +206,7 @@ export function HomePage() {
               transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="font-serif text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.04] font-light tracking-tight text-balance"
             >
-              Un accompagnement sportif, taillé pour vous.
+              Transformez votre physique, avec un coach qui vient à vous.
             </motion.h1>
             <motion.p
               initial={{ opacity: 0, y: 16 }}
@@ -127,8 +214,8 @@ export function HomePage() {
               transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
               className="mt-8 max-w-lg text-lg leading-relaxed text-muted-foreground"
             >
-              Perte de poids, prise de force, remise en forme ou préparation spécifique — quel que soit votre point de
-              départ, Charles Pennone construit avec vous un programme exigeant, réaliste, et suivi de près.
+              Prise de muscle, perte de poids ou remise en forme — quel que soit votre point
+              de départ, Charles Pennone construit avec vous un programme exigeant, réaliste, et suivi de près.
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -136,20 +223,14 @@ export function HomePage() {
               transition={{ duration: 0.7, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="mt-10"
             >
-              <a
-                href="mailto:contact@cp-coaching.fr"
-                className="group inline-flex items-center gap-2 border-b border-primary/40 pb-1 text-base font-medium text-foreground transition-colors hover:border-primary"
-              >
-                Prendre contact
-                <ArrowUpRight className="size-4 text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
+              <ContactButtons />
             </motion.div>
           </div>
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-            className="relative order-first aspect-[4/5] overflow-hidden rounded-2xl sm:order-none"
+            className="relative aspect-[4/5] overflow-hidden rounded-2xl"
           >
             <video
               src={charlesHeroVideo}
@@ -168,9 +249,12 @@ export function HomePage() {
         </section>
 
         <section className="border-t border-border/70 py-24">
-          <motion.p {...fadeUp} className="mb-16 max-w-md font-serif text-2xl leading-snug text-balance sm:text-3xl">
-            Tout public, tout niveau — l&apos;approche s&apos;adapte à vous, jamais l&apos;inverse.
-          </motion.p>
+          <motion.div {...fadeUp} className="mb-16 max-w-lg">
+            <h2 className="font-serif text-2xl leading-snug text-balance sm:text-3xl">Comment ça se passe</h2>
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+              Tout public, tout niveau : l&apos;approche s&apos;adapte à vous, jamais l&apos;inverse.
+            </p>
+          </motion.div>
           <div className="grid gap-12 sm:grid-cols-3 sm:gap-8">
             {PILLARS.map((pillar, index) => (
               <motion.div
@@ -189,6 +273,60 @@ export function HomePage() {
           </div>
         </section>
 
+        <section className="border-t border-border/70 py-24">
+          <motion.h2 {...fadeUp} className="mb-12 font-serif text-2xl leading-snug text-balance sm:text-3xl">
+            Votre coach, Charles Pennone
+          </motion.h2>
+          <dl className="grid gap-10 sm:grid-cols-3 sm:gap-8">
+            {ABOUT.map((item) => (
+              <motion.div key={item.title} {...fadeUp}>
+                <dt className="text-sm font-semibold text-primary">{item.title}</dt>
+                <dd className="mt-3 text-base leading-relaxed text-foreground">{item.text}</dd>
+              </motion.div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="border-t border-border/70 py-24">
+          <motion.div {...fadeUp} className="mb-12 max-w-lg">
+            <h2 className="font-serif text-2xl leading-snug text-balance sm:text-3xl">
+              Votre suivi continue entre les séances
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+              Chaque client dispose de son espace personnel en ligne.
+            </p>
+          </motion.div>
+          <ul className="grid gap-10 sm:grid-cols-3 sm:gap-8">
+            {CLIENT_AREA.map((item) => (
+              <motion.li key={item.title} {...fadeUp}>
+                <item.icon className="size-6 text-primary" aria-hidden />
+                <h3 className="mt-4 text-lg leading-snug font-semibold text-balance">{item.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
+              </motion.li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="border-t border-border/70 py-24">
+          <motion.h2 {...fadeUp} className="mb-8 font-serif text-2xl leading-snug text-balance sm:text-3xl">
+            Questions fréquentes
+          </motion.h2>
+          <div className="max-w-2xl">
+            {FAQ.map((item) => (
+              <details key={item.question} className="group border-b border-border/70">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-medium transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
+                  {item.question}
+                  <ChevronDown
+                    className="size-5 shrink-0 text-primary transition-transform group-open:rotate-180"
+                    aria-hidden
+                  />
+                </summary>
+                <p className="pb-6 text-base leading-relaxed text-muted-foreground">{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <section className="relative overflow-hidden border-t border-border/70 py-24 sm:py-32">
           <MuscleFiberBackground />
           <motion.h2
@@ -200,7 +338,14 @@ export function HomePage() {
           <motion.div
             {...fadeUp}
             transition={{ ...fadeUp.transition, delay: 0.1 }}
-            className="relative z-10 mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
+            className="relative z-10 mt-10"
+          >
+            <ContactButtons />
+          </motion.div>
+          <motion.div
+            {...fadeUp}
+            transition={{ ...fadeUp.transition, delay: 0.2 }}
+            className="relative z-10 mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
           >
             <a
               href="mailto:contact@cp-coaching.fr"
@@ -221,9 +366,7 @@ export function HomePage() {
         </section>
       </main>
 
-      <footer className="mx-auto max-w-5xl px-6 py-10 sm:px-10">
-        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Charles Pennone — Coaching sportif</p>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

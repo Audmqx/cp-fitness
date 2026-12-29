@@ -7,6 +7,8 @@ import { ProtectedCoachRoute } from '@/components/ProtectedCoachRoute'
 import { ProtectedClientRoute } from '@/components/ProtectedClientRoute'
 import { HomePage } from '@/pages/HomePage'
 import { RecipesPage } from '@/pages/RecipesPage'
+import { LegalNoticePage } from '@/pages/LegalNoticePage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
@@ -30,6 +32,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/recettes" element={<RecipesPage />} />
+        <Route path="/mentions-legales" element={<LegalNoticePage />} />
+        <Route path="/confidentialite" element={<PrivacyPage />} />
         <Route path="/activer/:token" element={<ActivatePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedClientRoute />}>

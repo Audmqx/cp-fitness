@@ -2,6 +2,8 @@ User-agent: *
 Allow: /$
 Allow: /login
 Allow: /recettes
+Allow: /mentions-legales
+Allow: /confidentialite
 Disallow: /entrainement
 Disallow: /admin
 Disallow: /activer/

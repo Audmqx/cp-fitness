@@ -1,0 +1,133 @@
+import { LegalLayout, LegalSection, LegalValue } from '@/components/LegalLayout'
+import { LEGAL_INFO } from '@/lib/legal-info'
+
+export function PrivacyPage() {
+  return (
+    <LegalLayout title="Politique de confidentialité">
+      <LegalSection title="Qui est responsable de vos données ?">
+        <p>
+          Charles Pennone, entrepreneur individuel, <LegalValue value={LEGAL_INFO.address} label="adresse professionnelle" />.
+          Pour toute question : <a href="mailto:contact@cp-coaching.fr">contact@cp-coaching.fr</a>.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Quelles données, et pourquoi ?">
+        <ul>
+          <li>
+            <strong>Vous prenez contact</strong> (WhatsApp, téléphone, e-mail) : vos coordonnées et votre message
+            servent à vous répondre et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
+            demande avant un contrat.
+          </li>
+          <li>
+            <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, taille, poids, niveau, objectifs,
+            programmes, séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
+            construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
+          </li>
+          <li>
+            <strong>Facturation</strong> : identité, prestations et montants. Base légale : obligations comptables et
+            fiscales.
+          </li>
+          <li>
+            <strong>Fonctionnement et sécurité du site</strong> : adresse IP, type de navigateur et journaux
+            techniques. Base légale : intérêt légitime à protéger le site.
+          </li>
+        </ul>
+        <p>
+          Les informations nécessaires au contrat et à la facturation sont obligatoires : sans elles,
+          l’accompagnement ne peut pas être mis en place. Les autres sont facultatives.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Données de santé">
+        <p>
+          Pour adapter les séances et limiter les risques, il peut vous être demandé vos antécédents, blessures,
+          douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, ou des observations sur votre
+          posture. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
+          <strong>consentement explicite</strong> (article 9 du RGPD).
+        </p>
+        <p>
+          Vous pouvez refuser de répondre ou retirer votre consentement à tout moment, par simple message. Selon les
+          informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour
+          votre sécurité.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Combien de temps sont-elles conservées ?">
+        <ul>
+          <li>Demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>Compte client, programmes et suivi : pendant l’accompagnement, puis 1 an.</li>
+          <li>
+            Données de santé : pendant l’accompagnement, puis 3 mois, ou jusqu’au retrait de votre consentement.
+          </li>
+          <li>Factures et pièces comptables : 10 ans.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="Qui peut y accéder ?">
+        <p>Vos données ne sont ni vendues, ni louées. Y ont accès, seulement dans la mesure nécessaire :</p>
+        <ul>
+          <li>Charles Pennone ;</li>
+          <li>PlanetHoster, qui héberge le site, la base de données et les e-mails ;</li>
+          <li>le prestataire technique chargé de la maintenance du site ;</li>
+          <li>les prestataires de facturation et l’administration, pour les obligations légales ;</li>
+          <li>
+            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
+            informations de santé.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="Où sont-elles hébergées ?">
+        <p>
+          Localisation du serveur : <LegalValue value={LEGAL_INFO.serverLocation} label="pays du serveur PlanetHoster" />.
+        </p>
+        <p>
+          PlanetHoster est une société canadienne. Le Canada bénéficie, pour les organisations commerciales, d’une
+          décision d’adéquation de la Commission européenne. WhatsApp et Instagram peuvent traiter des données hors de
+          l’Union européenne, selon leurs propres politiques.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Cookies et stockage sur votre appareil">
+        <p>Ce site n’utilise ni publicité, ni outil de mesure d’audience. Il utilise seulement :</p>
+        <ul>
+          <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
+          <li>
+            pour les clients connectés, un identifiant de connexion ainsi que le programme et les séances en cours,
+            gardés sur l’appareil pour un usage sans réseau ;
+          </li>
+          <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
+        </ul>
+        <p>Ces éléments sont nécessaires au service et ne demandent pas de consentement.</p>
+        <p>
+          <strong>Vidéos Instagram :</strong> sur la page des recettes, elles ne se chargent que si vous cliquez sur
+          « Afficher les vidéos ». Instagram (groupe Meta) peut alors déposer ses propres cookies et recevoir votre
+          adresse IP. Votre choix n’est pas enregistré : rechargez la page pour revenir en arrière.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Vos droits">
+        <p>
+          Vous pouvez demander l’accès à vos données, leur rectification, leur effacement, leur portabilité ou la
+          limitation de leur utilisation, vous opposer à certains usages et définir des consignes sur leur sort après
+          votre décès. Écrivez à <a href="mailto:contact@cp-coaching.fr">contact@cp-coaching.fr</a> : une réponse vous
+          sera donnée sous un mois.
+        </p>
+        <p>
+          Si la réponse ne vous convient pas, vous pouvez adresser une réclamation à la{' '}
+          <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noreferrer">
+            CNIL
+          </a>
+          .
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Décisions automatisées">
+        <p>
+          Aucune décision produisant des effets importants pour vous n’est prise de façon entièrement automatique. Les
+          calculs du site (calories, charges) sont des aides que votre coach vérifie et adapte.
+        </p>
+      </LegalSection>
+    </LegalLayout>
+  )
+}
