@@ -52,7 +52,10 @@ export function HistoryPage() {
             <Card key={entry.clientUuid}>
               <CardContent className="flex items-center justify-between py-3">
                 <div className="text-sm">
-                  <p className="font-medium">{new Date(entry.performedAt).toLocaleString()}</p>
+                  {entry.sessionLabel ? <p className="font-medium">{entry.sessionLabel}</p> : null}
+                  <p className={entry.sessionLabel ? 'text-muted-foreground' : 'font-medium'}>
+                    {new Date(entry.performedAt).toLocaleString()}
+                  </p>
                   <p className="text-muted-foreground">
                     {entry.totalSets} séries{entry.totalKg !== null ? ` · ${entry.totalKg}kg` : ''}
                     {entry.durationMinutes !== null ? ` \u00b7 ${entry.durationMinutes} min` : ''}
@@ -74,7 +77,10 @@ export function HistoryPage() {
           {logs.map((log) => (
             <Card key={log.id}>
               <CardContent className="py-3 text-sm">
-                <p className="font-medium">{new Date(log.performedAt).toLocaleString()}</p>
+                {log.sessionLabel ? <p className="font-medium">{log.sessionLabel}</p> : null}
+                <p className={log.sessionLabel ? 'text-muted-foreground' : 'font-medium'}>
+                  {new Date(log.performedAt).toLocaleString()}
+                </p>
                 <p className="text-muted-foreground">
                   {log.durationMinutes !== null ? `${log.durationMinutes} min \u00b7 ` : ''}
                   {log.totalSets} séries

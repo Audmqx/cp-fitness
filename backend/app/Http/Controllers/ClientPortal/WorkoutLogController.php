@@ -32,6 +32,7 @@ class WorkoutLogController extends Controller
             $client->workoutSessionLogs()->create([
                 'client_uuid' => $log['clientUuid'],
                 'performed_at' => $log['performedAt'],
+                'session_label' => $log['sessionLabel'] ?? null,
                 'duration_minutes' => $log['durationMinutes'] ?? null,
                 'sets' => $log['sets'],
                 'total_sets' => $log['totalSets'] ?? 0,

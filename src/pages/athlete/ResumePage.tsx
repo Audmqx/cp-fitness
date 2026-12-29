@@ -64,10 +64,11 @@ export function ResumePage() {
         <CardContent className="flex flex-col items-center gap-3 py-6 text-center">
           <span className="text-4xl">🏆</span>
           <CardTitle>Séance terminée !</CardTitle>
+          {log.sessionLabel ? <p className="font-medium">{log.sessionLabel}</p> : null}
           <p className="text-sm text-muted-foreground">{new Date(log.performedAt).toLocaleString()}</p>
           <div className="grid w-full grid-cols-4 gap-2">
             <StatTile value={totalSets} label="séries" />
-            <StatTile value={totalKg ?? 0} label="kg total" />
+            <StatTile value={totalKg ?? '—'} label="kg total" />
             <StatTile value={Object.keys(sets).length} label="exercices" />
             <StatTile value={durationMinutes !== null ? `${durationMinutes}m` : '—'} label="durée" />
           </div>

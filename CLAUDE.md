@@ -22,7 +22,7 @@ En production sur https://cp-coaching.fr.
 
 ## Vérifier avant de proposer une mise en ligne
 
-- Front : `npm run build` et `npm run lint`, puis contrôle visuel en 375 px et 1280 px.
+- Front : `npm run build`, `npm run lint` et `npm test`, puis contrôle visuel en 375 px et 1280 px.
 - Serveur (depuis `backend/`) : `php vendor/bin/phpunit` et `composer audit`.
 - Après déploiement : accueil, `/recettes`, `/login` et pages légales sur le vrai site.
 

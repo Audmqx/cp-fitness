@@ -107,6 +107,7 @@ class ClientJourneyTest extends TestCase
         $logs = ['logs' => [[
             'clientUuid' => 'seance-1',
             'performedAt' => '2026-01-15T10:00:00Z',
+            'sessionLabel' => 'Haut du corps',
             'durationMinutes' => 45,
             'sets' => ['Squat' => [['load' => '60', 'reps' => '8', 'note' => '']]],
             'totalSets' => 1,
@@ -116,7 +117,15 @@ class ClientJourneyTest extends TestCase
         $this->api('POST', '/client/workout-logs/sync', $logs, $token)->assertOk()->assertJsonPath('results.0.status', 'created');
         $this->api('POST', '/client/workout-logs/sync', $logs, $token)->assertOk()->assertJsonPath('results.0.status', 'duplicate');
 
-        $this->api('GET', '/coach/clients/'.$client['id'].'/workout-logs', [], $coach)->assertOk()->assertJsonCount(1, 'data');
+        $this->api('GET', '/coach/clients/'.$client['id'].'/workout-logs', [], $coach)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.sessionLabel', 'Haut du corps');
+
+        // Une séance gardée hors ligne par une ancienne version n'a pas de nom : elle doit passer quand même.
+        unset($logs['logs'][0]['sessionLabel']);
+        $logs['logs'][0]['clientUuid'] = 'seance-2';
+        $this->api('POST', '/client/workout-logs/sync', $logs, $token)->assertOk()->assertJsonPath('results.0.status', 'created');
     }
 
     public function test_deleting_a_client_deletes_their_data(): void

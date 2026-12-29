@@ -23,9 +23,7 @@ import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
-import { buildWorkoutPages, countTotalSets, type WorkoutPage } from '@/lib/workout'
-
-type SetSlot = { load: string; reps: string; note: string } | null
+import { buildWorkoutPages, countTotalSets, summarizeSets, type SetSlot, type WorkoutPage } from '@/lib/workout'
 
 export function SessionPage() {
   const navigate = useNavigate()
@@ -149,12 +147,12 @@ export function SessionPage() {
     }
   }
 
-  function validateTimedSlot(rowKey: string, durationLabel: string) {
-    setSlot(rowKey, 0, { load: '', reps: durationLabel, note: '' })
+  function validateTimedSlot(rowKey: string, slotIndex: number, durationLabel: string) {
+    setSlot(rowKey, slotIndex, { load: '', reps: durationLabel, note: '' })
   }
 
-  function startExerciseChrono(rowKey: string, seconds: number, label: string) {
-    pendingChronoCompletion.current = () => validateTimedSlot(rowKey, label)
+  function startExerciseChrono(rowKey: string, slotIndex: number, seconds: number, label: string) {
+    pendingChronoCompletion.current = () => validateTimedSlot(rowKey, slotIndex, label)
     countdown.start(seconds, label, 3)
   }
 
@@ -171,37 +169,16 @@ export function SessionPage() {
 
   async function handleSubmitSummary() {
     if (!program) return
-    const sets: Record<string, { load: string; reps: string; note: string }[]> = {}
-    let totalSetsDone = 0
-    let totalKg = 0
-    let hasKg = true
-    pages.forEach((page) => {
-      if (page.type !== 'exercise') return
-      page.items.forEach((item) => {
-        const rowSlots = slots[item.rowKey] ?? []
-        const done = rowSlots.filter((slot): slot is NonNullable<SetSlot> => Boolean(slot))
-        if (done.length === 0) return
-        sets[item.row.exercise] = done
-        totalSetsDone += done.length
-        done.forEach((slot) => {
-          const load = parseFloat(slot.load)
-          const reps = parseFloat(slot.reps)
-          if (Number.isFinite(load) && Number.isFinite(reps)) {
-            totalKg += load * reps
-          } else {
-            hasKg = false
-          }
-        })
-      })
-    })
+    const { sets, totalSets: totalSetsDone, totalKg } = summarizeSets(pages, slots)
 
     const entry: WorkoutLogEntry = {
       clientUuid: crypto.randomUUID(),
       performedAt: new Date().toISOString(),
+      sessionLabel: selectedSession?.label.trim().slice(0, 255) || null,
       durationMinutes: sessionStartAt ? Math.max(1, Math.round(elapsedSeconds / 60)) : null,
       sets,
       totalSets: totalSetsDone,
-      totalKg: hasKg && totalKg > 0 ? totalKg : null,
+      totalKg,
       rating,
       painPresent,
       painZone: painPresent ? painZone || null : null,
@@ -347,7 +324,7 @@ export function SessionPage() {
                   onValidateSlot={(rowKey, slotIndex, load, reps, note, restSeconds) =>
                     validateSlot(rowKey, slotIndex, load, reps, note, restSeconds)
                   }
-                  onStartChrono={(rowKey, seconds, label) => startExerciseChrono(rowKey, seconds, label)}
+                  onStartChrono={startExerciseChrono}
                   countdownActive={countdown.phase !== 'idle'}
                 />
               ) : (

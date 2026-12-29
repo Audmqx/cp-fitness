@@ -45,7 +45,10 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
       {logs.map((log) => (
         <div key={log.id} className="rounded-lg border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium">{new Date(log.performedAt).toLocaleString('fr-FR')}</span>
+            <span className="font-medium">
+              {log.sessionLabel ? `${log.sessionLabel} · ` : ''}
+              {new Date(log.performedAt).toLocaleString('fr-FR')}
+            </span>
             <span className="text-sm text-muted-foreground">
               {log.durationMinutes != null ? `${log.durationMinutes} min` : '—'} · {log.totalSets} séries
               {log.totalKg != null ? ` · ${log.totalKg} kg` : ''}

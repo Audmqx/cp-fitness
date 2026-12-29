@@ -15,6 +15,7 @@ export interface ClientProgramView {
 export interface WorkoutLogEntry {
   clientUuid: string
   performedAt: string
+  sessionLabel: string | null
   durationMinutes: number | null
   sets: Record<string, { load: string; reps: string; note: string }[]>
   totalSets: number

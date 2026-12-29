@@ -17,6 +17,7 @@ class WorkoutSessionLog extends Model
         'client_id',
         'client_uuid',
         'performed_at',
+        'session_label',
         'duration_minutes',
         'sets',
         'total_sets',
@@ -48,6 +49,7 @@ class WorkoutSessionLog extends Model
         return [
             'id' => $this->id,
             'performedAt' => optional($this->performed_at)->toJSON(),
+            'sessionLabel' => $this->session_label,
             'durationMinutes' => $this->duration_minutes === null ? null : (int) $this->duration_minutes,
             'sets' => $this->sets,
             'totalSets' => (int) $this->total_sets,

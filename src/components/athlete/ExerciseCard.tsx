@@ -10,7 +10,7 @@ interface ExercisePageCardProps {
   page: Extract<WorkoutPage, { type: 'exercise' }>
   slots: Record<string, SetSlot[]>
   onValidateSlot: (rowKey: string, slotIndex: number, load: string, reps: string, note: string, restSeconds: number) => void
-  onStartChrono: (rowKey: string, seconds: number, label: string) => void
+  onStartChrono: (rowKey: string, slotIndex: number, seconds: number, label: string) => void
   countdownActive: boolean
 }
 
@@ -26,7 +26,7 @@ export function ExercisePageCard({ page, slots, onValidateSlot, onStartChrono, c
           onValidateSlot={(slotIndex, load, reps, note) =>
             onValidateSlot(item.rowKey, slotIndex, load, reps, note, parseRestSeconds(item.row.rest))
           }
-          onStartChrono={(seconds, label) => onStartChrono(item.rowKey, seconds, label)}
+          onStartChrono={(slotIndex, seconds, label) => onStartChrono(item.rowKey, slotIndex, seconds, label)}
           countdownActive={countdownActive}
         />
       ))}
@@ -39,7 +39,7 @@ interface ExerciseCardProps {
   index: number
   slotValues: SetSlot[]
   onValidateSlot: (slotIndex: number, load: string, reps: string, note: string) => void
-  onStartChrono: (seconds: number, label: string) => void
+  onStartChrono: (slotIndex: number, seconds: number, label: string) => void
   countdownActive: boolean
 }
 
@@ -80,7 +80,7 @@ function ExerciseCard({ item, index, slotValues, onValidateSlot, onStartChrono, 
                   durationLabel={row.reps}
                   done={slotValues[slotIndex] ?? null}
                   disabled={countdownActive}
-                  onStart={() => onStartChrono(durationSeconds, row.reps)}
+                  onStart={() => onStartChrono(slotIndex, durationSeconds, row.reps)}
                 />
               ))
             : Array.from({ length: setCount }, (_, slotIndex) => (

@@ -94,3 +94,34 @@ export function countTotalSets(session: ProgramSession): number {
   })
   return total
 }
+
+export type SetSlot = { load: string; reps: string; note: string } | null
+
+/** Lit un nombre saisi à la française (« 22,5 ») comme à l'anglaise (« 22.5 »). */
+export function parseNumber(text: string): number | null {
+  const value = parseFloat(text.trim().replace(',', '.'))
+  return Number.isFinite(value) ? value : null
+}
+
+/**
+ * Regroupe les séries validées par exercice. Un exercice présent plusieurs fois dans la séance garde
+ * toutes ses séries. Le total compte les séries avec une charge et vaut `null` s'il n'y en a aucune.
+ */
+export function summarizeSets(pages: WorkoutPage[], slots: Record<string, SetSlot[]>) {
+  const sets: Record<string, NonNullable<SetSlot>[]> = {}
+  let totalSets = 0
+  let totalKg = 0
+  pages.forEach((page) => {
+    if (page.type !== 'exercise') return
+    page.items.forEach((item) => {
+      const done = (slots[item.rowKey] ?? []).filter((slot): slot is NonNullable<SetSlot> => Boolean(slot))
+      if (done.length === 0) return
+      sets[item.row.exercise] = [...(sets[item.row.exercise] ?? []), ...done]
+      totalSets += done.length
+      done.forEach((slot) => {
+        totalKg += (parseNumber(slot.load) ?? 0) * (parseNumber(slot.reps) ?? 0)
+      })
+    })
+  })
+  return { sets, totalSets, totalKg: totalKg > 0 ? Math.round(totalKg * 100) / 100 : null }
+}

@@ -17,6 +17,7 @@ class SyncWorkoutLogsRequest extends FormRequest
             'logs' => ['present', 'array'],
             'logs.*.clientUuid' => ['required', 'string', 'max:255'],
             'logs.*.performedAt' => ['required', 'date'],
+            'logs.*.sessionLabel' => ['nullable', 'string', 'max:255'],
             'logs.*.durationMinutes' => ['nullable', 'integer', 'min:0'],
             'logs.*.sets' => ['present', 'array'],
             'logs.*.totalSets' => ['nullable', 'integer', 'min:0'],

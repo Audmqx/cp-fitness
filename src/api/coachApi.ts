@@ -126,6 +126,7 @@ export interface ProgramData {
 export interface WorkoutLog {
   id: number
   performedAt: string
+  sessionLabel: string | null
   durationMinutes: number | null
   sets: Record<string, { load: string; reps: string; note: string }[]>
   totalSets: number
