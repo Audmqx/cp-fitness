@@ -128,6 +128,32 @@ class ClientJourneyTest extends TestCase
         $this->api('POST', '/client/workout-logs/sync', $logs, $token)->assertOk()->assertJsonPath('results.0.status', 'created');
     }
 
+    public function test_program_gives_the_latest_performance_of_each_exercise(): void
+    {
+        $client = $this->inviteClient($this->coachToken());
+        $token = $this->activate($client['invite'])->json('token');
+        $log = fn (string $uuid, string $date, array $loads) => [
+            'clientUuid' => $uuid,
+            'performedAt' => $date,
+            'sets' => array_map(fn (string $load) => [['load' => $load, 'reps' => '8', 'note' => '']], $loads),
+        ];
+
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('lastPerformances', []);
+
+        // La plus ancienne arrive en dernier, comme après un retour en ligne.
+        $this->api('POST', '/client/workout-logs/sync', ['logs' => [
+            $log('recente', '2026-01-20T10:00:00Z', ['Squat' => '65']),
+            $log('ancienne', '2026-01-10T10:00:00Z', ['Squat' => '60', 'Tirage' => '40']),
+        ]], $token)->assertOk();
+
+        $performances = $this->api('GET', '/client/program', [], $token)->assertOk()->json('lastPerformances');
+
+        $this->assertSame(['Squat' => '65', 'Tirage' => '40'], array_combine(
+            array_column($performances, 'exercise'),
+            array_map(fn (array $item) => $item['sets'][0]['load'], $performances),
+        ));
+    }
+
     public function test_deleting_a_client_deletes_their_data(): void
     {
         $coach = $this->coachToken();

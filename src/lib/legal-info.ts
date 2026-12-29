@@ -11,7 +11,7 @@ export const LEGAL_INFO: {
   mediator: string | null
   serverLocation: string | null
 } = {
-  updatedAt: '29 décembre 2026',
+  updatedAt: '30 décembre 2026',
   address: '188 avenue de Fabron, 06200 Nice',
   siret: '105 743 223 00015',
   vat: 'non applicable (franchise en base de TVA)',

@@ -1,6 +1,7 @@
 import { createApi, CLIENT_TOKEN_KEY } from './http'
 import type { ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
+import type { LastPerformance } from '@/lib/workout'
 
 export const clientApi = createApi(CLIENT_TOKEN_KEY, () => {
   window.location.href = '/login'
@@ -10,6 +11,8 @@ export interface ClientProgramView {
   client: { name: string }
   coach: { name: string; phone: string | null }
   sessions: ProgramSession[]
+  /** Absent d'un programme gardé hors ligne par une ancienne version. */
+  lastPerformances?: LastPerformance[]
 }
 
 export interface WorkoutLogEntry {

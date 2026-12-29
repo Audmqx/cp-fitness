@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\ClientPortal;
 
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use Illuminate\Http\Request;
 
 class ProgramController extends Controller
 {
+    private const RECENT_LOGS = 60;
+
     public function show(Request $request)
     {
         $client = $request->user();
@@ -16,6 +19,31 @@ class ProgramController extends Controller
             'client' => ['name' => $client->name],
             'coach' => ['name' => $client->coach->name, 'phone' => $client->coach->phone],
             'sessions' => $data['sessions'] ?? [],
+            'lastPerformances' => $this->lastPerformances($client),
         ]);
+    }
+
+    /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */
+    private function lastPerformances(Client $client): array
+    {
+        $performances = [];
+
+        $logs = $client->workoutSessionLogs()
+            ->orderByDesc('performed_at')
+            ->orderByDesc('id')
+            ->limit(self::RECENT_LOGS)
+            ->get(['id', 'performed_at', 'sets']);
+
+        foreach ($logs as $log) {
+            foreach ($log->sets ?? [] as $exercise => $sets) {
+                $performances[$exercise] ??= [
+                    'exercise' => (string) $exercise,
+                    'performedAt' => $log->performed_at->toJSON(),
+                    'sets' => $sets,
+                ];
+            }
+        }
+
+        return array_values($performances);
     }
 }

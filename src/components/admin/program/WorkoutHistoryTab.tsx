@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { WorkoutSetsDetail } from '@/components/WorkoutSetsDetail'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { fetchClientWorkoutLogs, type WorkoutLog } from '@/api/coachApi'
@@ -42,7 +43,7 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {logs.map((log) => (
+      {logs.map((log, index) => (
         <div key={log.id} className="rounded-lg border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">
@@ -61,6 +62,7 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
             ) : null}
           </div>
           {log.comment && <p className="mt-1 text-sm text-muted-foreground">{log.comment}</p>}
+          <WorkoutSetsDetail sets={log.sets} open={index === 0} />
         </div>
       ))}
       <div className="flex items-center justify-between pt-2">

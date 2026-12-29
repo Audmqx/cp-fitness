@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { WorkoutSetsDetail } from '@/components/WorkoutSetsDetail'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -86,6 +87,7 @@ export function HistoryPage() {
                   {log.totalSets} séries
                   {log.totalKg !== null ? ` \u00b7 ${log.totalKg}kg` : ''}
                 </p>
+                <WorkoutSetsDetail sets={log.sets} />
               </CardContent>
             </Card>
           ))}

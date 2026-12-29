@@ -11,6 +11,7 @@ import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import {
   clearSavedProgress,
   getCachedProgram,
+  getQueuedLogs,
   getSavedProgress,
   queueWorkoutLog,
   setCachedProgram,
@@ -23,7 +24,7 @@ import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
-import { buildWorkoutPages, countTotalSets, summarizeSets, type SetSlot, type WorkoutPage } from '@/lib/workout'
+import { buildWorkoutPages, countTotalSets, findLastPerformance, summarizeSets, type SetSlot, type WorkoutPage } from '@/lib/workout'
 
 export function SessionPage() {
   const navigate = useNavigate()
@@ -42,6 +43,8 @@ export function SessionPage() {
   const [sessionStartAt, setSessionStartAt] = useState<number | null>(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [resumeRecord, setResumeRecord] = useState<SavedSessionProgress | null>(null)
+
+  const [queuedLogs, setQueuedLogs] = useState<WorkoutLogEntry[]>([])
 
   const pendingChronoCompletion = useRef<(() => void) | null>(null)
   const countdown = useCountdown(() => {
@@ -76,6 +79,7 @@ export function SessionPage() {
 
   useEffect(() => {
     void getSavedProgress().then(setResumeRecord)
+    void getQueuedLogs().then(setQueuedLogs)
   }, [])
 
   useEffect(() => {
@@ -326,6 +330,9 @@ export function SessionPage() {
                   }
                   onStartChrono={startExerciseChrono}
                   countdownActive={countdown.phase !== 'idle'}
+                  lastPerformance={(exercise) =>
+                    findLastPerformance(exercise, program.lastPerformances ?? [], queuedLogs)
+                  }
                 />
               ) : (
                 <TextPageCard page={currentPage} />

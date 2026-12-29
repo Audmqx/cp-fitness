@@ -106,6 +106,11 @@ export function PrivacyPage() {
           « Afficher les vidéos ». Instagram (groupe Meta) peut alors déposer ses propres cookies et recevoir votre
           adresse IP. Votre choix n’est pas enregistré : rechargez la page pour revenir en arrière.
         </p>
+        <p>
+          <strong>Vidéos d’exercices :</strong> dans l’espace client, « Voir la vidéo » ouvre le site qui héberge la vidéo
+          (par exemple YouTube) dans un autre onglet. Rien n’est chargé depuis ce site avant votre clic ; ses propres
+          règles s’appliquent ensuite.
+        </p>
       </LegalSection>
 
       <LegalSection title="Vos droits">

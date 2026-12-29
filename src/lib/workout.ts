@@ -125,3 +125,60 @@ export function summarizeSets(pages: WorkoutPage[], slots: Record<string, SetSlo
   })
   return { sets, totalSets, totalKg: totalKg > 0 ? Math.round(totalKg * 100) / 100 : null }
 }
+
+/** Série enregistrée : le serveur renvoie `null` pour un champ laissé vide. */
+export interface LoggedSet {
+  load: string | null
+  reps: string | null
+  note: string | null
+}
+
+export interface LastPerformance {
+  exercise: string
+  performedAt: string
+  sets: LoggedSet[]
+}
+
+/** Dernière performance connue, y compris dans les séances pas encore envoyées au serveur. */
+export function findLastPerformance(
+  exercise: string,
+  synced: LastPerformance[],
+  queued: { performedAt: string; sets: Record<string, LoggedSet[]> }[],
+): LastPerformance | null {
+  const wanted = exercise.trim().toLowerCase()
+  const pending = queued.flatMap((log) =>
+    Object.entries(log.sets).map(([name, sets]) => ({ exercise: name, performedAt: log.performedAt, sets })),
+  )
+  return [...synced, ...pending]
+    .filter((item) => item.exercise.trim().toLowerCase() === wanted)
+    .reduce<LastPerformance | null>(
+      (latest, item) => (!latest || Date.parse(item.performedAt) > Date.parse(latest.performedAt) ? item : latest),
+      null,
+    )
+}
+
+/** Ajoute « kg » à un nombre seul et laisse tel quel un texte comme « 60 kg » ou « poids du corps ». */
+export function formatLoad(load: string | null): string {
+  const text = (load ?? '').trim()
+  return /^\d+(?:[.,]\d+)?$/.test(text) ? `${text} kg` : text
+}
+
+export function formatSet(set: LoggedSet): string {
+  const load = formatLoad(set.load)
+  const reps = (set.reps ?? '').trim()
+  if (load) return `${load} × ${reps || '—'}`
+  return /^\d+$/.test(reps) ? `${reps} reps` : reps || '—'
+}
+
+/** Lien de vidéo utilisable, ou `null`. Seules les adresses web sont acceptées. */
+export function videoLink(url: string): string | null {
+  const text = url.trim()
+  if (!text || /\s/.test(text)) return null
+  try {
+    const parsed = new URL(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`)
+    const web = parsed.protocol === 'https:' || parsed.protocol === 'http:'
+    return web && parsed.hostname.includes('.') ? parsed.href : null
+  } catch {
+    return null
+  }
+}
