@@ -1,5 +1,6 @@
 import { createApi, CLIENT_TOKEN_KEY } from './http'
 import type { ProgramSession } from './coachApi'
+import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 
 export const clientApi = createApi(CLIENT_TOKEN_KEY, () => {
   window.location.href = '/login'
@@ -41,6 +42,19 @@ export async function clientLogin(email: string, password: string) {
 
 export async function clientLogout() {
   await clientApi.post('/client/logout')
+}
+
+export async function fetchHealthConsent() {
+  const { data } = await clientApi.get<HealthConsent>('/client/health-consent')
+  return data
+}
+
+export async function answerHealthConsent(granted: boolean) {
+  const { data } = await clientApi.post<HealthConsent>('/client/health-consent', {
+    granted,
+    textVersion: HEALTH_CONSENT_VERSION,
+  })
+  return data
 }
 
 export async function fetchClientProgram() {

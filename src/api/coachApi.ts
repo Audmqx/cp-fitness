@@ -1,4 +1,5 @@
 import { createApi, COACH_TOKEN_KEY } from './http'
+import type { HealthConsent } from '@/lib/health-consent'
 import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/lib/protocols'
 
 export const coachApi = createApi(COACH_TOKEN_KEY, () => {
@@ -34,6 +35,7 @@ export interface ClientProfile {
   level: string | null
   programDurationWeeks: number | null
   status: 'invited' | 'active' | 'archived'
+  healthConsent: HealthConsent
 }
 
 export interface ProgramExerciseRow {
@@ -199,6 +201,11 @@ export async function updateClient(id: number, payload: Partial<ClientProfile>) 
 
 export async function deleteClient(id: number) {
   await coachApi.delete(`/coach/clients/${id}`)
+}
+
+export async function eraseHealthData(id: number) {
+  const { data } = await coachApi.delete<{ client: ClientProfile; program: ProgramData }>(`/coach/clients/${id}/health-data`)
+  return data
 }
 
 export async function saveProgram(id: number, program: ProgramData) {

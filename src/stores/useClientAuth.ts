@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { CLIENT_TOKEN_KEY, getStoredToken, removeStoredToken, setStoredToken } from '@/api/http'
 import { activateClient, clientLogin, clientLogout } from '@/api/clientApi'
+import { useHealthConsent } from '@/stores/useHealthConsent'
 
 interface ClientAuthState {
   token: string | null
@@ -17,6 +18,7 @@ export const useClientAuth = create<ClientAuthState>((set) => ({
     set({ loading: true })
     try {
       const token = await activateClient(inviteToken, password)
+      useHealthConsent.getState().clear()
       setStoredToken(CLIENT_TOKEN_KEY, token, true)
       set({ token })
     } finally {
@@ -27,6 +29,7 @@ export const useClientAuth = create<ClientAuthState>((set) => ({
     set({ loading: true })
     try {
       const token = await clientLogin(email, password)
+      useHealthConsent.getState().clear()
       setStoredToken(CLIENT_TOKEN_KEY, token, rememberMe)
       set({ token })
     } finally {
@@ -38,6 +41,7 @@ export const useClientAuth = create<ClientAuthState>((set) => ({
       await clientLogout()
     } finally {
       removeStoredToken(CLIENT_TOKEN_KEY)
+      useHealthConsent.getState().clear()
       set({ token: null })
     }
   },

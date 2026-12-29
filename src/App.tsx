@@ -14,6 +14,7 @@ import { LoginPage } from '@/pages/athlete/LoginPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
 import { ResumePage } from '@/pages/athlete/ResumePage'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
+import { HealthConsentPage } from '@/pages/athlete/HealthConsentPage'
 
 // Chargées à la demande : le dashboard coach embarque jsPDF/Chart.js, inutiles au bundle
 // athlète (PWA offline-first, doit rester léger).
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/entrainement" element={<SessionPage />} />
             <Route path="/entrainement/resume" element={<ResumePage />} />
             <Route path="/entrainement/historique" element={<HistoryPage />} />
+            <Route path="/entrainement/sante" element={<HealthConsentPage />} />
           </Route>
         </Route>
 

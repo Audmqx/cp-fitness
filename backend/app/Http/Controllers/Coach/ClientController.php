@@ -8,8 +8,10 @@ use App\Http\Requests\Coach\StoreClientRequest;
 use App\Http\Requests\Coach\UpdateClientRequest;
 use App\Mail\ClientInviteMail;
 use App\Models\Client;
+use App\Services\HealthData;
 use App\Services\LegacyProgramImporter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -109,9 +111,32 @@ class ClientController extends Controller
 
         $data = $request->validated();
 
-        $client->program()->updateOrCreate(['client_id' => $client->id], ['data' => $data]);
+        $data = DB::transaction(function () use ($client, $data) {
+            $client = Client::lockForUpdate()->findOrFail($client->id);
+
+            // Sans accord du client, les données de santé envoyées sont ignorées.
+            if (! $client->hasHealthConsent()) {
+                $stored = $client->program?->data ?? LegacyProgramImporter::emptyData();
+                $data = HealthData::replaceWith($data, $stored);
+            }
+
+            $client->program()->updateOrCreate(['client_id' => $client->id], ['data' => $data]);
+
+            return $data;
+        });
 
         return response()->json($data);
+    }
+
+    public function eraseHealthData(Request $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        DB::transaction(function () use ($client) {
+            HealthData::erase(Client::lockForUpdate()->findOrFail($client->id));
+        });
+
+        return $this->show($request, $client->fresh());
     }
 
     public function resendInvite(Request $request, Client $client)
@@ -149,6 +174,8 @@ class ClientController extends Controller
         $legacy = $request->json()->all();
         $mapped = (new LegacyProgramImporter())->map($legacy);
         $profile = $mapped['profile'];
+        // Le client n'a pas encore donné son accord : ses données de santé ne sont pas importées.
+        $program = HealthData::without($mapped['program']);
 
         $client = $request->user()->clients()->create([
             'name' => $profile['name'] !== '' ? $profile['name'] : 'Client importé',
@@ -163,11 +190,11 @@ class ClientController extends Controller
             'status' => 'invited',
         ]);
 
-        $client->program()->create(['data' => $mapped['program']]);
+        $client->program()->create(['data' => $program]);
 
         return response()->json([
             'client' => $client->toProfileArray(),
-            'program' => $mapped['program'],
+            'program' => $program,
         ]);
     }
 

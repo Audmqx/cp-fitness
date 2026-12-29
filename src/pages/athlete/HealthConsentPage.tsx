@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import axios from 'axios'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { CONNECTION_ERROR } from '@/api/http'
+import { useHealthConsent } from '@/stores/useHealthConsent'
+
+const ERASE_WARNING =
+  'Vos données de santé déjà enregistrées (antécédents, douleurs, posture, allergies) seront effacées définitivement. Continuer ?'
+
+const DETAILS = [
+  {
+    title: 'Ce qui est demandé',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, et observations sur votre posture.',
+  },
+  {
+    title: 'À quoi ça sert',
+    text: 'Uniquement à adapter vos séances et à limiter les risques. Cela ne remplace pas un avis médical.',
+  },
+  {
+    title: 'Combien de temps',
+    text: 'Pendant votre accompagnement, puis 3 mois, ou jusqu’à ce que vous retiriez votre accord.',
+  },
+  {
+    title: 'Qui y a accès',
+    text: 'Charles Pennone et, seulement si nécessaire, l’hébergeur PlanetHoster et le prestataire de maintenance du site. Rien n’est vendu.',
+  },
+  {
+    title: 'Vous gardez la main',
+    text: 'Vous pouvez changer d’avis ici à tout moment. En cas de refus, ces données sont effacées et certains exercices, ou l’accompagnement, pourront ne pas être proposés, pour votre sécurité.',
+  },
+]
+
+export function HealthConsentPage() {
+  const navigate = useNavigate()
+  const consent = useHealthConsent((state) => state.consent)
+  const load = useHealthConsent((state) => state.load)
+  const answer = useHealthConsent((state) => state.answer)
+  const [saving, setSaving] = useState(false)
+  const status = consent?.status ?? 'pending'
+
+  useEffect(() => {
+    load().catch(() => undefined)
+  }, [load])
+
+  async function handleAnswer(granted: boolean) {
+    if (!granted && !window.confirm(ERASE_WARNING)) return
+    setSaving(true)
+    try {
+      await answer(granted)
+      toast.success(granted ? 'Merci, votre accord est enregistré.' : 'Votre refus est enregistré.')
+      if (status === 'pending') navigate('/entrainement')
+    } catch (error) {
+      const unreachable = axios.isAxiosError(error) && !error.response
+      toast.error(unreachable ? CONNECTION_ERROR : 'Réponse non enregistrée. Rechargez la page, puis réessayez.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto flex max-w-md flex-col gap-6 pb-4">
+      <div>
+        <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">Votre accord</p>
+        <h1 className="mt-3 font-serif text-3xl leading-tight font-light text-balance">Mes données de santé</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          Pour adapter vos séances, votre coach a besoin de votre accord avant de noter des informations de santé. Vous
+          êtes libre d’accepter ou de refuser.
+        </p>
+      </div>
+
+      {consent && consent.status !== 'pending' ? (
+        <p className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm" role="status">
+          {consent.status === 'granted' ? 'Vous avez accepté' : 'Vous avez refusé'}
+          {consent.answeredAt
+            ? ` le ${new Date(consent.answeredAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+            : ''}
+          .
+        </p>
+      ) : null}
+
+      <dl className="flex flex-col divide-y divide-border/70 border-y border-border/70">
+        {DETAILS.map(({ title, text }) => (
+          <div key={title} className="py-4">
+            <dt className="text-sm font-semibold">{title}</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Moins de 18 ans ? Répondez avec un parent ou votre représentant légal. Vos autres droits sont expliqués dans la{' '}
+        <Link to="/confidentialite" className="text-primary underline underline-offset-4">
+          politique de confidentialité
+        </Link>
+        .
+      </p>
+
+      <div className="flex flex-col gap-3">
+        {status !== 'granted' ? (
+          <Button size="lg" className="h-auto min-h-12 py-3 whitespace-normal" disabled={saving} onClick={() => handleAnswer(true)}>
+            J’accepte que mes données de santé soient utilisées pour adapter mes séances
+          </Button>
+        ) : null}
+        {status !== 'refused' ? (
+          <Button
+            size="lg"
+            variant="outline"
+            className="h-auto min-h-12 py-3 whitespace-normal"
+            disabled={saving}
+            onClick={() => handleAnswer(false)}
+          >
+            {status === 'granted' ? 'Retirer mon accord et effacer ces données' : 'Je refuse'}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  )
+}

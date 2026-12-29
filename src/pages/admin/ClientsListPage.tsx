@@ -72,7 +72,7 @@ export function ClientsListPage() {
       const text = await file.text()
       const legacyJson = JSON.parse(text)
       await importLegacyClient(legacyJson)
-      toast.success('Client importé avec succès.')
+      toast.success('Client importé, sans ses données de santé : son accord est nécessaire.')
       await loadClients()
     } catch {
       toast.error("Échec de l'import. Vérifie que le fichier est un export valide.")

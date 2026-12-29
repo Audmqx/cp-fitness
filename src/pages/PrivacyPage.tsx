@@ -43,10 +43,12 @@ export function PrivacyPage() {
           Pour adapter les séances et limiter les risques, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, ou des observations sur votre
           posture. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
-          <strong>consentement explicite</strong> (article 9 du RGPD).
+          <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>
-          Vous pouvez refuser de répondre ou retirer votre consentement à tout moment, par simple message. Selon les
+          Vous pouvez refuser ou retirer votre consentement à tout moment dans votre espace client, page « Mes données
+          de santé », ou par simple message. Ces données sont alors effacées. La date de vos réponses est conservée
+          comme preuve, tant que votre compte existe. Selon les
           informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour
           votre sécurité.
         </p>
@@ -93,7 +95,7 @@ export function PrivacyPage() {
         <ul>
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
-            pour les clients connectés, un identifiant de connexion ainsi que le programme et les séances en cours,
+            pour les clients connectés, un identifiant de connexion, votre réponse sur les données de santé, le programme et les séances en cours,
             gardés sur l’appareil pour un usage sans réseau ;
           </li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>

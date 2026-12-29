@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { useHealthConsent } from '@/stores/useHealthConsent'
 
 interface SummaryFormProps {
   rating: number | null
@@ -36,6 +37,8 @@ export function SummaryForm({
   onComment,
   onSubmit,
 }: SummaryFormProps) {
+  const healthConsent = useHealthConsent((state) => state.consent?.status === 'granted')
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
@@ -78,6 +81,7 @@ export function SummaryForm({
           <CardTitle className="text-base">Douleur ou gêne pendant la séance ?</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {healthConsent ? (
           <div className="flex gap-2">
             <Button variant={!painPresent ? 'default' : 'outline'} size="sm" onClick={() => onPainPresent(false)}>
               Non
@@ -86,7 +90,12 @@ export function SummaryForm({
               Oui
             </Button>
           </div>
-          {painPresent ? (
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Parlez-en directement à votre coach. Sans votre accord sur les données de santé, rien n’est noté ici.
+            </p>
+          )}
+          {healthConsent && painPresent ? (
             <Input placeholder="Zone concernée" value={painZone} onChange={(event) => onPainZone(event.target.value)} />
           ) : null}
         </CardContent>

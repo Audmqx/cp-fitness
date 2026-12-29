@@ -4,13 +4,15 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import type { ProgramData } from '@/api/coachApi'
+import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import { PROTOCOL_LEVELS, POSTURE_BACK_OPTIONS, POSTURE_FRONT_OPTIONS, POSTURE_PROFILE_OPTIONS, protocolCardio, protocolMobility, protocolStrength, type MobilityRow, type MuscleRow } from '@/lib/protocols'
 
 type Posture = ProgramData['postureProtocol']
 type PainPoint = ProgramData['painPoints'][number]
 
 interface PostureTabProps {
+  client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
 }
@@ -22,7 +24,7 @@ const emptyMobility: MobilityRow = { targetArea: '', test: '', side: 'Bi', minut
 const emptyMuscle: MuscleRow = { name: '', side: 'Bi', level: '' }
 const emptyPainPoint: PainPoint = { zone: '', type: '', intensity: '', trigger: '' }
 
-export function PostureTab({ program, onChange }: PostureTabProps) {
+export function PostureTab({ client, program, onChange }: PostureTabProps) {
   const posture = program.postureProtocol
   const painPoints = program.painPoints
 
@@ -54,6 +56,7 @@ export function PostureTab({ program, onChange }: PostureTabProps) {
   }
 
   return (
+    <HealthConsentGate consent={client.healthConsent}>
     <div className="flex flex-col gap-6">
       <section>
         <h3 className="mb-2 text-sm font-semibold">Protocole de bilan</h3>
@@ -321,5 +324,6 @@ export function PostureTab({ program, onChange }: PostureTabProps) {
         <Textarea value={posture.attentionNotes} onChange={(event) => update({ attentionNotes: event.target.value })} />
       </section>
     </div>
+    </HealthConsentGate>
   )
 }

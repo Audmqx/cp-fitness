@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   deleteClient,
+  eraseHealthData,
   fetchClient,
   resendInvite,
   saveProgram,
@@ -105,6 +106,21 @@ export function ClientDetailPage() {
     }
   }
 
+  async function handleEraseHealthData() {
+    const confirmed = window.confirm(
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies) ? Les modifications non enregistrées du programme seront aussi perdues.',
+    )
+    if (!confirmed) return
+    try {
+      const data = await eraseHealthData(clientId)
+      setClient(data.client)
+      setProgram(normalizeProgram(data.program))
+      toast.success('Données de santé effacées.')
+    } catch {
+      toast.error("Échec de l'effacement.")
+    }
+  }
+
   async function handleDelete() {
     if (!window.confirm(`Supprimer définitivement ${client?.name ?? 'ce client'} ?`)) return
     try {
@@ -157,10 +173,16 @@ export function ClientDetailPage() {
           <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
-          <ProfileTab client={client} program={program} onChange={handleProgramChange} onSaveClient={handleSaveClient} />
+          <ProfileTab
+            client={client}
+            program={program}
+            onChange={handleProgramChange}
+            onSaveClient={handleSaveClient}
+            onEraseHealthData={handleEraseHealthData}
+          />
         </TabsContent>
         <TabsContent value="posture">
-          <PostureTab program={program} onChange={handleProgramChange} />
+          <PostureTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="physical">
           <PhysicalTestsTab program={program} onChange={handleProgramChange} />

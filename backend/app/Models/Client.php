@@ -58,6 +58,31 @@ class Client extends Authenticatable
         return $this->hasMany(WorkoutSessionLog::class);
     }
 
+    public function healthConsents()
+    {
+        return $this->hasMany(HealthConsent::class);
+    }
+
+    public function latestHealthConsent(): ?HealthConsent
+    {
+        return $this->healthConsents()->latest('id')->first();
+    }
+
+    public function hasHealthConsent(): bool
+    {
+        return (bool) $this->latestHealthConsent()?->granted;
+    }
+
+    public function healthConsentArray(): array
+    {
+        $consent = $this->latestHealthConsent();
+
+        return [
+            'status' => $consent === null ? 'pending' : ($consent->granted ? 'granted' : 'refused'),
+            'answeredAt' => $consent?->created_at?->toJSON(),
+        ];
+    }
+
     public function toSummaryArray(): array
     {
         return [
@@ -84,6 +109,7 @@ class Client extends Authenticatable
             'level' => $this->level,
             'programDurationWeeks' => $this->program_duration_weeks === null ? null : (int) $this->program_duration_weeks,
             'status' => $this->status,
+            'healthConsent' => $this->healthConsentArray(),
         ];
     }
 }

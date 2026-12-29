@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import {
   HEALTH_TAGS,
   NAP_NEAT,
@@ -23,12 +24,13 @@ interface ProfileTabProps {
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
   onSaveClient: (payload: Partial<ClientProfile>) => Promise<void>
+  onEraseHealthData: () => Promise<void>
 }
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 const SEXES = ['Homme', 'Femme']
 
-export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileTabProps) {
+export function ProfileTab({ client, program, onChange, onSaveClient, onEraseHealthData }: ProfileTabProps) {
   const [form, setForm] = useState({
     name: client.name,
     email: client.email ?? '',
@@ -295,6 +297,7 @@ export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileT
 
       <section className="rounded-lg border p-4">
         <h3 className="mb-3 text-sm font-semibold">Anamnèse santé</h3>
+        <HealthConsentGate consent={client.healthConsent}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label className="mb-1 block text-xs">Tabac</Label>
@@ -361,6 +364,12 @@ export function ProfileTab({ client, program, onChange, onSaveClient }: ProfileT
             />
           </Field>
         </div>
+        </HealthConsentGate>
+        {client.healthConsent.status !== 'refused' ? (
+          <Button variant="destructive" size="sm" className="mt-4" onClick={onEraseHealthData}>
+            Effacer les données de santé
+          </Button>
+        ) : null}
       </section>
 
       <section className="rounded-lg border p-4">

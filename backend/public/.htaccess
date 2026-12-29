@@ -9,9 +9,13 @@ Options -Indexes
 
     # Une seule adresse : https://cp-coaching.fr (sans www). Les fichiers et l'API ne sont pas
     # rediriges, pour que les anciennes versions en cache sur www puissent se mettre a jour.
-    RewriteCond %{HTTP_HOST} ^www\.cp-coaching\.fr$ [NC,OR]
+    RewriteCond %{HTTP_HOST} ^www\.cp-coaching\.fr$ [NC]
+    RewriteCond %{REQUEST_URI} !^/(api|up|\.well-known)(/|$)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ https://cp-coaching.fr%{REQUEST_URI} [L,R=301]
+
     RewriteCond %{HTTPS} !=on
-    RewriteCond %{HTTP_HOST} ^(www\.)?cp-coaching\.fr$ [NC]
+    RewriteCond %{HTTP_HOST} ^cp-coaching\.fr$ [NC]
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
     RewriteCond %{REQUEST_URI} !^/(api|up|\.well-known)(/|$)
     RewriteCond %{REQUEST_FILENAME} !-f

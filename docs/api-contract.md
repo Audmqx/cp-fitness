@@ -40,6 +40,11 @@ workout_sessions_log
   UNIQUE (client_id, client_uuid)
 ```
 
+```
+health_consents  -- une ligne par réponse, jamais modifiée (preuve du consentement)
+  id, client_id (FK clients.id), granted boolean, text_version string, created_at
+```
+
 ### Forme de `client_programs.data` (JSON)
 
 ```jsonc
@@ -102,6 +107,7 @@ Coach — gestion clients (auth coach requise):
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`
 - `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel)
+- `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, renvoie comme `GET /api/coach/clients/{id}`
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
 - `POST /api/coach/clients/import` (multipart ou JSON brut export legacy) → convertit un export `getState()` de l'ancienne app en `clients` + `client_programs`, pour la migration des dossiers existants
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
@@ -114,6 +120,14 @@ Client (app Workout, auth client requise):
 - `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...]}`
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
+
+Accord sur les données de santé (auth client requise) :
+- `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
+- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé
+- Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`, et
+  `painPresent`/`painZone` des séances. Sans accord, le serveur ignore ces champs (programme, import, synchro) et garde
+  ceux déjà enregistrés jusqu'à la réponse du client.
+- Le profil client côté coach contient `healthConsent` (même forme).
 
 ## Conventions
 

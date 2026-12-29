@@ -19,6 +19,7 @@ class WorkoutLogController extends Controller
     {
         $client = $request->user();
         $results = [];
+        $healthConsent = $client->hasHealthConsent();
 
         foreach ($request->validated('logs') as $log) {
             $exists = $client->workoutSessionLogs()->where('client_uuid', $log['clientUuid'])->exists();
@@ -36,8 +37,8 @@ class WorkoutLogController extends Controller
                 'total_sets' => $log['totalSets'] ?? 0,
                 'total_kg' => $log['totalKg'] ?? null,
                 'rating' => $log['rating'] ?? null,
-                'pain_present' => $log['painPresent'] ?? false,
-                'pain_zone' => $log['painZone'] ?? null,
+                'pain_present' => $healthConsent && ($log['painPresent'] ?? false),
+                'pain_zone' => $healthConsent ? ($log['painZone'] ?? null) : null,
                 'comment' => $log['comment'] ?? null,
                 'created_at' => now(),
             ]);

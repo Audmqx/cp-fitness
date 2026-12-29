@@ -5,6 +5,7 @@ use App\Http\Controllers\Coach\AuthController as CoachAuthController;
 use App\Http\Controllers\Coach\ClientController as CoachClientController;
 use App\Http\Controllers\Coach\LibraryController as CoachLibraryController;
 use App\Http\Controllers\ClientPortal\AuthController as ClientAuthController;
+use App\Http\Controllers\ClientPortal\HealthConsentController as ClientHealthConsentController;
 use App\Http\Controllers\ClientPortal\ProgramController as ClientProgramController;
 use App\Http\Controllers\ClientPortal\WorkoutLogController as ClientWorkoutLogController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,7 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
     Route::put('/clients/{client}', [CoachClientController::class, 'update']);
     Route::delete('/clients/{client}', [CoachClientController::class, 'destroy']);
     Route::put('/clients/{client}/program', [CoachClientController::class, 'saveProgram']);
+    Route::delete('/clients/{client}/health-data', [CoachClientController::class, 'eraseHealthData']);
     Route::post('/clients/{client}/invite/resend', [CoachClientController::class, 'resendInvite']);
     Route::get('/clients/{client}/workout-logs', [CoachClientController::class, 'workoutLogs']);
 
@@ -38,6 +40,9 @@ Route::post('/client/login', [ClientAuthController::class, 'login']);
 Route::middleware(['auth:sanctum', 'client'])->prefix('client')->group(function () {
     Route::post('/logout', [ClientAuthController::class, 'logout']);
     Route::get('/me', [ClientAuthController::class, 'me']);
+
+    Route::get('/health-consent', [ClientHealthConsentController::class, 'show']);
+    Route::post('/health-consent', [ClientHealthConsentController::class, 'store']);
 
     Route::get('/program', [ClientProgramController::class, 'show']);
     Route::get('/workout-logs', [ClientWorkoutLogController::class, 'index']);
