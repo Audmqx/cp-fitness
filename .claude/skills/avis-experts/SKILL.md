@@ -35,6 +35,7 @@ Prendre seulement les experts dont le domaine est vraiment touché, un à trois 
    du `git diff` si un fichier existant change (les experts sans terminal ne peuvent pas le lire). Ne pas annoncer la note
    espérée ni l'avis des autres.
    Ne jamais transmettre de donnée réelle de client.
+   Si `expert-coaching` signale qu'il n'a pas les outils PubMed, faire la recherche soi-même et lui joindre les résumés et les liens DOI.
    Si l'expert n'est pas trouvé par son nom, lancer un agent `general-purpose` avec cette consigne en tête : « Lis
    `.claude/agents/<expert>.md` et `.claude/skills/grille-notation/SKILL.md` (chemins complets), puis respecte-les
    strictement. Aucun fichier modifié, aucun autre agent lancé. »
