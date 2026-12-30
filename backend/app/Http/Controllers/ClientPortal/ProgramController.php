@@ -19,6 +19,16 @@ class ProgramController extends Controller
             'client' => ['name' => $client->name],
             'coach' => ['name' => $client->coach->name, 'phone' => $client->coach->phone],
             'sessions' => $data['sessions'] ?? [],
+            // Liste volontairement fermée : le reste du dossier (santé, bilans, facture) reste chez le coach.
+            'phases' => $data['phases'] ?? [],
+            'weeklySchedule' => $data['weeklySchedule'] ?? [],
+            'nutrition' => [
+                'macros' => $data['nutrition']['macros'] ?? null,
+                'meals' => $data['nutrition']['meals'] ?? [],
+                'rules' => $data['nutrition']['rules'] ?? [],
+                'supplements' => $data['nutrition']['supplements'] ?? [],
+            ],
+            'loadProgress' => $data['loadProgress'] ?? [],
             'lastPerformances' => $this->lastPerformances($client),
         ]);
     }

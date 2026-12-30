@@ -15,6 +15,7 @@ import { ForgotPasswordPage } from '@/pages/athlete/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/pages/athlete/ResetPasswordPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
 import { ResumePage } from '@/pages/athlete/ResumePage'
+import { FollowUpPage } from '@/pages/athlete/FollowUpPage'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
 import { HealthConsentPage } from '@/pages/athlete/HealthConsentPage'
 
@@ -44,6 +45,7 @@ function AppRoutes() {
         <Route element={<ProtectedClientRoute />}>
           <Route element={<AthleteLayout />}>
             <Route path="/entrainement" element={<SessionPage />} />
+            <Route path="/entrainement/suivi" element={<FollowUpPage />} />
             <Route path="/entrainement/resume" element={<ResumePage />} />
             <Route path="/entrainement/historique" element={<HistoryPage />} />
             <Route path="/entrainement/sante" element={<HealthConsentPage />} />

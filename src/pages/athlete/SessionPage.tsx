@@ -6,18 +6,16 @@ import { ChevronLeft, ChevronRight, Clock, Flag, Play, RotateCcw } from 'lucide-
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { fetchClientProgram } from '@/api/clientApi'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import {
   clearSavedProgress,
-  getCachedProgram,
   getQueuedLogs,
   getSavedProgress,
   queueWorkoutLog,
-  setCachedProgram,
   setSavedProgress,
   type SavedSessionProgress,
 } from '@/db/local'
+import { useClientProgram } from '@/hooks/useClientProgram'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
 import { useCountdown, formatSeconds } from '@/hooks/useCountdown'
 import { CountdownBar } from '@/components/athlete/CountdownBar'
@@ -29,8 +27,7 @@ import { buildWorkoutPages, countTotalSets, findLastPerformance, summarizeSets, 
 export function SessionPage() {
   const navigate = useNavigate()
   const { syncNow } = useOfflineSync()
-  const [program, setProgram] = useState<ClientProgramView | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { program, loading } = useClientProgram()
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [phase, setPhase] = useState<'gate' | 'active' | 'summary'>('gate')
   const [pageIndex, setPageIndex] = useState(0)
@@ -51,25 +48,6 @@ export function SessionPage() {
     pendingChronoCompletion.current?.()
     pendingChronoCompletion.current = null
   })
-
-  useEffect(() => {
-    async function load() {
-      try {
-        const data = await fetchClientProgram()
-        await setCachedProgram(data)
-        setProgram(data)
-      } catch {
-        const cached = await getCachedProgram()
-        setProgram(cached)
-        if (!cached) {
-          toast.error('Impossible de charger le programme, réessaie en ligne')
-        }
-      } finally {
-        setLoading(false)
-      }
-    }
-    void load()
-  }, [])
 
   useEffect(() => {
     if (program && !selectedSessionId && program.sessions.length > 0) {

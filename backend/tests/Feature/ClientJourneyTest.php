@@ -154,6 +154,43 @@ class ClientJourneyTest extends TestCase
         ));
     }
 
+    public function test_client_sees_their_follow_up_but_not_the_rest_of_their_file(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $token = $this->activate($client['invite'])->json('token');
+
+        $this->api('GET', '/client/program', [], $token)
+            ->assertOk()
+            ->assertJsonPath('phases', [])
+            ->assertJsonPath('nutrition.meals', []);
+
+        $shown = [
+            'phases' => [['label' => 'Reprise', 'weeks' => 4, 'description' => '', 'intensityPct' => 60, 'color' => '#2563eb']],
+            'weeklySchedule' => [['day' => 'Lundi', 'description' => 'Haut du corps', 'color' => '#2563eb']],
+            'loadProgress' => [['label' => 'Squat', 'values' => [60, null, 65], 'color' => '#2563eb']],
+            'nutrition' => [
+                'macros' => ['kcal' => 2000, 'protein' => 140, 'carbs' => 220, 'fat' => 60, 'fiber' => 30],
+                'meals' => [['name' => 'Déjeuner', 'recipe' => '', 'items' => []]],
+                'rules' => ['Boire régulièrement'],
+                'supplements' => [],
+            ],
+        ];
+        $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', [...$program, ...$shown], $coach)->assertOk();
+
+        $response = $this->api('GET', '/client/program', [], $token)->assertOk();
+
+        foreach ($shown as $key => $value) {
+            $response->assertJsonPath($key, $value);
+        }
+        $this->assertEqualsCanonicalizing(
+            ['client', 'coach', 'sessions', 'lastPerformances', ...array_keys($shown)],
+            array_keys($response->json()),
+        );
+        $this->api('PUT', '/client/program', $shown, $token)->assertStatus(405);
+    }
+
     public function test_deleting_a_client_deletes_their_data(): void
     {
         $coach = $this->coachToken();

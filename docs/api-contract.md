@@ -119,7 +119,7 @@ Coach — bibliothèque perso:
 - `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice)
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo, facture) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
