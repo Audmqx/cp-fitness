@@ -1,4 +1,5 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
 import { BrandMark } from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { confirmLeave } from '@/hooks/useUnsavedChanges'
@@ -20,6 +21,9 @@ export function AdminLayout() {
             <Link to="/admin/library" className="text-muted-foreground hover:text-foreground">
               Bibliothèque
             </Link>
+            <Link to="/admin/compte" className="text-muted-foreground hover:text-foreground">
+              Compte
+            </Link>
           </nav>
           <Button
             variant="ghost"
@@ -30,7 +34,8 @@ export function AdminLayout() {
               navigate('/admin/login')
             }}
           >
-            Déconnexion
+            <LogOut className="size-5 sm:hidden" aria-hidden />
+            <span className="sr-only sm:not-sr-only">Déconnexion</span>
           </Button>
         </div>
       </header>

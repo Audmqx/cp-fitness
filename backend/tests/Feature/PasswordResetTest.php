@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\ClientPasswordResetMail;
+use App\Mail\PasswordResetMail;
 use App\Models\Client;
 use App\Models\Coach;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +35,7 @@ class PasswordResetTest extends TestCase
         $this->postJson('/api/client/forgot-password', ['email' => $email])->assertNoContent();
 
         $link = null;
-        Mail::assertSent(ClientPasswordResetMail::class, function (ClientPasswordResetMail $mail) use (&$link) {
+        Mail::assertSent(PasswordResetMail::class, function (PasswordResetMail $mail) use (&$link) {
             $link = $mail->resetLink;
 
             return $mail->hasTo('Client@example.com');
@@ -95,7 +95,7 @@ class PasswordResetTest extends TestCase
 
     public function test_email_contains_the_link(): void
     {
-        $mail = new ClientPasswordResetMail('Client Test', 'https://example.com/nouveau-mot-de-passe/abc', 60);
+        $mail = new PasswordResetMail('Client Test', 'espace client', 'https://example.com/nouveau-mot-de-passe/abc', 60);
 
         $mail->assertSeeInHtml('https://example.com/nouveau-mot-de-passe/abc');
         $mail->assertSeeInHtml('60 minutes');

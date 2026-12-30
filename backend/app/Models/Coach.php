@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\HasApiTokens;
 
 class Coach extends Authenticatable
@@ -32,6 +34,20 @@ class Coach extends Authenticatable
             'password' => 'hashed',
             'library' => 'array',
         ];
+    }
+
+    /** Sans tenir compte des majuscules : PostgreSQL les distingue, pas les personnes. */
+    public static function findByEmail(string $email): ?self
+    {
+        return static::whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first();
+    }
+
+    /** Redemandé avant un changement sensible : une session volée ne doit pas suffire. */
+    public function assertPassword(string $password): void
+    {
+        if (! Hash::check($password, $this->password)) {
+            throw ValidationException::withMessages(['currentPassword' => ['Mot de passe actuel incorrect.']]);
+        }
     }
 
     public function clients()

@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { requestPasswordReset } from '@/api/clientApi'
-import { CONNECTION_ERROR } from '@/lib/api-errors'
+import { requestCoachPasswordReset } from '@/api/coachApi'
+import { failureMessage } from '@/lib/api-errors'
 import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-export function ForgotPasswordPage() {
+export function ForgotPasswordPage({ space }: { space: 'client' | 'coach' }) {
+  const forCoach = space === 'coach'
   const [email, setEmail] = useState('')
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -18,13 +20,13 @@ export function ForgotPasswordPage() {
     event.preventDefault()
     setSending(true)
     try {
-      await requestPasswordReset(email)
+      await (forCoach ? requestCoachPasswordReset(email) : requestPasswordReset(email))
       setSent(true)
     } catch (error) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
       if (status === 429) toast.error('Trop de demandes. Patientez une minute, puis réessayez.')
       else if (status === 422) toast.error('Vérifiez votre adresse e-mail.')
-      else toast.error(CONNECTION_ERROR)
+      else toast.error(failureMessage(error))
     } finally {
       setSending(false)
     }
@@ -37,7 +39,7 @@ export function ForgotPasswordPage() {
           <p className="text-foreground">
             Si un compte existe avec cette adresse, un e-mail vient de partir. Le lien est valable 1 heure.
           </p>
-          <p>Rien reçu ? Regardez dans vos courriers indésirables, ou demandez un lien à votre coach.</p>
+          <p>Rien reçu ? Regardez dans vos courriers indésirables{forCoach ? '.' : ', ou demandez un lien à votre coach.'}</p>
         </div>
       ) : (
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
@@ -60,7 +62,7 @@ export function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link to="/login" className="mt-5 block text-center text-sm text-primary underline-offset-4 hover:underline">
+      <Link to={forCoach ? '/admin/login' : '/login'} className="mt-5 block text-center text-sm text-primary underline-offset-4 hover:underline">
         Retour à la connexion
       </Link>
     </AuthCard>

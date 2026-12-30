@@ -17,7 +17,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $coach = Coach::where('email', $credentials['email'])->first();
+        $coach = Coach::findByEmail($credentials['email']);
 
         if (! $coach || ! Hash::check($credentials['password'], $coach->password)) {
             throw ValidationException::withMessages([

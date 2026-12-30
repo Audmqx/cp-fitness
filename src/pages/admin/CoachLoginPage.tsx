@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { loginErrorMessage } from '@/lib/api-errors'
 import { toast } from 'sonner'
 import { AuthCard } from '@/components/AuthCard'
@@ -53,6 +53,12 @@ export function CoachLoginPage() {
           {loading ? 'Connexion…' : 'Se connecter'}
         </Button>
       </form>
+      <Link
+        to="/admin/mot-de-passe-oublie"
+        className="mt-5 block text-center text-sm text-primary underline-offset-4 hover:underline"
+      >
+        Mot de passe oublié ?
+      </Link>
     </AuthCard>
   )
 }

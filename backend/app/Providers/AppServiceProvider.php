@@ -26,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Mot de passe actuel redemandé dans l'espace coach.
+        RateLimiter::for('current-password', fn (Request $request) => Limit::perMinute(5)->by('current-password|'.$request->user()->id));
+
         // Connexion : freine la recherche d'un mot de passe. Compté par adresse e-mail ET par connexion internet,
         // pour qu'un inconnu ne puisse pas bloquer le compte de quelqu'un d'autre.
         RateLimiter::for('login', function (Request $request) {

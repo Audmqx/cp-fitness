@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { failureMessage } from '@/lib/api-errors'
 import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/button'
-import { NewPasswordForm } from '@/components/athlete/NewPasswordForm'
+import { NewPasswordForm } from '@/components/NewPasswordForm'
 import { LegalLinks } from '@/components/SiteFooter'
 import { useClientAuth } from '@/stores/useClientAuth'
 
@@ -38,7 +38,7 @@ export function ActivatePage() {
           <p className="text-muted-foreground">Sinon, demandez un nouveau lien à votre coach.</p>
         </div>
       ) : (
-        <NewPasswordForm submitLabel="Activer mon compte" onSubmit={handleSubmit} />
+        <NewPasswordForm minLength={8} submitLabel="Activer mon compte" onSubmit={handleSubmit} />
       )}
       <div className="mt-6">
         <LegalLinks />
