@@ -72,9 +72,10 @@ async function main() {
     throw new Error('Playwright est absent : faire le contrôle à la main dans un navigateur.')
   }
   const browser = await chromium.launch()
-  const jobs = widths.flatMap((w) => pages.map((p) => checkPage(browser, p, w)))
-  if (withApi) jobs.push(checkApi())
-  const results = await Promise.all(jobs)
+  // Une page à la fois : l'hébergement refuse les visites trop nombreuses en même temps (erreur 508).
+  const results = []
+  for (const w of widths) for (const p of pages) results.push(await checkPage(browser, p, w))
+  if (withApi) results.push(await checkApi())
   await browser.close()
   for (const { name, title, problems } of results) {
     console.log(problems.length ? `ÉCHEC  ${name} : ${problems.join(' ; ')}` : `OK     ${name} : ${title}`)
