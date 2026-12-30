@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import {
+  ADULTS_ONLY,
   HEALTH_TAGS,
   NAP_NEAT,
   NAP_PRO,
@@ -18,6 +19,7 @@ import {
   energyBlocker,
   energyTargets,
   hydrationLitersPerDay,
+  isUnderage,
   napMultiplier,
 } from '@/lib/protocols'
 
@@ -62,6 +64,8 @@ export function ProfileTab({
     onDirtyChange(dirty)
   }, [dirty, onDirtyChange])
 
+  const underage = isUnderage(form.age)
+
   const [savingClient, setSavingClient] = useState(false)
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -69,6 +73,10 @@ export function ProfileTab({
   }
 
   async function handleSaveClient() {
+    if (underage) {
+      toast.error(ADULTS_ONLY)
+      return
+    }
     setSavingClient(true)
     try {
       const updated = await onSaveClient({
@@ -160,7 +168,8 @@ export function ProfileTab({
             </Select>
           </Field>
           <Field label="Âge">
-            <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
+            <Input type="number" min={18} aria-invalid={underage} value={form.age} onChange={(event) => set('age', event.target.value)} />
+            {underage ? <p className="text-xs text-destructive">{ADULTS_ONLY}</p> : null}
           </Field>
           <Field label="Taille (cm)">
             <Input type="number" value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />

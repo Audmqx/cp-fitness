@@ -28,7 +28,8 @@ export interface SavedSessionProgress {
 
 export interface SessionSummary {
   rating: number | null
-  painPresent: boolean
+  /** null : pas encore répondu. */
+  painPresent: boolean | null
   painZone: string
   comment: string
 }
@@ -140,7 +141,7 @@ export async function forgetLocalPain(): Promise<void> {
   const db = await openLocal()
   const progress = await db.get('progress', owner)
   if (progress) {
-    await db.put('progress', { ...progress, summary: { ...progress.summary, painPresent: false, painZone: '' } })
+    await db.put('progress', { ...progress, summary: { ...progress.summary, painPresent: null, painZone: '' } })
   }
   for (const log of await getQueuedLogs(owner)) {
     await db.put('outbox', { ...log, painPresent: false, painZone: null })

@@ -209,6 +209,14 @@ export const NAP_NEAT: NapOption[] = [
 
 const SPORT_HYDRATION_ML: Record<string, number> = { s0: 0, s12: 250, s34: 500, s56: 750, s7: 750, s2j: 1000 }
 
+/** Choix de Charles : aucun client mineur. Le serveur refuse aussi. */
+export const ADULTS_ONLY = 'Le coaching est réservé aux personnes de 18 ans et plus.'
+
+/** Âge tel qu'il est tapé dans un formulaire ; vide = pas encore renseigné. */
+export function isUnderage(age: string): boolean {
+  return age !== '' && Number(age) < 18
+}
+
 export interface EnergyProfile {
   weightKg: number
   heightCm: number
@@ -227,7 +235,7 @@ export function energyBlocker({ weightKg, heightCm, age, sex, healthTags }: Ener
     weightKg > 0 ? null : 'le poids',
   ].filter(Boolean)
   if (missing.length > 0) return `À renseigner dans le profil : ${missing.join(', ')}.`
-  if (age < 18) return 'Client mineur : pas de repère de calories. À voir avec ses parents et un professionnel de santé.'
+  if (age < 18) return ADULTS_ONLY
   if (weightKg < 30 || weightKg > 300) return `Poids à vérifier dans le profil : ${weightKg} kg.`
   if (heightCm < 100 || heightCm > 230) return `Taille à vérifier dans le profil : ${heightCm} cm.`
   if (weightKg / (heightCm / 100) ** 2 < 18.5) {

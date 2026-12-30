@@ -114,7 +114,7 @@ Auth client (guard `sanctum`, ability `client`):
 
 Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients` → liste `[{id,name,email,status,level,updatedAt}]`
-- `POST /api/coach/clients` `{name,email,phone,sex,age,heightCm,weightKg,level,programDurationWeeks}` → crée + génère `inviteLink`
+- `POST /api/coach/clients` `{name,email,phone,sex,age,heightCm,weightKg,level,programDurationWeeks}` → crée + génère `inviteLink` ; `age` facultatif, 18 minimum (422 sinon, à la modification aussi)
 - `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`

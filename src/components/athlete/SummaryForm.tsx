@@ -1,9 +1,11 @@
+import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Send, Signal, SignalHigh, SignalLow, SignalMedium } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PainAdvice } from '@/components/athlete/PainAdvice'
 import type { SessionSummary } from '@/db/local'
 import { cn } from '@/lib/utils'
 import { useHealthConsent } from '@/stores/useHealthConsent'
@@ -25,6 +27,19 @@ const RATINGS = [
 export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryFormProps) {
   const { rating, painPresent, painZone, comment } = summary
   const healthConsent = useHealthConsent((state) => state.consent?.status === 'granted')
+  const [askPain, setAskPain] = useState(false)
+  const painButton = useRef<HTMLButtonElement>(null)
+  const painMissing = healthConsent && painPresent === null
+
+  function handleSubmit() {
+    if (painMissing) {
+      setAskPain(true)
+      painButton.current?.focus()
+      painButton.current?.scrollIntoView({ block: 'center' })
+      return
+    }
+    onSubmit()
+  }
 
   return (
     <motion.div
@@ -70,11 +85,11 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {healthConsent ? (
-          <div className="flex gap-2">
-            <Button aria-pressed={!painPresent} className="h-11 flex-1" variant={!painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: false })}>
+          <div className="flex gap-2" role="group" aria-label="Douleur ou gêne pendant la séance ?">
+            <Button ref={painButton} aria-pressed={painPresent === false} className="h-11 flex-1" variant={painPresent === false ? 'default' : 'outline'} onClick={() => onChange({ painPresent: false, painZone: '' })}>
               Non
             </Button>
-            <Button aria-pressed={painPresent} className="h-11 flex-1" variant={painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: true })}>
+            <Button aria-pressed={painPresent === true} className="h-11 flex-1" variant={painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: true })}>
               Oui
             </Button>
           </div>
@@ -83,6 +98,12 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
               Parlez-en directement à votre coach. Sans votre accord sur les données de santé, rien n’est noté ici.
             </p>
           )}
+          {painMissing && askPain ? (
+            <p role="alert" className="text-sm text-destructive">
+              Répondez Oui ou Non avant d’envoyer votre séance.
+            </p>
+          ) : null}
+          {!healthConsent || painPresent ? <PainAdvice /> : null}
           {healthConsent && painPresent ? (
             <Input
               className="h-11"
@@ -107,7 +128,7 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
       </div>
 
       <motion.div whileTap={{ scale: 0.98 }}>
-        <Button size="lg" className="h-12 w-full gap-2 shadow-[0_8px_24px_-10px_var(--primary)]" onClick={onSubmit}>
+        <Button size="lg" className="h-12 w-full gap-2 shadow-[0_8px_24px_-10px_var(--primary)]" onClick={handleSubmit}>
           <Send className="size-4" />
           Envoyer mes résultats au coach
         </Button>

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ADULTS_ONLY, isUnderage } from '@/lib/protocols'
 import { createClient, fetchClients, type ClientProfile, type ClientSummary } from '@/api/coachApi'
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
@@ -67,6 +68,10 @@ export function ClientsListPage() {
   }
 
   async function handleCreate() {
+    if (isUnderage(form.age)) {
+      toast.error(ADULTS_ONLY)
+      return
+    }
     setCreating(true)
     try {
       const payload: Partial<ClientProfile> = {
@@ -164,7 +169,8 @@ export function ClientsListPage() {
                     </Select>
                   </Field>
                   <Field label="Âge">
-                    <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
+                    <Input type="number" min={18} aria-invalid={isUnderage(form.age)} value={form.age} onChange={(event) => set('age', event.target.value)} />
+                    {isUnderage(form.age) ? <p className="text-xs text-destructive">{ADULTS_ONLY}</p> : null}
                   </Field>
                   <Field label="Taille (cm)">
                     <Input type="number" value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />

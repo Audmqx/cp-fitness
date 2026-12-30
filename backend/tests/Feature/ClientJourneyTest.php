@@ -202,4 +202,19 @@ class ClientJourneyTest extends TestCase
         $this->assertDatabaseMissing('clients', ['id' => $client['id']]);
         $this->assertDatabaseMissing('client_programs', ['client_id' => $client['id']]);
     }
+
+    public function test_a_minor_cannot_be_registered(): void
+    {
+        $token = $this->coachToken();
+
+        $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'age' => 17], $token)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('age');
+
+        $id = $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'age' => 18], $token)
+            ->assertSuccessful()
+            ->json('client.id');
+
+        $this->api('PUT', "/coach/clients/{$id}", ['age' => 17], $token)->assertStatus(422);
+    }
 }

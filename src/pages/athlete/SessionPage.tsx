@@ -23,6 +23,7 @@ import { useCountdown, formatSeconds } from '@/hooks/useCountdown'
 import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
+import { StopRule } from '@/components/athlete/PainAdvice'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 import {
@@ -41,7 +42,7 @@ import {
   type WorkoutPage,
 } from '@/lib/workout'
 
-const EMPTY_SUMMARY: SessionSummary = { rating: null, painPresent: false, painZone: '', comment: '' }
+const EMPTY_SUMMARY: SessionSummary = { rating: null, painPresent: null, painZone: '', comment: '' }
 
 export function SessionPage() {
   const navigate = useNavigate()
@@ -59,7 +60,7 @@ export function SessionPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [answers, setAnswers] = useState(EMPTY_SUMMARY)
   // Sans accord sur les données de santé, aucune douleur n'est gardée ni envoyée.
-  const summary = useMemo(() => (healthRefused ? { ...answers, painPresent: false, painZone: '' } : answers), [answers, healthRefused])
+  const summary = useMemo(() => (healthRefused ? { ...answers, painPresent: null, painZone: '' } : answers), [answers, healthRefused])
   const [sessionStartAt, setSessionStartAt] = useState<number | null>(null)
   // Heure de la dernière série, puis de la fin de séance.
   const [endedAt, setEndedAt] = useState<number | null>(null)
@@ -216,7 +217,7 @@ export function SessionPage() {
     const { sets, totalSets: totalSetsDone, totalKg } = summarizeSets(pages, slots)
 
     const finishedAt = endedAt ?? Date.now()
-    const painPresent = summary.painPresent && consent === 'granted'
+    const painPresent = summary.painPresent === true && consent === 'granted'
     const entry: WorkoutLogEntry = {
       clientUuid: crypto.randomUUID(),
       performedAt: new Date(finishedAt).toISOString(),
@@ -373,6 +374,9 @@ export function SessionPage() {
               </motion.div>
             </CardContent>
           </Card>
+          <div className="mt-3">
+            <StopRule />
+          </div>
         </motion.div>
       ) : null}
 
