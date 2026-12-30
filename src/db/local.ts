@@ -20,7 +20,7 @@ export interface SavedSessionProgress {
   drafts: Record<string, SetDraft>
   /** `summary` : les séries sont finies, le bilan reste à envoyer. */
   phase: 'active' | 'summary'
-  /** Heure de fin des séries, pour que la durée reste juste si le bilan est envoyé plus tard. */
+  /** Heure de la dernière série puis de la fin de séance, pour que la durée reste juste si le bilan est envoyé plus tard. */
   endedAt: number | null
   summary: SessionSummary
   sessionStartAt: number
@@ -88,9 +88,17 @@ export async function setCachedProgram(data: ClientProgramView, owner: string): 
 // Le propriétaire est donné par la page, qui l'a lu à son ouverture : un autre client peut s'être connecté depuis
 // dans un second onglet.
 
+// En mémoire seulement : résumé de la séance qui vient d'être finie, si le serveur ne répond plus après l'envoi.
+let lastFinished: QueuedLog | null = null
+
+export function getLastFinished(): QueuedLog | null {
+  return lastFinished?.owner === currentOwner() ? lastFinished : null
+}
+
 export async function queueWorkoutLog(entry: WorkoutLogEntry, owner: string): Promise<void> {
   const db = await openLocal()
-  await db.put('outbox', { ...entry, owner })
+  lastFinished = { ...entry, owner }
+  await db.put('outbox', lastFinished)
   window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 

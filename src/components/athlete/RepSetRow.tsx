@@ -100,7 +100,7 @@ export function RepSetRow({ slotIndex, setCount, targetReps, done, draft, onDraf
             onChange={(event) => onDraft({ ...draft, note: event.target.value })}
           />
           {!draft.reps.trim() && (draft.load.trim() || draft.note.trim()) ? (
-            <p className="mt-2 text-xs text-muted-foreground">Indiquez vos reps pour valider (0 si la série n’est pas faite).</p>
+            <p className="mt-2 text-xs text-muted-foreground">Indiquez vos reps pour valider la série.</p>
           ) : null}
           <motion.div whileTap={{ scale: 0.97 }} className="mt-2">
             <Button
