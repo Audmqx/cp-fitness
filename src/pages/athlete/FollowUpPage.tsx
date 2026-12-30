@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ClientProgramView } from '@/api/clientApi'
 import { useClientProgram } from '@/hooks/useClientProgram'
+import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { formatNumber, macroTargets, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
 
 const VIEWS = [
@@ -136,6 +137,10 @@ function NutritionView({ program }: ViewProps) {
           </dl>
         </Section>
       ) : null}
+
+      <p className="text-sm text-muted-foreground">
+        {NUTRITION_NOTICE}
+      </p>
 
       {meals.length > 0 ? (
         <Section title="Repas">

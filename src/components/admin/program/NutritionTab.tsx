@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Utensils, X } from 'lucide-react'
+import { useState } from 'react'
+import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,8 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
-import { generateMealPlan } from '@/lib/meal-generator'
-import { calculateBmr, napMultiplier } from '@/lib/protocols'
+import { calculateBmr, calculateMacros, energyBlocker, energyTargets, napMultiplier } from '@/lib/protocols'
 
 type Nutrition = ProgramData['nutrition']
 type Meal = Nutrition['meals'][number]
@@ -21,7 +20,28 @@ interface NutritionTabProps {
   onChange: (patch: Partial<ProgramData>) => void
 }
 
-const MACRO_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'] as const
+const MACROS = [
+  { key: 'kcal', label: 'Calories (kcal)' },
+  { key: 'protein', label: 'Protéines (g)' },
+  { key: 'carbs', label: 'Glucides (g)' },
+  { key: 'fat', label: 'Lipides (g)' },
+  { key: 'fiber', label: 'Fibres (g)' },
+] as const
+
+const ITEM_MACROS = [
+  { key: 'protein', label: 'Prot. (g)' },
+  { key: 'carbs', label: 'Gluc. (g)' },
+  { key: 'fat', label: 'Lip. (g)' },
+  { key: 'fiber', label: 'Fibres (g)' },
+] as const
+
+const GOALS = [
+  { id: 'maintenance', label: 'Maintien' },
+  { id: 'deficit', label: 'Perte de poids' },
+  { id: 'surplus', label: 'Prise de masse' },
+] as const
+
+type Goal = (typeof GOALS)[number]['id']
 
 export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
   const nutrition = program.nutrition
@@ -43,88 +63,97 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     update({ supplements: nutrition.supplements.map((supplement, i) => (i === index ? { ...supplement, ...patch } : supplement)) })
   }
 
-  const [kcalMode, setKcalMode] = useState<'det' | 'def' | 'sur' | 'manual'>('det')
-  const [manualKcal, setManualKcal] = useState('')
+  const [goal, setGoal] = useState<Goal>('maintenance')
 
-  const napX = napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat)
-  const bmr = useMemo(
-    () => calculateBmr(client.weightKg ?? 0, client.heightCm ?? 0, client.age ?? 0, client.sex ?? ''),
-    [client.weightKg, client.heightCm, client.age, client.sex],
+  const weightKg = client.weightKg ?? 0
+  const profile = {
+    weightKg,
+    heightCm: client.heightCm ?? 0,
+    age: client.age ?? 0,
+    sex: client.sex ?? '',
+    healthTags: program.healthAnamnesis.tags,
+  }
+  const blocker = energyBlocker(profile)
+  const targets = energyTargets(
+    calculateBmr(profile),
+    napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
   )
-  const det = bmr !== null ? Math.round(bmr * napX) : null
-  const targetKcal =
-    kcalMode === 'det' ? det : kcalMode === 'def' ? (det !== null ? det - 500 : null) : kcalMode === 'sur' ? (det !== null ? det + 300 : null) : Number(manualKcal) || null
 
-  function handleGenerate() {
-    if (!targetKcal) {
-      toast.error('Définissez d’abord les kcal via Entretien / Déficit / Surplus / Manuel.')
-      return
-    }
-    const weightKg = client.weightKg ?? 0
-    if (weightKg < 30 || weightKg > 300) {
-      toast.error(`Vérifiez le poids du client (valeur aberrante : ${weightKg} kg).`)
-      return
-    }
-    const heightCm = client.heightCm ?? 0
-    if (heightCm < 100 || heightCm > 230) {
-      toast.error(`Vérifiez la taille du client (valeur aberrante : ${heightCm} cm).`)
-      return
-    }
-    const result = generateMealPlan({
-      targetKcal,
-      weightKg,
-      diet: program.nutritionAnamnesis.diet,
-      allergies: program.nutritionAnamnesis.allergies,
-      aversions: program.nutritionAnamnesis.aversions,
-      maintenanceKcal: det,
-      mealNames: nutrition.meals.map((meal) => meal.name),
-    })
-    update({ macros: result.macros, meals: result.meals })
-    toast.success('Plan de repas régénéré.')
+  const filled = MACROS.some(({ key }) => nutrition.macros[key] > 0)
+
+  function handleFillMacros() {
+    if (!targets) return
+    if (filled && !window.confirm('Remplacer les objectifs du jour déjà notés ?')) return
+    update({ macros: calculateMacros(targets[goal], weightKg) })
+    toast.success('Objectifs remplis. Ils seront visibles par le client si vous enregistrez.')
   }
 
   return (
     <div className="flex flex-col gap-6">
+      <section className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+        <p className="font-medium">Des repères, pas un régime</p>
+        <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+          <li>
+            Dès que vous cliquez sur Enregistrer, le client voit cette page. Avant l’avis d’un juriste, n’enregistrez et
+            n’envoyez (PDF compris) ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
+            habituel peut relever du métier de diététicien.
+          </li>
+          <li>
+            Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
+            client vers son médecin ou un diététicien.
+          </li>
+          <li>Le site ne vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.</li>
+        </ul>
+      </section>
+
       <section className="rounded-lg border border-dashed p-3">
-        <h3 className="mb-2 text-sm font-semibold">Génération automatique du plan de repas</h3>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label>Kcal cible</Label>
-            <Select value={kcalMode} onValueChange={(value) => setKcalMode(value as typeof kcalMode)}>
-              <SelectTrigger className="w-64">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="det">Entretien{det !== null ? ` — ${det} kcal` : ''}</SelectItem>
-                <SelectItem value="def">Déficit -500{det !== null ? ` — ${det - 500} kcal` : ''}</SelectItem>
-                <SelectItem value="sur">Surplus +300{det !== null ? ` — ${det + 300} kcal` : ''}</SelectItem>
-                <SelectItem value="manual">Manuel</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {kcalMode === 'manual' && (
-            <div className="flex flex-col gap-1.5">
-              <Label>Kcal manuel</Label>
-              <Input type="number" className="w-32" value={manualKcal} onChange={(event) => setManualKcal(event.target.value)} />
+        <h3 className="mb-2 text-sm font-semibold">Repères de calories</h3>
+        {targets ? (
+          <>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex w-full flex-col gap-1.5 sm:w-72">
+                <Label htmlFor="calorie-goal">Objectif</Label>
+                <Select value={goal} onValueChange={(value) => setGoal(value as Goal)}>
+                  <SelectTrigger id="calorie-goal" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {GOALS.map(({ id, label }) => (
+                      <SelectItem key={id} value={id}>
+                        {label} : {targets[id]} kcal
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="button" onClick={handleFillMacros}>
+                Remplir les objectifs du jour
+              </Button>
             </div>
-          )}
-          <Button type="button" onClick={handleGenerate}>
-            <Utensils />
-            Générer / Adapter le plan de repas
-          </Button>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Régénère intégralement les macros et les repas à partir de la cible kcal, du régime, des allergies et des aversions du client.
-        </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Estimation pour un adulte en bonne santé, à ajuster.
+              {goal === 'deficit' && targets.deficitLimited
+                ? ' Le déficit est réduit pour ne pas descendre sous le métabolisme de base.'
+                : ''}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {blocker} Ce calcul utilise le profil enregistré.
+            {filled ? ' Des objectifs sont déjà notés plus bas : à retirer ou à faire valider.' : ''}
+          </p>
+        )}
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Macros journalières</h3>
+        <h3 className="mb-2 text-sm font-semibold">Objectifs du jour</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {MACRO_KEYS.map((key) => (
+          {MACROS.map(({ key, label }) => (
             <div key={key} className="flex flex-col gap-1.5">
-              <Label className="capitalize">{key}</Label>
+              <Label htmlFor={`macro-${key}`}>{label}</Label>
               <Input
+                id={`macro-${key}`}
+                min={0}
                 type="number"
                 value={nutrition.macros[key]}
                 onChange={(event) => update({ macros: { ...nutrition.macros, [key]: Number(event.target.value) } })}
@@ -144,7 +173,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                   <Label>Nom</Label>
                   <Input value={meal.name} onChange={(event) => updateMeal(mealIndex, { name: event.target.value })} />
                 </div>
-                <div className="flex flex-1 flex-col gap-1.5">
+                <div className="flex basis-full flex-col sm:flex-1 sm:basis-0 gap-1.5">
                   <Label>Recette</Label>
                   <Input value={meal.recipe} onChange={(event) => updateMeal(mealIndex, { recipe: event.target.value })} />
                 </div>
@@ -160,39 +189,24 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                 {meal.items.map((item, itemIndex) => (
                   <div key={itemIndex} className="flex flex-wrap items-end gap-2">
                     <Input
-                      className="flex-1"
+                      className="basis-full sm:flex-1 sm:basis-0"
+                      aria-label="Aliment"
                       placeholder="Aliment"
                       value={item.name}
                       onChange={(event) => updateMealItem(mealIndex, itemIndex, { name: event.target.value })}
                     />
-                    <Input
-                      className="w-20"
-                      type="number"
-                      placeholder="P"
-                      value={item.protein}
-                      onChange={(event) => updateMealItem(mealIndex, itemIndex, { protein: Number(event.target.value) })}
-                    />
-                    <Input
-                      className="w-20"
-                      type="number"
-                      placeholder="G"
-                      value={item.carbs}
-                      onChange={(event) => updateMealItem(mealIndex, itemIndex, { carbs: Number(event.target.value) })}
-                    />
-                    <Input
-                      className="w-20"
-                      type="number"
-                      placeholder="L"
-                      value={item.fat}
-                      onChange={(event) => updateMealItem(mealIndex, itemIndex, { fat: Number(event.target.value) })}
-                    />
-                    <Input
-                      className="w-20"
-                      type="number"
-                      placeholder="Fibres"
-                      value={item.fiber}
-                      onChange={(event) => updateMealItem(mealIndex, itemIndex, { fiber: Number(event.target.value) })}
-                    />
+                    {ITEM_MACROS.map(({ key, label }) => (
+                      <label key={key} className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:w-20 sm:flex-none">
+                        {label}
+                        <Input
+                          className="text-foreground"
+                          type="number"
+                          min={0}
+                          value={item[key]}
+                          onChange={(event) => updateMealItem(mealIndex, itemIndex, { [key]: Number(event.target.value) })}
+                        />
+                      </label>
+                    ))}
                     <Button
                       aria-label="Supprimer"
                       variant="destructive"

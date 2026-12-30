@@ -40,7 +40,7 @@ export function PrivacyPage() {
 
       <LegalSection title="Données de santé">
         <p>
-          Pour adapter les séances et limiter les risques, il peut vous être demandé vos antécédents, blessures,
+          Pour adapter les séances et les repères alimentaires, et limiter les risques, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, ou des observations sur votre
           posture. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.

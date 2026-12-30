@@ -15,6 +15,8 @@ import {
   NAP_SPORT,
   SMOKING_OPTIONS,
   calculateBmr,
+  energyBlocker,
+  energyTargets,
   hydrationLitersPerDay,
   napMultiplier,
 } from '@/lib/protocols'
@@ -116,16 +118,18 @@ export function ProfileTab({
   const heightCm = Number(form.heightCm) || 0
   const age = Number(form.age) || 0
 
-  const bmr = useMemo(() => calculateBmr(weightKg, heightCm, age, form.sex), [weightKg, heightCm, age, form.sex])
+  const energyProfile = { weightKg, heightCm, age, sex: form.sex, healthTags: program.healthAnamnesis.tags }
+  const blocker = energyBlocker(energyProfile)
+  const bmr = calculateBmr(energyProfile)
   const napX = useMemo(
     () => napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
     [program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat],
   )
-  const det = bmr !== null ? Math.round(bmr * napX) : null
-  const hydration = useMemo(
-    () => hydrationLitersPerDay(weightKg, program.metabolism.activitySport),
-    [weightKg, program.metabolism.activitySport],
-  )
+  const targets = energyTargets(bmr, napX)
+  const hydration =
+    blocker || program.healthAnamnesis.tags.includes('cardio')
+      ? null
+      : hydrationLitersPerDay(weightKg, program.metabolism.activitySport)
 
   return (
     <div className="flex flex-col gap-6">
@@ -202,20 +206,24 @@ export function ProfileTab({
                 ? form.sex === 'Homme'
                   ? `10×${weightKg}+6.25×${heightCm}−5×${age}+5`
                   : `10×${weightKg}+6.25×${heightCm}−5×${age}−161`
-                : 'Renseignez poids, taille, âge'}
+                : 'Pas de calcul'}
             </p>
           </div>
           <div className="rounded-lg bg-muted p-3">
             <p className="text-xs text-muted-foreground">DET — Entretien</p>
-            <p className="text-2xl font-bold text-emerald-500">{det ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="text-2xl font-bold text-emerald-500">{targets?.maintenance ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
             <p className="mt-1 text-xs text-muted-foreground">NAP ×{napX.toFixed(2)} — Pro+Sport+NEAT</p>
           </div>
           <div className="rounded-lg bg-muted p-3">
-            <p className="text-xs text-muted-foreground">Hydratation recommandée</p>
+            <p className="text-xs text-muted-foreground">Repère d’hydratation</p>
             <p className="text-2xl font-bold text-sky-500">{hydration ?? '—'} <span className="text-sm font-normal text-muted-foreground">L/j</span></p>
             <p className="mt-1 text-xs text-muted-foreground">35 ml/kg + bonus sport</p>
           </div>
         </div>
+
+        <p className="mt-3 text-xs text-muted-foreground">
+          {blocker ?? 'Estimations pour un adulte en bonne santé, à ajuster selon ce que vous observez.'}
+        </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
@@ -265,18 +273,20 @@ export function ProfileTab({
           </div>
         </div>
 
+        {targets ? (
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-sky-500/40 bg-sky-500/5 p-3">
-            <p className="text-xs text-sky-500">Déficit −500 kcal</p>
-            <p className="text-xl font-bold text-sky-500">{det !== null ? det - 500 : '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">≈ −0,5 kg/sem</p>
+            <p className="text-xs text-sky-500">Déficit{targets.deficitLimited ? '' : ' −500 kcal'}</p>
+            <p className="text-xl font-bold text-sky-500">{targets.deficit} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">{targets.deficitLimited ? 'Limité au métabolisme de base' : 'Le résultat varie selon la personne'}</p>
           </div>
           <div className="rounded-lg border border-purple-500/40 bg-purple-500/5 p-3">
             <p className="text-xs text-purple-500">Surplus +300 kcal</p>
-            <p className="text-xl font-bold text-purple-500">{det !== null ? det + 300 : '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">Lean bulk</p>
+            <p className="text-xl font-bold text-purple-500">{targets.surplus} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">Prise de masse progressive</p>
           </div>
         </div>
+        ) : null}
       </section>
 
       <section className="rounded-lg border p-4">
