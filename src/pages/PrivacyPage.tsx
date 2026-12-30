@@ -14,7 +14,7 @@ export function PrivacyPage() {
       <LegalSection title="Quelles données, et pourquoi ?">
         <ul>
           <li>
-            <strong>Vous prenez contact</strong> (WhatsApp, téléphone, e-mail) : vos coordonnées et votre message
+            <strong>Vous prenez contact</strong> (WhatsApp, message Instagram, téléphone, e-mail) : vos coordonnées et votre message
             servent à vous répondre et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
             demande avant un contrat.
           </li>
@@ -73,8 +73,8 @@ export function PrivacyPage() {
           <li>le prestataire technique chargé de la maintenance du site ;</li>
           <li>Abby, le logiciel de facturation, et l’administration, pour les obligations légales ;</li>
           <li>
-            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
-            informations de santé.
+            WhatsApp et Instagram (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y
+            envoyer des informations de santé.
           </li>
         </ul>
       </LegalSection>
