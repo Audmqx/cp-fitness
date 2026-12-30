@@ -4,7 +4,9 @@ namespace App\Http\Controllers\ClientPortal;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ClientPortal\SyncWorkoutLogsRequest;
+use App\Services\HealthData;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class WorkoutLogController extends Controller
 {
@@ -20,6 +22,8 @@ class WorkoutLogController extends Controller
         $client = $request->user();
         $results = [];
         $healthConsent = $client->hasHealthConsent();
+        $answer = $client->latestHealthConsent();
+        $refusedAt = $answer && ! $answer->granted ? $answer->created_at : null;
 
         foreach ($request->validated('logs') as $log) {
             $exists = $client->workoutSessionLogs()->where('client_uuid', $log['clientUuid'])->exists();
@@ -29,18 +33,21 @@ class WorkoutLogController extends Controller
                 continue;
             }
 
+            // Séance d'avant le refus, envoyée après : ses textes ont pu parler de santé, comme ceux déjà effacés.
+            $eraseTexts = $refusedAt && Carbon::parse($log['performedAt'])->lte($refusedAt);
+
             $client->workoutSessionLogs()->create([
                 'client_uuid' => $log['clientUuid'],
                 'performed_at' => $log['performedAt'],
                 'session_label' => $log['sessionLabel'] ?? null,
                 'duration_minutes' => $log['durationMinutes'] ?? null,
-                'sets' => $log['sets'],
+                'sets' => $eraseTexts ? HealthData::withoutNotes($log['sets']) : $log['sets'],
                 'total_sets' => $log['totalSets'] ?? 0,
                 'total_kg' => $log['totalKg'] ?? null,
                 'rating' => $log['rating'] ?? null,
                 'pain_present' => $healthConsent && ($log['painPresent'] ?? false),
                 'pain_zone' => $healthConsent ? ($log['painZone'] ?? null) : null,
-                'comment' => $log['comment'] ?? null,
+                'comment' => $eraseTexts ? null : ($log['comment'] ?? null),
                 'created_at' => now(),
             ]);
 

@@ -100,10 +100,16 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
         <p className="mb-1 text-sm text-muted-foreground">Un commentaire pour votre coach ? (optionnel)</p>
         <Textarea
           aria-label="Commentaire pour votre coach"
-          placeholder="Fatigue inhabituelle, sensations particulières..."
+          aria-describedby={healthConsent ? undefined : 'comment-hint'}
+          placeholder={healthConsent ? 'Fatigue inhabituelle, sensations particulières...' : 'Exercice à revoir, matériel manquant...'}
           value={comment}
           onChange={(event) => onChange({ comment: event.target.value })}
         />
+        {healthConsent ? null : (
+          <p id="comment-hint" className="mt-1 text-sm text-muted-foreground">
+            N’écrivez rien sur votre santé ici sans avoir donné votre accord pour ces données.
+          </p>
+        )}
       </div>
 
       <motion.div whileTap={{ scale: 0.98 }}>

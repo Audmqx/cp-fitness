@@ -7,16 +7,16 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, douleurs, posture, allergies) seront effacées définitivement. Continuer ?'
+  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, objectifs de calories, protéines, glucides et lipides, tests cardio, sommeil, énergie, fatigue, ressenti) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
 
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, et observations sur votre posture.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, tours de taille et de hanches, masse grasse, tests cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Vos objectifs de calories, protéines, glucides et lipides, calculés avec votre poids.',
   },
   {
     title: 'À quoi ça sert',
-    text: 'Uniquement à adapter vos séances et vos repères alimentaires, et à limiter les risques. Cela ne remplace pas un avis médical.',
+    text: 'Uniquement à adapter vos séances et vos repères alimentaires, dont les calories, et à limiter les risques. Cela ne remplace pas un avis médical.',
   },
   {
     title: 'Combien de temps',
@@ -28,7 +28,7 @@ const DETAILS = [
   },
   {
     title: 'Vous gardez la main',
-    text: 'Vous pouvez changer d’avis ici à tout moment. En cas de refus, ces données sont effacées et certains exercices, ou l’accompagnement, pourront ne pas être proposés, pour votre sécurité.',
+    text: 'Vous pouvez changer d’avis ici à tout moment. En cas de refus, ces données sont effacées, avec les commentaires et les notes de vos séances, car ils ont pu parler de votre santé. Certains exercices, ou l’accompagnement, pourront ne pas être proposés, pour votre sécurité.',
   },
 ]
 
@@ -68,6 +68,11 @@ export function HealthConsentPage() {
           Pour adapter vos séances et vos repères alimentaires, votre coach a besoin de votre accord avant de noter des informations de santé. Vous
           êtes libre d’accepter ou de refuser.
         </p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <strong className="text-foreground">Vous avez moins de 18 ans ?</strong> Lisez cette page avec un parent ou votre représentant légal. Vous
+          devez être d’accord tous les deux. Sans l’accord écrit de votre parent, votre coach ne note aucune information de santé. Vous ou votre
+          parent pouvez changer d’avis à tout moment.
+        </p>
       </div>
 
       {consent && consent.status !== 'pending' ? (
@@ -90,7 +95,7 @@ export function HealthConsentPage() {
       </dl>
 
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Moins de 18 ans ? Répondez avec un parent ou votre représentant légal. Vos autres droits sont expliqués dans la{' '}
+        Vos autres droits sont expliqués dans la{' '}
         <Link to="/confidentialite" className="text-primary underline underline-offset-4">
           politique de confidentialité
         </Link>

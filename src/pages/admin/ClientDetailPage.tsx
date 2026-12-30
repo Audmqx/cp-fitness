@@ -80,15 +80,30 @@ export function ClientDetailPage() {
     setProgram((prev) => (prev ? { ...prev, ...patch } : prev))
   }
 
+  /** Dit la vérité si le client a retiré son accord pendant que sa fiche était ouverte. */
+  function notifySaved(message: string, healthConsent: ClientProfile['healthConsent']) {
+    if (client?.healthConsent.status === 'granted' && healthConsent.status !== 'granted') {
+      toast.warning('Le client n’a plus d’accord santé : les données de santé n’ont pas été enregistrées. Le reste l’est.', {
+        duration: 12000,
+      })
+    } else {
+      toast.success(message)
+    }
+  }
+
   async function handleSaveProgram() {
     if (!program) return
     setSaving(true)
     try {
-      const saved = normalizeProgram(await saveProgram(clientId, program))
+      const { program: data, healthConsent } = await saveProgram(clientId, program)
+      const saved = normalizeProgram(data)
       setSavedProgram(saved)
       // Garder ce qui a été tapé pendant l'enregistrement.
       setProgram((current) => (current === program ? saved : current))
-      toast.success('Programme enregistré.')
+      // Un refus efface aussi le poids et la taille du profil.
+      const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
+      setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
+      notifySaved('Programme enregistré.', healthConsent)
     } catch {
       toast.error("Échec de l'enregistrement du programme.")
     } finally {
@@ -99,7 +114,7 @@ export function ClientDetailPage() {
   async function handleSaveClient(payload: Partial<ClientProfile>) {
     const updated = await updateClient(clientId, payload)
     setClient(updated)
-    toast.success('Profil enregistré.')
+    notifySaved('Profil enregistré.', updated.healthConsent)
     return updated
   }
 
@@ -121,7 +136,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies) ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, calories et macros du jour, tests cardio, bilan mensuel, fatigue) et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -207,7 +222,7 @@ export function ClientDetailPage() {
           <PostureTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="physical">
-          <PhysicalTestsTab program={program} onChange={handleProgramChange} />
+          <PhysicalTestsTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="phases">
           <PhasesTab program={program} onChange={handleProgramChange} />
@@ -228,12 +243,12 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="tracking">
           <Suspense fallback={<TabFallback />}>
-            <WeeklyTrackingTab program={program} onChange={handleProgramChange} />
+            <WeeklyTrackingTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
         <TabsContent value="monthly">
           <Suspense fallback={<TabFallback />}>
-            <MonthlyBilanTab program={program} onChange={handleProgramChange} />
+            <MonthlyBilanTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
         <TabsContent value="onerm">

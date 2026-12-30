@@ -58,10 +58,16 @@ export function ProfileTab({
   const [form, setForm] = useState(() => formFromClient(client))
   const dirty = JSON.stringify(form) !== JSON.stringify(formFromClient(client))
 
+  // Données de santé effacées : ne pas laisser l'ancien poids et l'ancienne taille à l'écran.
+  useEffect(() => {
+    if (client.heightCm === null && client.weightKg === null) setForm((prev) => ({ ...prev, heightCm: '', weightKg: '' }))
+  }, [client.heightCm, client.weightKg])
+
   useEffect(() => {
     onDirtyChange(dirty)
   }, [dirty, onDirtyChange])
 
+  const locked = client.healthConsent.status !== 'granted'
   const [savingClient, setSavingClient] = useState(false)
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -119,8 +125,8 @@ export function ProfileTab({
   const age = Number(form.age) || 0
 
   const energyProfile = { weightKg, heightCm, age, sex: form.sex, healthTags: program.healthAnamnesis.tags }
-  const blocker = energyBlocker(energyProfile)
-  const bmr = calculateBmr(energyProfile)
+  const blocker = locked ? 'Disponible après l’accord santé du client, car le poids et la taille sont nécessaires.' : energyBlocker(energyProfile)
+  const bmr = locked ? null : calculateBmr(energyProfile)
   const napX = useMemo(
     () => napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
     [program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat],
@@ -163,10 +169,10 @@ export function ProfileTab({
             <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
           </Field>
           <Field label="Taille (cm)">
-            <Input type="number" value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
+            <Input type="number" disabled={locked} value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
           </Field>
           <Field label="Poids (kg)">
-            <Input type="number" value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
+            <Input type="number" disabled={locked} value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
           </Field>
           <Field label="Niveau">
             <Select value={form.level || undefined} onValueChange={(value) => set('level', value)}>
@@ -190,6 +196,11 @@ export function ProfileTab({
             />
           </Field>
         </div>
+        {locked ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Taille et poids : saisie possible quand le client aura donné son accord santé dans son espace.
+          </p>
+        ) : null}
         <Button className="mt-3" onClick={handleSaveClient} disabled={savingClient}>
           {savingClient ? 'Enregistrement…' : 'Enregistrer le profil'}
         </Button>
@@ -291,6 +302,9 @@ export function ProfileTab({
 
       <section className="rounded-lg border p-4">
         <h3 className="mb-3 text-sm font-semibold">Objectifs</h3>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Rien sur la santé ici, y compris dans « Contraintes » et « Historique sportif » : ces textes ne sont pas effacés si le client retire son accord.
+        </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Objectif principal">
             <Textarea value={program.objectives.primary} onChange={(event) => updateObjective('primary', event.target.value)} />
@@ -404,6 +418,7 @@ export function ProfileTab({
 
       <section className="rounded-lg border p-4">
         <h3 className="mb-3 text-sm font-semibold">Mensurations</h3>
+        <HealthConsentGate consent={client.healthConsent}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Tour de taille (cm)">
             <Input
@@ -427,6 +442,7 @@ export function ProfileTab({
             />
           </Field>
         </div>
+        </HealthConsentGate>
       </section>
     </div>
   )
