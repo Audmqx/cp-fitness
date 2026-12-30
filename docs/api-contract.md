@@ -107,7 +107,7 @@ Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`
-- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
+- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel). La facturation se fait dans Abby : une ancienne clé `invoice` éventuellement en base est conservée telle quelle, mais n'est plus ni lue, ni acceptée, ni renvoyée
 - `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, renvoie comme `GET /api/coach/clients/{id}`
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
 - `POST /api/coach/clients/import` (multipart ou JSON brut export legacy) → convertit un export `getState()` de l'ancienne app en `clients` + `client_programs`, pour la migration des dossiers existants ; un ancien devis ou une ancienne facture du fichier est ignoré
