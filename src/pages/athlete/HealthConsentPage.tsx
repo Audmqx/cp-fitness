@@ -16,7 +16,7 @@ const DETAILS = [
   },
   {
     title: 'À quoi ça sert',
-    text: 'Uniquement à adapter vos séances et à limiter les risques. Cela ne remplace pas un avis médical.',
+    text: 'Uniquement à adapter vos séances et vos repères alimentaires, et à limiter les risques. Cela ne remplace pas un avis médical.',
   },
   {
     title: 'Combien de temps',
@@ -65,7 +65,7 @@ export function HealthConsentPage() {
         <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">Votre accord</p>
         <h1 className="mt-3 font-serif text-3xl leading-tight font-light text-balance">Mes données de santé</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Pour adapter vos séances, votre coach a besoin de votre accord avant de noter des informations de santé. Vous
+          Pour adapter vos séances et vos repères alimentaires, votre coach a besoin de votre accord avant de noter des informations de santé. Vous
           êtes libre d’accepter ou de refuser.
         </p>
       </div>
@@ -100,7 +100,7 @@ export function HealthConsentPage() {
       <div className="flex flex-col gap-3">
         {status !== 'granted' ? (
           <Button size="lg" className="h-auto min-h-12 py-3 whitespace-normal" disabled={saving} onClick={() => handleAnswer(true)}>
-            J’accepte que mes données de santé soient utilisées pour adapter mes séances
+            J’accepte que mes données de santé soient utilisées pour adapter mes séances et mes repères alimentaires
           </Button>
         ) : null}
         {status !== 'refused' ? (

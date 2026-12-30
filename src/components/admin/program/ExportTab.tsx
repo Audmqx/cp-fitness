@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { jsPDF } from 'jspdf'
 import { Button } from '@/components/ui/button'
+import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { useCoachAuth } from '@/stores/useCoachAuth'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
 
@@ -125,6 +126,8 @@ export function ExportTab({ client, program }: ExportTabProps) {
     doc.addPage()
     y = MARGIN
     heading('Nutrition')
+    paragraph(NUTRITION_NOTICE)
+    y += 4
     const macros = program.nutrition.macros
     paragraph(`Kcal : ${macros.kcal} · Protéines : ${macros.protein} g · Glucides : ${macros.carbs} g · Lipides : ${macros.fat} g`)
     y += 2

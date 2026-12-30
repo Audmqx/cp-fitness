@@ -167,15 +167,6 @@ export const POSTURE_BACK_OPTIONS = [
   'Asymétrie lombaire',
 ]
 
-export const DIET_OPTIONS: { value: string; label: string }[] = [
-  { value: 'omnivore', label: 'Omnivore' },
-  { value: 'mediterranean', label: 'Méditerranéen' },
-  { value: 'paleo', label: 'Paléo' },
-  { value: 'halal', label: 'Halal' },
-  { value: 'vegetarian', label: 'Végétarien' },
-  { value: 'vegan', label: 'Végétalien (Vegan)' },
-]
-
 export const SMOKING_OPTIONS = ['Non', 'Occasionnel', 'Quotidien', 'Sevré']
 
 export const HEALTH_TAGS: { id: string; label: string }[] = [
@@ -218,10 +209,57 @@ export const NAP_NEAT: NapOption[] = [
 
 const SPORT_HYDRATION_ML: Record<string, number> = { s0: 0, s12: 250, s34: 500, s56: 750, s7: 750, s2j: 1000 }
 
-export function calculateBmr(weightKg: number, heightCm: number, age: number, sex: string): number | null {
-  if (!(weightKg > 0) || !(heightCm > 0) || !(age > 0)) return null
-  const base = 10 * weightKg + 6.25 * heightCm - 5 * age
-  return Math.round(sex === 'Homme' ? base + 5 : base - 161)
+export interface EnergyProfile {
+  weightKg: number
+  heightCm: number
+  age: number
+  sex: string
+  /** Identifiants de HEALTH_TAGS. */
+  healthTags: string[]
+}
+
+/** Raison de ne donner aucun repère de calories, ou null si le calcul est possible. */
+export function energyBlocker({ weightKg, heightCm, age, sex, healthTags }: EnergyProfile): string | null {
+  const missing = [
+    sex === 'Homme' || sex === 'Femme' ? null : 'le sexe',
+    age > 0 ? null : 'l’âge',
+    heightCm > 0 ? null : 'la taille',
+    weightKg > 0 ? null : 'le poids',
+  ].filter(Boolean)
+  if (missing.length > 0) return `À renseigner dans le profil : ${missing.join(', ')}.`
+  if (age < 18) return 'Client mineur : pas de repère de calories. À voir avec ses parents et un professionnel de santé.'
+  if (weightKg < 30 || weightKg > 300) return `Poids à vérifier dans le profil : ${weightKg} kg.`
+  if (heightCm < 100 || heightCm > 230) return `Taille à vérifier dans le profil : ${heightCm} cm.`
+  if (weightKg / (heightCm / 100) ** 2 < 18.5) {
+    return 'Poids bas pour la taille : pas de repère de calories. À voir d’abord avec un médecin ou un diététicien.'
+  }
+  if (healthTags.includes('metabo')) {
+    return 'Diabète ou trouble métabolique noté : l’alimentation se règle avec le médecin ou un diététicien.'
+  }
+  return null
+}
+
+/** Métabolisme de base estimé (Mifflin-St Jeor, établie chez l'adulte). */
+export function calculateBmr(profile: EnergyProfile): number | null {
+  if (energyBlocker(profile)) return null
+  const base = 10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age
+  return Math.round(profile.sex === 'Homme' ? base + 5 : base - 161)
+}
+
+export interface EnergyTargets {
+  maintenance: number
+  deficit: number
+  surplus: number
+  /** Vrai quand la limite basse remplace le « −500 ». */
+  deficitLimited: boolean
+}
+
+/** Repères de calories par jour. Le déficit ne descend jamais sous le métabolisme de base. */
+export function energyTargets(bmr: number | null, activity: number): EnergyTargets | null {
+  if (bmr === null) return null
+  const maintenance = Math.round(bmr * activity)
+  const deficit = Math.max(maintenance - 500, bmr)
+  return { maintenance, deficit, surplus: maintenance + 300, deficitLimited: deficit > maintenance - 500 }
 }
 
 export function napMultiplier(proId: string, sportId: string, neatId: string): number {
@@ -234,7 +272,7 @@ export function napMultiplier(proId: string, sportId: string, neatId: string): n
 export function hydrationLitersPerDay(weightKg: number, sportId: string): number | null {
   if (!(weightKg > 0)) return null
   const sportMl = SPORT_HYDRATION_ML[sportId] ?? 0
-  return Math.round((weightKg * 35 + sportMl) / 100) / 10
+  return Math.min(4, Math.round((weightKg * 35 + sportMl) / 100) / 10)
 }
 
 export interface MacroTargets {
@@ -245,14 +283,18 @@ export interface MacroTargets {
   fiber: number
 }
 
+const MAX_PROTEIN_SHARE = 0.3
+const MAX_FAT_SHARE = 0.35
+
+/** Avertissement joint aux repères de nutrition, dans l'espace client et dans le PDF. */
+export const NUTRITION_NOTICE =
+  'Repères estimés à partir de votre profil ou notés par votre coach. Ils ne remplacent pas l’avis d’un médecin ou d’un diététicien. En cas d’allergie, de maladie, de traitement, de grossesse, d’allaitement ou de trouble alimentaire, ne les suivez pas sans leur accord.'
+
+/** Répartit les calories. Les parts plafonnées gardent un total égal aux calories demandées. */
 export function calculateMacros(kcal: number, weightKg: number): MacroTargets {
-  const weight = Math.max(50, weightKg || 75)
-  const protein = Math.round(weight * 1.8)
-  const fat = Math.round(weight * 1)
-  let carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4))
-  const computedKcal = protein * 4 + carbs * 4 + fat * 9
-  const diff = Math.round(kcal) - computedKcal
-  carbs = Math.max(50, carbs + Math.round(diff / 4))
+  const protein = Math.round(Math.min(weightKg * 1.8, (kcal * MAX_PROTEIN_SHARE) / 4))
+  const fat = Math.round(Math.min(weightKg, (kcal * MAX_FAT_SHARE) / 9))
+  const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4)
   const fiber = Math.max(25, Math.min(45, Math.round((kcal / 1000) * 14)))
   return { kcal: Math.round(kcal), protein, carbs, fat, fiber }
 }
