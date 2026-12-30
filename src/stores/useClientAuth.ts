@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { CLIENT_ID_KEY, CLIENT_TOKEN_KEY, getStoredToken, removeStoredToken, setStoredToken } from '@/api/http'
+import { CLIENT_ID_KEY, CLIENT_TOKEN_KEY, forgetClientSession, getStoredToken, removeStoredToken, setStoredToken } from '@/api/http'
 import { activateClient, clientLogin, clientLogout, resetClientPassword, type ClientSession } from '@/api/clientApi'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
@@ -12,14 +12,9 @@ interface ClientAuthState {
   logout: () => Promise<void>
 }
 
-function closeSession() {
-  removeStoredToken(CLIENT_TOKEN_KEY)
-  removeStoredToken(CLIENT_ID_KEY)
-}
-
-// Connexion ouverte avant l'ajout du numéro de client : on ne sait pas à qui elle est, il faut se reconnecter.
+// Connexion coupée, ou ouverte avant l'ajout du numéro de client : il faut se reconnecter.
 function currentToken(): string | null {
-  if (!getStoredToken(CLIENT_ID_KEY)) closeSession()
+  if (!getStoredToken(CLIENT_ID_KEY) || !getStoredToken(CLIENT_TOKEN_KEY)) forgetClientSession()
   return getStoredToken(CLIENT_TOKEN_KEY)
 }
 
@@ -29,7 +24,7 @@ export const useClientAuth = create<ClientAuthState>((set) => {
     try {
       const { token, clientId } = await getSession()
       useHealthConsent.getState().clear()
-      closeSession()
+      forgetClientSession()
       setStoredToken(CLIENT_ID_KEY, String(clientId), persist)
       setStoredToken(CLIENT_TOKEN_KEY, token, persist)
       set({ token })
@@ -50,7 +45,7 @@ export const useClientAuth = create<ClientAuthState>((set) => {
       try {
         await clientLogout()
       } finally {
-        closeSession()
+        forgetClientSession()
         useHealthConsent.getState().clear()
         set({ token: null })
       }

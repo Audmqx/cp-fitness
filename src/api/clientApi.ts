@@ -1,11 +1,11 @@
-import { createApi, CLIENT_ID_KEY, CLIENT_TOKEN_KEY, removeStoredToken, SESSION_EXPIRED } from './http'
+import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, SESSION_EXPIRED } from './http'
 import type { ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { LastPerformance } from '@/lib/workout'
 
 export const clientApi = createApi(CLIENT_TOKEN_KEY, () => {
-  // Les séances gardées sur l'appareil attendent que le même client se reconnecte.
-  removeStoredToken(CLIENT_ID_KEY)
+  noteExpiredSession()
+  forgetClientSession()
   window.location.href = `/login${SESSION_EXPIRED}`
 })
 

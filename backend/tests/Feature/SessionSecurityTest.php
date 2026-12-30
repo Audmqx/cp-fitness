@@ -118,4 +118,14 @@ class SessionSecurityTest extends TestCase
         $last = Mail::sent(PasswordResetMail::class)->last()->resetLink;
         $this->api('POST', '/coach/reset-password', ['token' => basename($last), 'password' => 'un-nouveau-mot-de-passe'])->assertOk();
     }
+
+    public function test_changing_a_client_address_cancels_the_link_sent_to_the_old_one(): void
+    {
+        $this->api('POST', '/client/forgot-password', ['email' => 'client@example.com'])->assertNoContent();
+        $link = Mail::sent(PasswordResetMail::class)->first()->resetLink;
+
+        $this->api('PUT', "/coach/clients/{$this->client->id}", ['email' => 'autre@example.com'], $this->login('coach'))->assertOk();
+
+        $this->api('POST', '/client/reset-password', ['token' => basename($link), 'password' => 'un-nouveau-mot-de-passe'])->assertStatus(422);
+    }
 }

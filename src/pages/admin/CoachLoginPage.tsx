@@ -22,6 +22,7 @@ export function CoachLoginPage() {
     try {
       await login(email, password)
       navigate('/admin')
+      if (window.opener) toast.success('C’est bon. Revenez à l’autre onglet pour enregistrer.', { id: 'login', duration: 10_000 })
     } catch (error) {
       toast.error(loginErrorMessage(error), { id: 'login' })
     }

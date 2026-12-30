@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildWorkoutPages, countDoneSets, parseNumber, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
+import { buildWorkoutPages, countDoneSets, movedRowKeys, parseNumber, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
 
 const row = (exercise: string, sets: string, reps: string) => ({
   exercise,
@@ -58,6 +58,25 @@ test('repère les séries tapées mais pas validées, et les corrections pas enr
   const drafts = { [setKey(bench, 0)]: done('65', '8'), [setKey(bench, 1)]: done('60', ''), [setKey('b2-r0-Développé couché', 0)]: done('', '') }
   assert.equal(countDoneSets(slots), 1)
   // La 1re série validée a une correction en cours (65 au lieu de 60), la 2e n'est pas validée.
-  assert.deepEqual(unsavedSets(pages, slots, drafts), ['Développé couché, série 1', 'Développé couché, série 2'])
-  assert.deepEqual(unsavedSets(pages, slots, { [setKey(bench, 0)]: done('60', '8') }), [])
+  assert.deepEqual(unsavedSets(slots, drafts), ['Développé couché, série 1', 'Développé couché, série 2'])
+  assert.deepEqual(unsavedSets(slots, { [setKey(bench, 0)]: done('60', '8') }), [])
+})
+
+test('signale une note tapée sans charge ni répétitions', () => {
+  assert.deepEqual(unsavedSets({}, { 'b1-r0-Planche#2': { load: '', reps: '', note: 'machine occupée' } }), ['Planche, série 3'])
+})
+
+test('envoie quand même les séries validées si le coach a déplacé l’exercice', () => {
+  const slots = { 'b0-r3-Développé couché': [done('50', '10')], 'b9-r0-Rowing': [done('40', '10')], 'b1-r0-Planche': [done('', '30 sec')] }
+  assert.deepEqual(movedRowKeys(pages, slots), ['b0-r3-Développé couché', 'b9-r0-Rowing'])
+  const result = summarizeSets(pages, slots)
+  assert.deepEqual(Object.keys(result.sets).sort(), ['Développé couché', 'Planche', 'Rowing'])
+  assert.equal(result.totalSets, 3)
+  assert.equal(result.totalKg, 900)
+})
+
+test('compte la durée jusqu’à la fin des séries', () => {
+  const start = Date.parse('2026-12-30T10:00:00Z')
+  assert.equal(sessionMinutes(start, start + 52 * 60_000), 52)
+  assert.equal(sessionMinutes(start, start + 5_000), 1)
 })

@@ -1,6 +1,6 @@
-import { deleteDB, openDB, type DBSchema } from 'idb'
+import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
-import { CLIENT_ID_KEY, getStoredToken } from '@/api/http'
+import { CLIENT_ID_KEY, getExpiredSessions, getStoredToken, saveExpiredSessions } from '@/api/http'
 import { findExpired, type QueuedLog } from '@/lib/local-data'
 import type { SetDraft, SetSlot } from '@/lib/workout'
 
@@ -20,6 +20,8 @@ export interface SavedSessionProgress {
   drafts: Record<string, SetDraft>
   /** `summary` : les séries sont finies, le bilan reste à envoyer. */
   phase: 'active' | 'summary'
+  /** Heure de fin des séries, pour que la durée reste juste si le bilan est envoyé plus tard. */
+  endedAt: number | null
   summary: SessionSummary
   sessionStartAt: number
 }
@@ -52,20 +54,26 @@ export const OUTBOX_CHANGE = 'cp-outbox-change'
 // L'ancienne base ne disait pas à quel client appartenaient les données.
 void deleteDB('workout-db').catch(() => undefined)
 
-const dbPromise = openDB<WorkoutDBSchema>('cp-seances', 1, {
-  upgrade(db) {
-    db.createObjectStore('program', { keyPath: 'key' })
-    db.createObjectStore('outbox', { keyPath: 'clientUuid' })
-    db.createObjectStore('progress', { keyPath: 'key' })
-  },
-})
+const DB_NAME = 'cp-seances'
+let dbPromise: Promise<IDBPDatabase<WorkoutDBSchema>> | undefined
+
+function openLocal() {
+  dbPromise ??= openDB<WorkoutDBSchema>(DB_NAME, 1, {
+    upgrade(db) {
+      db.createObjectStore('program', { keyPath: 'key' })
+      db.createObjectStore('outbox', { keyPath: 'clientUuid' })
+      db.createObjectStore('progress', { keyPath: 'key' })
+    },
+  })
+  return dbPromise
+}
 
 export function currentOwner(): string {
   return getStoredToken(CLIENT_ID_KEY) ?? ''
 }
 
 export async function getCachedProgram(): Promise<ClientProgramView | null> {
-  const db = await dbPromise
+  const db = await openLocal()
   const entry = await db.get('program', currentOwner())
   return entry?.data ?? null
 }
@@ -73,7 +81,7 @@ export async function getCachedProgram(): Promise<ClientProgramView | null> {
 export async function setCachedProgram(data: ClientProgramView, owner: string): Promise<void> {
   // Réponse arrivée après une déconnexion : ne rien remettre sur l'appareil.
   if (owner !== currentOwner()) return
-  const db = await dbPromise
+  const db = await openLocal()
   await db.put('program', { key: owner, data, cachedAt: new Date().toISOString() })
 }
 
@@ -81,47 +89,47 @@ export async function setCachedProgram(data: ClientProgramView, owner: string): 
 // dans un second onglet.
 
 export async function queueWorkoutLog(entry: WorkoutLogEntry, owner: string): Promise<void> {
-  const db = await dbPromise
+  const db = await openLocal()
   await db.put('outbox', { ...entry, owner })
   window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
 export async function getQueuedLogs(owner = currentOwner()): Promise<QueuedLog[]> {
-  const db = await dbPromise
+  const db = await openLocal()
   return (await db.getAll('outbox')).filter((log) => log.owner === owner)
 }
 
 export async function markLogRefused(log: QueuedLog): Promise<void> {
-  const db = await dbPromise
+  const db = await openLocal()
   await db.put('outbox', { ...log, refused: true })
   window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
 export async function removeQueuedLog(clientUuid: string): Promise<void> {
-  const db = await dbPromise
+  const db = await openLocal()
   await db.delete('outbox', clientUuid)
   window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
 export async function getSavedProgress(owner = currentOwner()): Promise<SavedSessionProgress | null> {
-  const db = await dbPromise
+  const db = await openLocal()
   return (await db.get('progress', owner)) ?? null
 }
 
 export async function setSavedProgress(progress: SavedSessionProgress, owner: string): Promise<void> {
-  const db = await dbPromise
+  const db = await openLocal()
   await db.put('progress', { ...progress, key: owner, savedAt: new Date().toISOString() })
 }
 
 export async function clearSavedProgress(owner: string): Promise<void> {
-  const db = await dbPromise
+  const db = await openLocal()
   await db.delete('progress', owner)
 }
 
 /** Accord santé retiré : la douleur notée mais pas encore envoyée ne reste pas sur l'appareil. */
 export async function forgetLocalPain(): Promise<void> {
   const owner = currentOwner()
-  const db = await dbPromise
+  const db = await openLocal()
   const progress = await db.get('progress', owner)
   if (progress) {
     await db.put('progress', { ...progress, summary: { ...progress.summary, painPresent: false, painZone: '' } })
@@ -134,7 +142,7 @@ export async function forgetLocalPain(): Promise<void> {
 /** À la déconnexion : efface ce qui appartient au client. */
 export async function clearLocalData(owner: string): Promise<void> {
   const logs = await getQueuedLogs(owner)
-  const db = await dbPromise
+  const db = await openLocal()
   await Promise.all([
     db.delete('program', owner),
     db.delete('progress', owner),
@@ -144,9 +152,13 @@ export async function clearLocalData(owner: string): Promise<void> {
 
 /** Ménage à chaque ouverture du site, connecté ou non : voir `findExpired`. */
 export async function removeExpiredData(): Promise<void> {
-  const db = await dbPromise
+  // Ne pas créer la base chez un simple visiteur du site.
+  const existing = await indexedDB.databases?.()
+  if (existing && !existing.some((database) => database.name === DB_NAME)) return
+  const db = await openLocal()
   const [programs, progress, logs] = await Promise.all([db.getAll('program'), db.getAll('progress'), db.getAll('outbox')])
-  const expired = findExpired({ programs, progress, logs }, currentOwner(), Date.now())
+  const expired = findExpired({ programs, progress, logs }, currentOwner(), Date.now(), getExpiredSessions())
+  saveExpiredSessions(expired.cuts)
   await Promise.all([
     ...expired.programs.map((key) => db.delete('program', key)),
     ...expired.progress.map((key) => db.delete('progress', key)),

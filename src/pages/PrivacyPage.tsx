@@ -99,9 +99,10 @@ export function PrivacyPage() {
             planning, phases, nutrition, progression), la séance en cours et les séances pas encore envoyées, avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
-            sans déconnexion, ils restent sur l’appareil, sans être montrés à un autre client qui s’y connecterait, et
-            sont effacés à la première ouverture du site après 30 jours, sauf si l’on vous demande de vous reconnecter à ce moment-là. Seules vos séances en attente d’envoi sont
-            gardées plus longtemps, tant que vous êtes connecté ;
+            sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur
+            l’appareil, sans être montré à un autre client qui s’y connecterait, et est effacé à la première ouverture
+            du site après 30 jours. Seules vos séances en attente d’envoi sont gardées plus longtemps : tant que vous
+            êtes connecté, puis 30 jours après la coupure pour vous laisser le temps de vous reconnecter ;
           </li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
         </ul>

@@ -30,6 +30,8 @@ import {
   countDoneSets,
   countTotalSets,
   findLastPerformance,
+  movedRowKeys,
+  sessionMinutes,
   setKey,
   summarizeSets,
   unsavedSets,
@@ -44,7 +46,9 @@ export function SessionPage() {
   const navigate = useNavigate()
   // Fixé à l'ouverture de la page : la séance reste au nom du client qui l'a commencée.
   const [owner] = useState(currentOwner)
-  const healthRefused = useHealthConsent((state) => state.consent !== null && state.consent.status !== 'granted')
+  const consent = useHealthConsent((state) => state.consent?.status)
+  // `undefined` : réponse pas encore connue sur cet appareil. On garde, mais on n'envoie pas.
+  const healthRefused = consent !== undefined && consent !== 'granted'
   const { program, source, loading } = useClientProgram()
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [phase, setPhase] = useState<'gate' | 'active' | 'summary'>('gate')
@@ -56,6 +60,7 @@ export function SessionPage() {
   // Sans accord sur les données de santé, aucune douleur n'est gardée ni envoyée.
   const summary = useMemo(() => (healthRefused ? { ...answers, painPresent: false, painZone: '' } : answers), [answers, healthRefused])
   const [sessionStartAt, setSessionStartAt] = useState<number | null>(null)
+  const [endedAt, setEndedAt] = useState<number | null>(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [resumeRecord, setResumeRecord] = useState<SavedSessionProgress | null>(null)
 
@@ -87,14 +92,15 @@ export function SessionPage() {
 
   useEffect(() => {
     if (phase === 'gate' || !selectedSessionId || sessionStartAt === null) return
-    void setSavedProgress({ sessionId: selectedSessionId, pageIndex, slots, drafts, phase, summary, sessionStartAt }, owner)
-  }, [phase, selectedSessionId, pageIndex, slots, drafts, summary, sessionStartAt, owner])
+    void setSavedProgress({ sessionId: selectedSessionId, pageIndex, slots, drafts, phase, endedAt, summary, sessionStartAt }, owner)
+  }, [phase, selectedSessionId, pageIndex, slots, drafts, endedAt, summary, sessionStartAt, owner])
 
   const selectedSession = program?.sessions.find((session) => session.id === selectedSessionId) ?? program?.sessions[0]
   const pages = useMemo<WorkoutPage[]>(() => (selectedSession ? buildWorkoutPages(selectedSession) : []), [selectedSession])
   const totalSets = selectedSession ? countTotalSets(selectedSession) : 0
   const doneSets = countDoneSets(slots)
-  const unsaved = unsavedSets(pages, slots, drafts)
+  const unsaved = unsavedSets(slots, drafts)
+  const movedCount = movedRowKeys(pages, slots).length
 
   /** Une seule séance en cours est gardée : prévenir avant de l'effacer. */
   function confirmDiscard(): boolean {
@@ -109,7 +115,7 @@ export function SessionPage() {
   function handleSelectSession(sessionId: string) {
     if (phase === 'active' && sessionId === selectedSessionId) return
     if (phase !== 'gate' && selectedSessionId && sessionStartAt !== null) {
-      setResumeRecord({ sessionId: selectedSessionId, pageIndex, slots, drafts, phase, summary, sessionStartAt })
+      setResumeRecord({ sessionId: selectedSessionId, pageIndex, slots, drafts, phase, endedAt, summary, sessionStartAt })
     }
     setSelectedSessionId(sessionId)
     setPageIndex(0)
@@ -142,6 +148,7 @@ export function SessionPage() {
     setElapsedSeconds(Math.floor((Date.now() - resumeRecord.sessionStartAt) / 1000))
     setAnswers(resumeRecord.summary)
     setPhase(resumeRecord.phase)
+    setEndedAt(resumeRecord.endedAt)
     setResumeRecord(null)
     countdown.stop()
   }
@@ -193,6 +200,7 @@ export function SessionPage() {
   function handleConfirmFinish() {
     countdown.stop()
     setConfirmOpen(false)
+    setEndedAt(Date.now())
     setPhase('summary')
   }
 
@@ -202,17 +210,19 @@ export function SessionPage() {
     submitting.current = true
     const { sets, totalSets: totalSetsDone, totalKg } = summarizeSets(pages, slots)
 
+    const finishedAt = endedAt ?? Date.now()
+    const painPresent = summary.painPresent && consent === 'granted'
     const entry: WorkoutLogEntry = {
       clientUuid: crypto.randomUUID(),
-      performedAt: new Date().toISOString(),
+      performedAt: new Date(finishedAt).toISOString(),
       sessionLabel: selectedSession?.label.trim().slice(0, 255) || null,
-      durationMinutes: sessionStartAt ? Math.max(1, Math.round(elapsedSeconds / 60)) : null,
+      durationMinutes: sessionStartAt ? sessionMinutes(sessionStartAt, finishedAt) : null,
       sets,
       totalSets: totalSetsDone,
       totalKg,
       rating: summary.rating,
-      painPresent: summary.painPresent,
-      painZone: summary.painPresent ? summary.painZone || null : null,
+      painPresent,
+      painZone: painPresent ? summary.painZone || null : null,
       comment: summary.comment.trim() || null,
     }
 
@@ -225,7 +235,7 @@ export function SessionPage() {
     }
     await clearSavedProgress(owner)
     if (owner !== currentOwner()) {
-      toast.info('Un autre compte est connecté sur cet appareil. Reconnectez-vous au vôtre pour envoyer votre séance.', { duration: 10_000 })
+      toast.info('Séance gardée sur cet appareil. Reconnectez-vous à votre compte pour l’envoyer à votre coach.', { duration: 10_000 })
     } else {
       void syncNow()
       toast.success(navigator.onLine ? 'Séance enregistrée' : 'Séance enregistrée. Elle partira dès le retour du réseau.')
@@ -349,7 +359,7 @@ export function SessionPage() {
                 <Button
                   size="lg"
                   variant={resumeRecord ? 'outline' : 'default'}
-                  className="h-12 gap-2 px-4 shadow-[0_10px_30px_-12px_var(--primary)]"
+                  className={resumeRecord ? 'h-12 gap-2 px-4' : 'h-12 gap-2 px-4 shadow-[0_10px_30px_-12px_var(--primary)]'}
                   onClick={startSession}
                 >
                   <Play className="size-4 fill-current" />
@@ -359,6 +369,12 @@ export function SessionPage() {
             </CardContent>
           </Card>
         </motion.div>
+      ) : null}
+
+      {phase === 'active' && movedCount > 0 ? (
+        <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+          Votre coach a modifié cette séance depuis. Les séries déjà validées sont gardées et lui seront envoyées.
+        </p>
       ) : null}
 
       {phase === 'active' && currentPage ? (
@@ -445,7 +461,10 @@ export function SessionPage() {
         <SummaryForm
           summary={summary}
           onChange={(changes) => setAnswers((prev) => ({ ...prev, ...changes }))}
-          onBack={() => setPhase('active')}
+          onBack={() => {
+            setEndedAt(null)
+            setPhase('active')
+          }}
           onSubmit={() => void handleSubmitSummary()}
         />
       ) : null}

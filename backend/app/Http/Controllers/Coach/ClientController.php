@@ -9,6 +9,7 @@ use App\Http\Requests\Coach\UpdateClientRequest;
 use App\Mail\ClientInviteMail;
 use App\Models\Client;
 use App\Services\HealthData;
+use App\Services\PasswordResetLinks;
 use App\Services\ProgramDefaults;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +93,11 @@ class ClientController extends Controller
         }
 
         $client->update($mapped);
+
+        // Un lien déjà envoyé à l'ancienne adresse ne doit plus servir.
+        if ($client->wasChanged('email')) {
+            PasswordResetLinks::forClients()->forget($client);
+        }
 
         return response()->json($client->toProfileArray());
     }

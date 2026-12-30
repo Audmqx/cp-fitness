@@ -13,6 +13,7 @@ export const coachApi = createApi(COACH_TOKEN_KEY, () => {
       description: 'Reconnectez-vous dans un nouvel onglet, puis revenez ici et enregistrez.',
       descriptionClassName: '!text-foreground/80',
       duration: Infinity,
+      classNames: { actionButton: '!h-11 !px-3' },
       action: { label: 'Se reconnecter', onClick: () => window.open(`/admin/login${SESSION_EXPIRED}`, '_blank') },
     }))
     return
