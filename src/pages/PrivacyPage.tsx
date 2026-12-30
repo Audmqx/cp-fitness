@@ -102,7 +102,10 @@ export function PrivacyPage() {
             sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur
             l’appareil, sans être montré à un autre client qui s’y connecterait, et est effacé à la première ouverture
             du site après 30 jours. Seules vos séances en attente d’envoi sont gardées plus longtemps : tant que vous
-            êtes connecté, puis 30 jours après la coupure pour vous laisser le temps de vous reconnecter ;
+            êtes connecté, puis 30 jours après la coupure pour vous laisser le temps de vous reconnecter
+            (la date de la coupure est notée avec votre numéro de client). Sans « Rester connecté », fermer le navigateur
+            ferme la connexion : votre réponse est alors retirée à la prochaine ouverture du site et les séances en
+            attente sont effacées 30 jours après leur date ;
           </li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
         </ul>

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { CLIENT_ID_KEY, CLIENT_TOKEN_KEY, forgetClientSession, getStoredToken, removeStoredToken, setStoredToken } from '@/api/http'
+import { CLIENT_ID_KEY, CLIENT_TOKEN_KEY, forgetClientSession, getStoredToken, noteExpiredSession, removeStoredToken, setStoredToken } from '@/api/http'
 import { activateClient, clientLogin, clientLogout, resetClientPassword, type ClientSession } from '@/api/clientApi'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
@@ -24,6 +24,8 @@ export const useClientAuth = create<ClientAuthState>((set) => {
     try {
       const { token, clientId } = await getSession()
       useHealthConsent.getState().clear()
+      // Lien ouvert alors qu'un autre client était connecté : ses séances en attente lui laissent aussi 30 jours.
+      noteExpiredSession()
       forgetClientSession()
       setStoredToken(CLIENT_ID_KEY, String(clientId), persist)
       setStoredToken(CLIENT_TOKEN_KEY, token, persist)
