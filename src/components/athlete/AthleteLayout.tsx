@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ClipboardCheck, ClipboardList, History, LogOut, ShieldCheck } from 'lucide-react'
+import { ClipboardCheck, ClipboardList, History, LogOut, ShieldCheck, Utensils } from 'lucide-react'
 import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +15,7 @@ import { useHealthConsent } from '@/stores/useHealthConsent'
 const NAV_ITEMS = [
   { to: '/entrainement', label: 'Séance', Icon: BarbellIcon },
   { to: '/entrainement/suivi', label: 'Mon suivi', Icon: ClipboardList },
+  { to: '/entrainement/repas', label: 'Repas', Icon: Utensils },
   { to: '/entrainement/resume', label: 'Résumé', Icon: ClipboardCheck },
   { to: '/entrainement/historique', label: 'Historique', Icon: History },
 ]

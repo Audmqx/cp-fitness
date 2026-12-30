@@ -102,6 +102,11 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
             Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
             client vers son médecin ou un diététicien.
           </li>
+          <li>
+            Page « Repas » du client : ce sont des idées générales. Laissez le client choisir, n’adaptez pas une recette à une
+            personne et ne demandez pas de suivre ces repas. Ne les vendez pas et ne les
+            annoncez pas comme un suivi nutritionnel.
+          </li>
           <li>Le site ne vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.</li>
         </ul>
       </section>

@@ -120,6 +120,10 @@ export function PrivacyPage() {
           (par exemple YouTube) dans un autre onglet. Rien n’est chargé depuis ce site avant votre clic ; ses propres
           règles s’appliquent ensuite.
         </p>
+        <p>
+          <strong>Idées de repas :</strong> dans l’espace client, votre choix entre les deux catalogues n’est ni enregistré,
+          ni envoyé à votre coach.
+        </p>
       </LegalSection>
 
       <LegalSection title="Vos droits">
