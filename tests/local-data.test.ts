@@ -55,7 +55,19 @@ test('efface après 30 jours, sauf les séances en attente du client connecté',
     progress: [{ key: '1', savedAt: old }, { key: '2', savedAt: recent }],
     logs: [log('a', '1', old), log('b', '2', old), log('c', '2', recent)],
   }
-  assert.deepEqual(findExpired(data, '1', now), { programs: ['2', '3'], progress: ['1'], logs: ['b'] })
+  assert.deepEqual(findExpired(data, '1', now), { cuts: {}, programs: ['2', '3'], progress: ['1'], logs: ['b'] })
   // Personne n'est connecté : seul l'âge compte.
-  assert.deepEqual(findExpired(data, '', now), { programs: ['3'], progress: ['1'], logs: ['a', 'b'] })
+  assert.deepEqual(findExpired(data, '', now), { cuts: {}, programs: ['3'], progress: ['1'], logs: ['a', 'b'] })
+})
+
+test('une connexion coupée laisse 30 jours au client pour revenir envoyer ses séances', () => {
+  const day = 24 * 60 * 60 * 1000
+  const now = Date.parse('2026-12-30T10:00:00Z')
+  const old = { programs: [], progress: [], logs: [log('a', '1', '2026-09-20T10:00:00Z'), log('b', '2', '2026-09-20T10:00:00Z')] }
+  // Réouverture sans être connecté, ou connexion d'un autre client.
+  assert.deepEqual(findExpired(old, '', now, { 1: now - 29 * day }), { cuts: { 1: now - 29 * day }, programs: [], progress: [], logs: ['b'] })
+  assert.deepEqual(findExpired(old, '2', now, { 1: now - 29 * day }).logs, [])
+  assert.deepEqual(findExpired(old, '', now, { 1: now - 31 * day }), { cuts: {}, programs: [], progress: [], logs: ['a', 'b'] })
+  // Reconnecté : la coupure est oubliée, ses séances restent jusqu'à l'envoi.
+  assert.deepEqual(findExpired(old, '1', now, { 1: now }), { cuts: {}, programs: [], progress: [], logs: ['b'] })
 })

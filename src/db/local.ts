@@ -1,6 +1,6 @@
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
-import { CLIENT_ID_KEY, getStoredToken } from '@/api/http'
+import { CLIENT_ID_KEY, getExpiredSessions, getStoredToken, saveExpiredSessions } from '@/api/http'
 import { findExpired, type QueuedLog } from '@/lib/local-data'
 import type { SetDraft, SetSlot } from '@/lib/workout'
 
@@ -165,7 +165,8 @@ export async function removeExpiredData(): Promise<void> {
   if (existing && !existing.some((database) => database.name === DB_NAME)) return
   const db = await openLocal()
   const [programs, progress, logs] = await Promise.all([db.getAll('program'), db.getAll('progress'), db.getAll('outbox')])
-  const expired = findExpired({ programs, progress, logs }, currentOwner(), Date.now())
+  const expired = findExpired({ programs, progress, logs }, currentOwner(), Date.now(), getExpiredSessions())
+  saveExpiredSessions(expired.cuts)
   await Promise.all([
     ...expired.programs.map((key) => db.delete('program', key)),
     ...expired.progress.map((key) => db.delete('progress', key)),

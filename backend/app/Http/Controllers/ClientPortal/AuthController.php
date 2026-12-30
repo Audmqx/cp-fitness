@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ClientPortal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Services\SecurityAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -27,6 +28,7 @@ class AuthController extends Controller
             ]);
         }
 
+        $wasActive = $client->status === 'active';
         $client->update([
             'password' => Hash::make($data['password']),
             'status' => 'active',
@@ -36,7 +38,10 @@ class AuthController extends Controller
 
         // Invitation renvoyée à un client déjà actif : ses autres appareils sont déconnectés.
         $client->tokens()->delete();
-        $token = $client->createToken('workout-app', ['client'])->plainTextToken;
+        if ($wasActive) {
+            SecurityAlerts::passwordChanged($client);
+        }
+        $token = $client->openSession('workout-app', 'client');
 
         return response()->json(['token' => $token, 'clientId' => $client->id]);
     }
@@ -56,7 +61,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $client->createToken('workout-app', ['client'])->plainTextToken;
+        $token = $client->openSession('workout-app', 'client');
 
         return response()->json(['token' => $token, 'clientId' => $client->id]);
     }

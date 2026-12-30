@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Coach;
 
 use App\Http\Controllers\Controller;
 use App\Services\PasswordResetLinks;
+use App\Services\SecurityAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -22,13 +23,19 @@ class AccountController extends Controller
         ]);
 
         // L'adresse reçoit les liens « mot de passe oublié » : la changer donne accès au compte.
-        if (isset($data['email']) && $data['email'] !== $coach->email) {
+        $oldEmail = $coach->email;
+        $emailChanged = isset($data['email']) && $data['email'] !== $oldEmail;
+        if ($emailChanged) {
             $coach->assertPassword($data['currentPassword'] ?? '');
             PasswordResetLinks::forCoach()->forget($coach);
         }
         unset($data['currentPassword']);
 
         $coach->update($data);
+
+        if ($emailChanged) {
+            SecurityAlerts::coachEmailChanged($coach, $oldEmail);
+        }
 
         return response()->json($coach);
     }

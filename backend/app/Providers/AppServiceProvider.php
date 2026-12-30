@@ -6,6 +6,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +26,17 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function ($request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
+
+        // Connexion fermée après une longue absence : 30 jours pour le coach, 90 pour un client.
+        Sanctum::authenticateAccessTokensUsing(fn ($token, bool $isValid) => $isValid
+            && $token->tokenable
+            && ($token->last_used_at ?? $token->created_at)->gt(now()->subDays($token->tokenable::INACTIVITY_DAYS)));
+
+        // Demandes de lien « mot de passe oublié », par connexion internet.
+        RateLimiter::for('reset-link', fn (Request $request) => [
+            Limit::perMinute(5)->by('minute|reset-link|'.$request->ip()),
+            Limit::perHour(20)->by('hour|reset-link|'.$request->ip()),
+        ]);
 
         // Mot de passe actuel redemandé dans l'espace coach.
         RateLimiter::for('current-password', fn (Request $request) => [

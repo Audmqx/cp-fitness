@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ClientPortal;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Services\PasswordResetLinks;
+use App\Services\SecurityAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -51,9 +52,10 @@ class PasswordResetController extends Controller
         if (! $client) {
             throw ValidationException::withMessages(['token' => ['Lien expiré ou déjà utilisé.']]);
         }
+        SecurityAlerts::passwordChanged($client);
 
         return response()->json([
-            'token' => $client->createToken('workout-app', ['client'])->plainTextToken,
+            'token' => $client->openSession('workout-app', 'client'),
             'clientId' => $client->id,
         ]);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasInactivityLimit;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -11,7 +12,10 @@ use Laravel\Sanctum\HasApiTokens;
 
 class Coach extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasInactivityLimit, Notifiable;
+
+    /** Plus court que pour un client : ce compte ouvre tous les dossiers. */
+    public const INACTIVITY_DAYS = 30;
 
     protected $table = 'coach';
 

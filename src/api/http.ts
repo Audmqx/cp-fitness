@@ -20,6 +20,9 @@ export function removeStoredToken(tokenKey: string): void {
   sessionStorage.removeItem(tokenKey)
 }
 
+/** Ajouté à l'adresse de la page de connexion pour expliquer pourquoi on y arrive. */
+export const SESSION_EXPIRED = '?expiree'
+
 export function createApi(tokenKey: string, onUnauthorized: () => void) {
   const instance = axios.create({ baseURL })
 
@@ -35,8 +38,13 @@ export function createApi(tokenKey: string, onUnauthorized: () => void) {
     (response) => response,
     (error) => {
       if (error.response?.status === 401) {
-        removeStoredToken(tokenKey)
-        onUnauthorized()
+        const refused = String(error.config?.headers?.Authorization ?? '').replace('Bearer ', '')
+        const current = getStoredToken(tokenKey)
+        // Connexion rouverte entre-temps dans un autre onglet : la garder.
+        if (!current || current === refused) {
+          removeStoredToken(tokenKey)
+          onUnauthorized()
+        }
       }
       return Promise.reject(error)
     },
@@ -57,4 +65,25 @@ export function forgetClientSession(): void {
   removeStoredToken(CLIENT_TOKEN_KEY)
   removeStoredToken(CLIENT_ID_KEY)
   localStorage.removeItem(HEALTH_CONSENT_KEY)
+}
+
+/** Connexions coupées par le serveur : numéro du client → date. Ses séances en attente lui laissent le temps de revenir. */
+const EXPIRED_KEY = 'cp-connexions-coupees'
+
+export function getExpiredSessions(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(EXPIRED_KEY) ?? '{}') as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+
+export function saveExpiredSessions(sessions: Record<string, number>): void {
+  if (Object.keys(sessions).length > 0) localStorage.setItem(EXPIRED_KEY, JSON.stringify(sessions))
+  else localStorage.removeItem(EXPIRED_KEY)
+}
+
+export function noteExpiredSession(): void {
+  const owner = getStoredToken(CLIENT_ID_KEY)
+  if (owner) saveExpiredSessions({ ...getExpiredSessions(), [owner]: Date.now() })
 }

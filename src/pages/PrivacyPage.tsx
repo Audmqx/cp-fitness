@@ -21,7 +21,7 @@ export function PrivacyPage() {
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, taille, poids, niveau, activité au travail, au sport et au quotidien, objectifs,
             programmes (séances, planning, phases, nutrition), séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
-            vous en rendre l’accès en cas de mot de passe oublié, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
+            vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
             <strong>Facturation</strong> : identité, prestations et montants. Base légale : obligations comptables et
@@ -95,13 +95,17 @@ export function PrivacyPage() {
         <ul>
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
-            pour les clients connectés, un identifiant de connexion, votre numéro de client, votre réponse sur les données de santé, le programme (séances,
+            pour les clients connectés, un identifiant de connexion (la connexion se ferme après 90 jours sans visite), votre numéro de client, votre réponse sur les données de santé, le programme (séances,
             planning, phases, nutrition, progression), la séance en cours et les séances pas encore envoyées, avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
-            sans déconnexion, ils restent sur l’appareil, sans être montrés à un autre client qui s’y connecterait, et
-            sont effacés à la première ouverture du site après 30 jours. Seules vos séances en attente d’envoi sont
-            gardées plus longtemps, tant que vous êtes connecté ;
+            sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur
+            l’appareil, sans être montré à un autre client qui s’y connecterait, et est effacé à la première ouverture
+            du site après 30 jours. Seules vos séances en attente d’envoi sont gardées plus longtemps : tant que vous
+            êtes connecté, puis 30 jours après la coupure pour vous laisser le temps de vous reconnecter
+            (la date de la coupure est notée avec votre numéro de client). Sans « Rester connecté », fermer le navigateur
+            ferme la connexion : votre réponse est alors retirée à la prochaine ouverture du site et les séances en
+            attente sont effacées 30 jours après leur date ;
           </li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
         </ul>

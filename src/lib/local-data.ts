@@ -47,13 +47,16 @@ interface StoredData {
 
 /**
  * Ce qui doit quitter l'appareil : tout ce qui a plus de 30 jours, sauf les séances que le client connecté n'a pas
- * encore pu envoyer. Le programme d'un autre client se retélécharge : il part dès que quelqu'un d'autre se connecte.
+ * encore pu envoyer. Après une coupure par le serveur (`cuts` : numéro du client → date), elles l'attendent 30 jours. Le programme d'un autre client se retélécharge : il part dès que quelqu'un d'autre se connecte.
  */
-export function findExpired({ programs, progress, logs }: StoredData, owner: string, now: number) {
+export function findExpired({ programs, progress, logs }: StoredData, owner: string, now: number, cuts: Record<string, number> = {}) {
   const tooOld = (date: string) => now - Date.parse(date) > MAX_AGE_MS
+  // Une coupure plus ancienne, ou suivie d'une reconnexion, ne compte plus.
+  const waiting = Object.fromEntries(Object.entries(cuts).filter(([id, at]) => id !== owner && now - at <= MAX_AGE_MS))
   return {
+    cuts: waiting,
     programs: programs.filter((item) => tooOld(item.cachedAt) || (owner !== '' && item.key !== owner)).map((item) => item.key),
     progress: progress.filter((item) => tooOld(item.savedAt)).map((item) => item.key),
-    logs: logs.filter((log) => log.owner !== owner && tooOld(log.performedAt)).map((log) => log.clientUuid),
+    logs: logs.filter((log) => log.owner !== owner && !(log.owner in waiting) && tooOld(log.performedAt)).map((log) => log.clientUuid),
   }
 }
