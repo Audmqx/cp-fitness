@@ -7,12 +7,14 @@ import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/l
 export const coachApi = createApi(COACH_TOKEN_KEY, () => {
   // Quitter la page effacerait la saisie : on se reconnecte dans un autre onglet, puis on enregistre ici.
   if (hasUnsavedChanges()) {
-    toast.warning('Votre connexion a expiré. Votre saisie est toujours là.', {
+    // Après le message d'échec de la page, pour rester devant lui.
+    setTimeout(() => toast.warning('Votre connexion a expiré. Votre saisie est toujours là.', {
       id: 'session-expired',
       description: 'Reconnectez-vous dans un nouvel onglet, puis revenez ici et enregistrez.',
+      descriptionClassName: '!text-foreground/80',
       duration: Infinity,
       action: { label: 'Se reconnecter', onClick: () => window.open(`/admin/login${SESSION_EXPIRED}`, '_blank') },
-    })
+    }))
     return
   }
   window.location.href = `/admin/login${SESSION_EXPIRED}`

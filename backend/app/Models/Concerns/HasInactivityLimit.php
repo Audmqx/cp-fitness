@@ -11,7 +11,10 @@ trait HasInactivityLimit
     public function openSession(string $name, string $ability): string
     {
         $limit = now()->subDays(static::INACTIVITY_DAYS);
-        $this->tokens()->whereRaw('coalesce(last_used_at, created_at) < ?', [$limit])->delete();
+        $this->tokens()->where(fn ($query) => $query
+            ->where('last_used_at', '<', $limit)
+            ->orWhere(fn ($unused) => $unused->whereNull('last_used_at')->where('created_at', '<', $limit))
+        )->delete();
 
         return $this->createToken($name, [$ability])->plainTextToken;
     }
