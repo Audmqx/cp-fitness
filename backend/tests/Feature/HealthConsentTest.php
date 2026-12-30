@@ -49,6 +49,8 @@ class HealthConsentTest extends TestCase
         $program['postureProtocol']['observation'] = 'posture de test';
         $program['nutritionAnamnesis']['allergies'] = ['nuts'];
         $program['measurements'] = ['waist' => 80, 'hips' => 95, 'bodyFat' => 18];
+        $program['monthlyMetrics'] = [['label' => 'mesure de test', 'start' => 1, 'current' => 2]];
+        $program['physicalTests'] = ['cardio' => [['test' => 'cardio de test']], 'strength' => [['test' => 'force de test']]];
         $program['wellbeing']['sommeil'] = ['initial' => 3, 'current' => 4];
         $program['weeklyTracking']['weeks'] = [['daysDone' => [true, false, true], 'fatigueScore' => 4, 'comment' => 'semaine de test']];
 
@@ -90,10 +92,12 @@ class HealthConsentTest extends TestCase
         $this->assertSame([], $program['painPoints']);
         $this->assertSame('', $program['postureProtocol']['observation']);
         $this->assertSame([], $program['nutritionAnamnesis']['allergies']);
-        $this->assertNull($program['measurements']['bodyFat']);
+        $this->assertSame(['waist' => null, 'hips' => null, 'bodyFat' => null], $program['measurements']);
+        $this->assertSame([], $program['monthlyMetrics']);
+        $this->assertSame([], $program['physicalTests']['cardio']);
         $this->assertSame(['initial' => 5, 'current' => 5], $program['wellbeing']['sommeil']);
         // Le reste du suivi est gardé.
-        $this->assertSame(80, $program['measurements']['waist']);
+        $this->assertSame([['test' => 'force de test']], $program['physicalTests']['strength']);
         $this->assertSame(['daysDone' => [true, false, true], 'fatigueScore' => 0, 'comment' => ''], $program['weeklyTracking']['weeks'][0]);
     }
 
@@ -172,6 +176,41 @@ class HealthConsentTest extends TestCase
 
         $this->answer(false);
         $this->assertNoHealthData();
+    }
+
+    public function test_weight_and_height_need_the_agreement_too(): void
+    {
+        $profile = ['name' => 'Client Test', 'heightCm' => 180, 'weightKg' => 80.5];
+        $save = function () use ($profile) {
+            Sanctum::actingAs($this->coach, ['coach']);
+
+            return $this->putJson("/api/coach/clients/{$this->client->id}", $profile)->assertOk();
+        };
+
+        $save()->assertJsonPath('heightCm', null)->assertJsonPath('weightKg', null);
+        $this->postJson('/api/coach/clients', ['name' => 'Nouveau', 'heightCm' => 180, 'weightKg' => 80])->assertOk()
+            ->assertJsonPath('client.heightCm', null)->assertJsonPath('client.weightKg', null);
+
+        $this->answer(true);
+        $save()->assertJsonPath('heightCm', 180)->assertJsonPath('weightKg', 80.5);
+
+        $this->answer(false);
+        $this->assertDatabaseHas('clients', ['id' => $this->client->id, 'height_cm' => null, 'weight_kg' => null]);
+    }
+
+    public function test_texts_of_a_session_done_before_the_refusal_are_not_kept_when_it_arrives_later(): void
+    {
+        $this->answer(false);
+        $this->syncPain('en-retard');
+        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'en-retard', 'comment' => null]);
+        $this->assertSame('', $this->client->workoutSessionLogs()->first()->sets['Squat'][0]['note']);
+
+        // Une séance faite après le refus garde son commentaire.
+        $this->travelTo('2026-01-14');
+        $this->answer(false);
+        $this->travelBack();
+        $this->syncPain('apres-refus');
+        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'apres-refus', 'comment' => 'commentaire de test']);
     }
 
     public function test_coach_can_erase_health_data_of_their_own_clients_only(): void

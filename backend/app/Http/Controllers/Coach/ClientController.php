@@ -12,6 +12,7 @@ use App\Services\HealthData;
 use App\Services\PasswordResetLinks;
 use App\Services\ProgramDefaults;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -38,8 +39,6 @@ class ClientController extends Controller
             'phone' => $data['phone'] ?? null,
             'sex' => $data['sex'] ?? null,
             'age' => $data['age'] ?? null,
-            'height_cm' => $data['heightCm'] ?? null,
-            'weight_kg' => $data['weightKg'] ?? null,
             'level' => $data['level'] ?? null,
             'program_duration_weeks' => $data['programDurationWeeks'] ?? null,
             'status' => 'invited',
@@ -90,6 +89,11 @@ class ClientController extends Controller
             if (array_key_exists($input, $data)) {
                 $mapped[$column] = $data[$input];
             }
+        }
+
+        // Poids et taille : seulement avec l'accord santé du client.
+        if (! $client->hasHealthConsent()) {
+            $mapped = Arr::except($mapped, HealthData::PROFILE_COLUMNS);
         }
 
         $client->update($mapped);

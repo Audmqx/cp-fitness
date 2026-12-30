@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useHealthConsent } from '@/stores/useHealthConsent'
 import { EMPTY_DRAFT, sameSet, type SetDraft, type SetSlot } from '@/lib/workout'
 
 interface RepSetRowProps {
@@ -20,6 +21,7 @@ export function RepSetRow({ slotIndex, setCount, targetReps, done, draft, onDraf
   // La série reste validée tant que la correction n'est pas enregistrée.
   const [editing, setEditing] = useState(() => Boolean(done) && draft !== EMPTY_DRAFT && !sameSet(done ?? EMPTY_DRAFT, draft))
   const number = slotIndex + 1
+  const healthConsent = useHealthConsent((state) => state.consent?.status === 'granted')
 
   function edit() {
     if (!done) return
@@ -95,7 +97,7 @@ export function RepSetRow({ slotIndex, setCount, targetReps, done, draft, onDraf
           <Input
             className="mt-2 h-11"
             aria-label={`Note de la série ${number}`}
-            placeholder="Note..."
+            placeholder={healthConsent ? 'Note...' : 'Note (rien sur votre santé)'}
             value={draft.note}
             onChange={(event) => onDraft({ ...draft, note: event.target.value })}
           />

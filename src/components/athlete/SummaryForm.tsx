@@ -107,7 +107,7 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
         />
         {healthConsent ? null : (
           <p id="comment-hint" className="mt-1 text-sm text-muted-foreground">
-            N’écrivez rien sur votre santé ici : vous n’avez pas donné votre accord pour ces données.
+            N’écrivez rien sur votre santé ici sans avoir donné votre accord pour ces données.
           </p>
         )}
       </div>

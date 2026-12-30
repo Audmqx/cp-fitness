@@ -6,12 +6,15 @@ use App\Models\Client;
 
 /**
  * Données de santé contenues dans le dossier d'un client (article 9 du RGPD) :
- * anamnèse santé, douleurs, bilan postural, allergies, masse grasse, bien-être (sommeil, énergie…),
- * fatigue et commentaires du suivi hebdo.
+ * anamnèse santé, douleurs, bilan postural, allergies, tests cardio, poids, taille, mensurations,
+ * bilan mensuel (sommeil, énergie…), fatigue et commentaires du suivi hebdo.
  */
 class HealthData
 {
-    private const KEYS = ['healthAnamnesis', 'painPoints', 'postureProtocol', 'wellbeing'];
+    /** Colonnes de la fiche client. */
+    public const PROFILE_COLUMNS = ['height_cm', 'weight_kg'];
+
+    private const KEYS = ['healthAnamnesis', 'painPoints', 'postureProtocol', 'measurements', 'wellbeing', 'monthlyMetrics'];
 
     /** Remplace les données de santé de $program par celles de $source. */
     public static function replaceWith(array $program, array $source): array
@@ -21,7 +24,7 @@ class HealthData
         }
 
         $program['nutritionAnamnesis']['allergies'] = $source['nutritionAnamnesis']['allergies'] ?? [];
-        $program['measurements']['bodyFat'] = $source['measurements']['bodyFat'] ?? null;
+        $program['physicalTests']['cardio'] = $source['physicalTests']['cardio'] ?? [];
 
         foreach ($program['weeklyTracking']['weeks'] ?? [] as $index => $week) {
             $stored = $source['weeklyTracking']['weeks'][$index] ?? [];
@@ -46,6 +49,8 @@ class HealthData
      */
     public static function erase(Client $client): void
     {
+        $client->update(array_fill_keys(self::PROFILE_COLUMNS, null));
+
         $program = $client->program()->first();
 
         if ($program) {
@@ -55,14 +60,21 @@ class HealthData
         $client->workoutSessionLogs()->update(['pain_present' => false, 'pain_zone' => null, 'comment' => null]);
 
         $client->workoutSessionLogs()->select(['id', 'sets'])->lazyById()->each(function ($log) {
-            $sets = $log->sets ?? [];
-            array_walk_recursive($sets, function (&$value, $key) {
-                $value = $key === 'note' ? '' : $value;
-            });
+            $sets = self::withoutNotes($log->sets ?? []);
 
             if ($sets !== ($log->sets ?? [])) {
                 $log->update(['sets' => $sets]);
             }
         });
+    }
+
+    /** Séries d'une séance sans les notes écrites par le client. */
+    public static function withoutNotes(array $sets): array
+    {
+        array_walk_recursive($sets, function (&$value, $key) {
+            $value = $key === 'note' ? '' : $value;
+        });
+
+        return $sets;
     }
 }

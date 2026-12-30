@@ -20,8 +20,6 @@ class StoreClientRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:50'],
             'sex' => ['nullable', 'string', 'max:20'],
             'age' => ['nullable', 'integer', 'min:0', 'max:150'],
-            'heightCm' => ['nullable', 'integer', 'min:0', 'max:300'],
-            'weightKg' => ['nullable', 'numeric', 'min:0', 'max:500'],
             'level' => ['nullable', 'string', 'max:50'],
             'programDurationWeeks' => ['nullable', 'integer', 'min:0', 'max:104'],
         ];

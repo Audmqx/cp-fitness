@@ -97,12 +97,10 @@ export function WeeklyTrackingTab({ client, program, onChange }: WeeklyTrackingT
   return (
     <div className="flex flex-col gap-6">
       {locked ? (
-        <div className="flex flex-col gap-2">
-          <HealthConsentNotice consent={client.healthConsent} />
-          <p className="text-sm text-muted-foreground">
-            Ici, seuls la fatigue et le commentaire sont bloqués. Vous pouvez toujours cocher les jours.
-          </p>
-        </div>
+        <HealthConsentNotice
+          consent={client.healthConsent}
+          lockedText="Sans l’accord du client, la fatigue et le commentaire sont bloqués. Vous pouvez toujours cocher les jours."
+        />
       ) : null}
       <Table>
         <TableHeader>

@@ -114,7 +114,7 @@ Auth client (guard `sanctum`, ability `client`):
 
 Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients` → liste `[{id,name,email,status,level,updatedAt}]`
-- `POST /api/coach/clients` `{name,email,phone,sex,age,heightCm,weightKg,level,programDurationWeeks}` → crée + génère `inviteLink`
+- `POST /api/coach/clients` `{name,email,phone,sex,age,level,programDurationWeeks}` → crée + génère `inviteLink`
 - `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`
@@ -136,9 +136,10 @@ Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
 - `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé, ainsi que les commentaires et les notes des séances
 - Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`,
-  `measurements.bodyFat`, `wellbeing`, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
+  `physicalTests.cardio`, `measurements`, `wellbeing`, `monthlyMetrics`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
   `painPresent`/`painZone` des séances. Sans accord, le serveur ignore ces champs (programme, import, synchro) et garde
-  ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord.
+  ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord, sauf pour une séance
+  faite avant un refus et envoyée après : ils sont alors retirés.
 - Un accord donné sur une ancienne version du texte ne compte plus : `status` repasse à `pending`. Un refus reste un refus.
 - Le profil client côté coach contient `healthConsent` (même forme).
 
