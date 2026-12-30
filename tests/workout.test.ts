@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildWorkoutPages, countDoneSets, movedRowKeys, parseNumber, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
+import { buildWorkoutPages, countDoneSets, movedRowKeys, parseNumber, sessionEnd, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
 
 const row = (exercise: string, sets: string, reps: string) => ({
   exercise,
@@ -79,4 +79,9 @@ test('compte la durée jusqu’à la fin des séries', () => {
   const start = Date.parse('2026-12-30T10:00:00Z')
   assert.equal(sessionMinutes(start, start + 52 * 60_000), 52)
   assert.equal(sessionMinutes(start, start + 5_000), 1)
+  // Étirements après la dernière série : comptés. Séance terminée le lendemain : arrêtée à la dernière série.
+  const lastSet = start + 45 * 60_000
+  assert.equal(sessionEnd(lastSet, lastSet + 10 * 60_000), lastSet + 10 * 60_000)
+  assert.equal(sessionEnd(lastSet, lastSet + 20 * 3_600_000), lastSet)
+  assert.equal(sessionEnd(null, start), start)
 })

@@ -140,6 +140,13 @@ export function movedRowKeys(pages: WorkoutPage[], slots: Record<string, SetSlot
   return Object.keys(slots).filter((rowKey) => !known.has(rowKey) && slots[rowKey].some(Boolean))
 }
 
+const COOL_DOWN_MS = 30 * 60_000
+
+/** Fin de séance : maintenant, ou la dernière série si le client termine bien plus tard (le lendemain par exemple). */
+export function sessionEnd(lastSetAt: number | null, now: number): number {
+  return lastSetAt !== null && now - lastSetAt > COOL_DOWN_MS ? lastSetAt : now
+}
+
 export function sessionMinutes(startedAt: number, endedAt: number): number {
   return Math.max(1, Math.round((endedAt - startedAt) / 60_000))
 }

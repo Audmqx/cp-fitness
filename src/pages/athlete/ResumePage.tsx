@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchClientWorkoutLogs } from '@/api/clientApi'
 import type { WorkoutLog } from '@/api/coachApi'
 import { RefusedNotice } from '@/components/athlete/RefusedNotice'
+import { getLastFinished } from '@/db/local'
 import { useQueuedLogs } from '@/hooks/useQueuedLogs'
 import type { QueuedLog } from '@/lib/local-data'
 
@@ -12,11 +13,12 @@ const RATING_LABELS: Record<number, string> = { 1: 'Difficile', 2: 'Correcte', 3
 
 type LatestSession =
   | { source: 'synced'; log: WorkoutLog }
-  | { source: 'queued'; log: QueuedLog }
+  | { source: 'queued' | 'sent'; log: QueuedLog }
   | null
 
 export function ResumePage() {
   const [latest, setLatest] = useState<LatestSession>(null)
+  const [unavailable, setUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Relu à chaque envoi, pour afficher « refusé » ou « reçu » dès que le serveur répond.
@@ -30,6 +32,7 @@ export function ResumePage() {
       try {
         const data = await fetchClientWorkoutLogs(1)
         if (cancelled) return
+        setUnavailable(false)
         const synced = data.data as WorkoutLog[]
         if (sortedQueued.length > 0 && (synced.length === 0 || sortedQueued[0].performedAt > synced[0].performedAt)) {
           setLatest({ source: 'queued', log: sortedQueued[0] })
@@ -39,7 +42,12 @@ export function ResumePage() {
           setLatest(null)
         }
       } catch {
-        if (!cancelled) setLatest(sortedQueued.length > 0 ? { source: 'queued', log: sortedQueued[0] } : null)
+        if (cancelled) return
+        setUnavailable(true)
+        const finished = getLastFinished()
+        if (sortedQueued.length > 0) setLatest({ source: 'queued', log: sortedQueued[0] })
+        // Séance reçue par le serveur, mais relecture impossible : la montrer quand même.
+        else if (finished) setLatest({ source: 'sent', log: finished })
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -52,6 +60,14 @@ export function ResumePage() {
 
   if (loading) {
     return <p className="text-sm text-muted-foreground">Chargement…</p>
+  }
+
+  if (!latest && unavailable) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Votre résumé ne peut pas s’afficher pour le moment. Vérifiez votre réseau, puis revenez sur cette page.
+      </p>
+    )
   }
 
   if (!latest) {

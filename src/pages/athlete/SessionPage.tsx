@@ -31,6 +31,7 @@ import {
   countTotalSets,
   findLastPerformance,
   movedRowKeys,
+  sessionEnd,
   sessionMinutes,
   setKey,
   summarizeSets,
@@ -60,6 +61,7 @@ export function SessionPage() {
   // Sans accord sur les données de santé, aucune douleur n'est gardée ni envoyée.
   const summary = useMemo(() => (healthRefused ? { ...answers, painPresent: false, painZone: '' } : answers), [answers, healthRefused])
   const [sessionStartAt, setSessionStartAt] = useState<number | null>(null)
+  // Heure de la dernière série, puis de la fin de séance.
   const [endedAt, setEndedAt] = useState<number | null>(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [resumeRecord, setResumeRecord] = useState<SavedSessionProgress | null>(null)
@@ -133,6 +135,7 @@ export function SessionPage() {
     setPhase('active')
     setPageIndex(0)
     setSessionStartAt(Date.now())
+    setEndedAt(null)
     setElapsedSeconds(0)
   }
 
@@ -172,6 +175,7 @@ export function SessionPage() {
     if (!draft) return
     const correcting = Boolean(slots[rowKey]?.[slotIndex])
     setSlot(rowKey, slotIndex, draft)
+    if (!correcting) setEndedAt(Date.now())
     if (restSeconds > 0 && !correcting) {
       setExerciseChrono(false)
       countdown.start(restSeconds, `Récup S${slotIndex + 1}`)
@@ -180,6 +184,7 @@ export function SessionPage() {
 
   function validateTimedSlot(rowKey: string, slotIndex: number, durationLabel: string) {
     setSlot(rowKey, slotIndex, { load: '', reps: durationLabel, note: '' })
+    setEndedAt(Date.now())
   }
 
   function startExerciseChrono(rowKey: string, slotIndex: number, seconds: number, label: string) {
@@ -200,7 +205,7 @@ export function SessionPage() {
   function handleConfirmFinish() {
     countdown.stop()
     setConfirmOpen(false)
-    setEndedAt(Date.now())
+    setEndedAt((lastSetAt) => sessionEnd(lastSetAt, Date.now()))
     setPhase('summary')
   }
 
@@ -461,10 +466,7 @@ export function SessionPage() {
         <SummaryForm
           summary={summary}
           onChange={(changes) => setAnswers((prev) => ({ ...prev, ...changes }))}
-          onBack={() => {
-            setEndedAt(null)
-            setPhase('active')
-          }}
+          onBack={() => setPhase('active')}
           onSubmit={() => void handleSubmitSummary()}
         />
       ) : null}
