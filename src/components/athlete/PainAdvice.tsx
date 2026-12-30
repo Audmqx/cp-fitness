@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react'
+
 /** Rappel affiché avant la séance, et sous « Douleur ou malaise ? » pendant les exercices. */
 export function StopRule() {
   return (
@@ -8,7 +10,7 @@ export function StopRule() {
       </p>
       <p className="mt-2">
         Douleur dans la poitrine, malaise, perte de connaissance ou difficulté anormale à respirer : arrêtez tout effort et
-        appelez le 15 ou le 112.
+        appelez le 15 ou le 112. Ne restez pas seul et ne conduisez pas.
       </p>
       <EmergencyLinks />
     </div>
@@ -18,8 +20,11 @@ export function StopRule() {
 /** Le même rappel, replié pour ne pas gêner la séance. */
 export function StopRuleToggle() {
   return (
-    <details className="rounded-lg border border-border/70 px-4">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Douleur ou malaise ?</summary>
+    <details className="group rounded-lg border border-border/70 px-4">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-medium">
+        Douleur ou malaise ?
+        <ChevronDown aria-hidden className="size-4 text-primary transition-transform group-open:rotate-180" />
+      </summary>
       <div className="pb-4">
         <StopRule />
       </div>
