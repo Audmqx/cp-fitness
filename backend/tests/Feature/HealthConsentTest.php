@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Models\Coach;
 use App\Models\HealthConsent;
-use App\Services\LegacyProgramImporter;
+use App\Services\ProgramDefaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -27,7 +27,7 @@ class HealthConsentTest extends TestCase
 
         $this->coach = Coach::create(['name' => 'Coach', 'email' => 'coach@example.com', 'password' => 'x']);
         $this->client = $this->coach->clients()->create(['name' => 'Client Test', 'status' => 'active']);
-        $this->client->program()->create(['data' => LegacyProgramImporter::emptyData()]);
+        $this->client->program()->create(['data' => ProgramDefaults::emptyData()]);
     }
 
     private function answer(bool $granted)
@@ -42,7 +42,7 @@ class HealthConsentTest extends TestCase
 
     private function programWithHealthData(): array
     {
-        $program = LegacyProgramImporter::emptyData();
+        $program = ProgramDefaults::emptyData();
         $program['objectives']['primary'] = 'Prise de muscle';
         $program['healthAnamnesis']['injuries'] = 'blessure de test';
         $program['painPoints'] = [['zone' => 'zone de test', 'type' => '', 'intensity' => '', 'trigger' => '']];
@@ -165,15 +165,6 @@ class HealthConsentTest extends TestCase
         Sanctum::actingAs($this->client, ['client']);
         $this->postJson('/api/client/health-consent', ['granted' => true, 'textVersion' => 'ancienne'])->assertStatus(422);
         $this->getJson('/api/client/health-consent')->assertJsonPath('status', 'pending');
-    }
-
-    public function test_import_leaves_health_data_out(): void
-    {
-        Sanctum::actingAs($this->coach, ['coach']);
-
-        $response = $this->postJson('/api/coach/clients/import', ['anamSante' => ['blessures' => 'blessure de test']])->assertOk();
-
-        $response->assertJsonPath('program.healthAnamnesis.injuries', '');
     }
 
     public function test_the_text_shown_on_the_site_matches_the_recorded_version(): void

@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\Coach;
-use App\Services\LegacyProgramImporter;
+use App\Services\ProgramDefaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -49,7 +49,7 @@ class InvoiceRemovalTest extends TestCase
     public function test_an_invoice_sent_by_an_old_page_is_ignored(): void
     {
         $client = $this->createClient();
-        $program = LegacyProgramImporter::emptyData() + ['invoice' => ['number' => 'TEST-1']];
+        $program = ProgramDefaults::emptyData() + ['invoice' => ['number' => 'TEST-1']];
 
         $this->putJson("/api/coach/clients/{$client->id}/program", $program)->assertOk()->assertJsonMissingPath('invoice');
 

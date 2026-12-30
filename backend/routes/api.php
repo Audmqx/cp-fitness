@@ -27,7 +27,6 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
 
     Route::get('/clients', [CoachClientController::class, 'index']);
     Route::post('/clients', [CoachClientController::class, 'store']);
-    Route::post('/clients/import', [CoachClientController::class, 'import']);
     Route::get('/clients/{client}', [CoachClientController::class, 'show']);
     Route::put('/clients/{client}', [CoachClientController::class, 'update']);
     Route::delete('/clients/{client}', [CoachClientController::class, 'destroy']);
