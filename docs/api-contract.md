@@ -51,6 +51,7 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
 {
   "objectives": { "primary": "", "secondary": "", "constraints": "", "healthNotes": "", "otherDetails": "", "motivation": "" },
   "measurements": { "waist": null, "hips": null, "bodyFat": null },
+  "metabolism": { "activityPro": "bureau", "activitySport": "s34", "activityNeat": "n0" }, // facultatif à l'enregistrement
   "nutritionAnamnesis": { "diet": "", "allergies": [], "aversions": "" },
   "healthAnamnesis": { "tags": [], "history": "", "medications": "", "injuries": "", "smoking": "", "alcohol": "" },
   "painPoints": [{ "zone": "", "type": "", "intensity": "", "trigger": "" }],
@@ -89,13 +90,15 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
 
 Auth coach (guard `sanctum`, ability `coach`):
 - `POST /api/coach/login` `{email,password}` → `{token}`
+  - Les deux connexions (coach et client) sont limitées à 5 essais par minute et 20 par heure pour une même adresse
+    e-mail depuis une même adresse IP, et à 20 essais par minute par adresse IP ; au-delà : 429 avec `Retry-After` (secondes)
 - `POST /api/coach/logout`
 - `GET /api/coach/me`
 - `PUT /api/coach/account` `{name,email,phone}`
 - `POST /api/coach/account/logo` (multipart) → `{logoUrl}`
 
 Auth client (guard `sanctum`, ability `client`):
-- `POST /api/client/activate` `{token,password}` → `{token}` (première connexion via lien d'invitation)
+- `POST /api/client/activate` `{token,password}` → `{token}` (première connexion via lien d'invitation) ; 422 si le lien a plus de 14 jours ou a déjà servi
 - `POST /api/client/login` `{email,password}` → `{token}`
 - `POST /api/client/forgot-password` `{email}` → 204 dans tous les cas (5 demandes par minute) ; envoie un lien `/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
 - `POST /api/client/reset-password` `{token,password}` → `{token}` ; 422 si le lien est expiré ou déjà utilisé ; déconnecte les autres appareils

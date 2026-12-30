@@ -11,7 +11,7 @@ use App\Http\Controllers\ClientPortal\ProgramController as ClientProgramControll
 use App\Http\Controllers\ClientPortal\WorkoutLogController as ClientWorkoutLogController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/coach/login', [CoachAuthController::class, 'login']);
+Route::post('/coach/login', [CoachAuthController::class, 'login'])->middleware('throttle:login');
 
 Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function () {
     Route::post('/logout', [CoachAuthController::class, 'logout']);
@@ -36,7 +36,7 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
 });
 
 Route::post('/client/activate', [ClientAuthController::class, 'activate']);
-Route::post('/client/login', [ClientAuthController::class, 'login']);
+Route::post('/client/login', [ClientAuthController::class, 'login'])->middleware('throttle:login');
 Route::post('/client/forgot-password', [ClientPasswordResetController::class, 'send'])->middleware('throttle:5,1');
 Route::post('/client/reset-password', [ClientPasswordResetController::class, 'reset']);
 

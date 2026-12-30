@@ -16,6 +16,8 @@ class SaveProgramRequest extends FormRequest
         return [
             'objectives' => ['present', 'array'],
             'measurements' => ['present', 'array'],
+            // Facultatif : une page coach restée ouverte pendant une mise à jour doit pouvoir enregistrer.
+            'metabolism' => ['sometimes', 'array'],
             'nutritionAnamnesis' => ['present', 'array'],
             'healthAnamnesis' => ['present', 'array'],
             'painPoints' => ['present', 'array'],
