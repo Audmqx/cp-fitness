@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Client;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -33,6 +34,7 @@ class ClientInviteMail extends Mailable
                 'clientName' => $this->clientName,
                 'coachName' => $this->coachName,
                 'inviteLink' => $this->inviteLink,
+                'validDays' => Client::INVITE_VALID_DAYS,
             ],
         );
     }

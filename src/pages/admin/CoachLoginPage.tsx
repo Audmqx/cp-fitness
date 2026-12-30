@@ -1,23 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { CONNECTION_ERROR } from '@/api/http'
+import { loginErrorMessage } from '@/lib/api-errors'
 import { toast } from 'sonner'
 import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCoachAuth } from '@/stores/useCoachAuth'
-
-function extractApiErrorMessage(error: unknown): string | undefined {
-  if (!axios.isAxiosError(error)) return undefined
-  if (!error.response) return CONNECTION_ERROR
-  const data = error.response?.data
-  if (data && typeof data === 'object' && 'message' in data && typeof data.message === 'string') {
-    return data.message
-  }
-  return undefined
-}
 
 export function CoachLoginPage() {
   const navigate = useNavigate()
@@ -32,8 +21,7 @@ export function CoachLoginPage() {
       await login(email, password)
       navigate('/admin')
     } catch (error) {
-      const message = extractApiErrorMessage(error)
-      toast.error(message ?? 'Identifiants invalides.')
+      toast.error(loginErrorMessage(error), { id: 'login' })
     }
   }
 

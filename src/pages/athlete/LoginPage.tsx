@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import axios from 'axios'
 import { toast } from 'sonner'
-import { CONNECTION_ERROR } from '@/api/http'
+import { loginErrorMessage } from '@/lib/api-errors'
 import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,8 +28,7 @@ export function LoginPage() {
       await login(email, password, rememberMe)
       navigate('/entrainement')
     } catch (error) {
-      const unreachable = axios.isAxiosError(error) && !error.response
-      toast.error(unreachable ? CONNECTION_ERROR : 'Identifiants incorrects')
+      toast.error(loginErrorMessage(error), { id: 'login' })
     }
   }
 

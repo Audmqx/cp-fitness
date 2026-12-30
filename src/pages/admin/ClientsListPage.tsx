@@ -152,7 +152,8 @@ export function ClientsListPage() {
                 <p className="text-sm text-muted-foreground">
                   {invitedByEmail
                     ? 'Un email d\u2019invitation a été envoyé au client. Vous pouvez aussi partager ce lien directement.'
-                    : "Partagez ce lien avec le client pour qu'il active son compte."}
+                    : "Partagez ce lien avec le client pour qu'il active son compte."}{' '}
+                  Il est valable 14 jours.
                 </p>
                 <Input readOnly value={inviteLink} onFocus={(event) => event.target.select()} />
                 <DialogFooter>

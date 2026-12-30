@@ -114,9 +114,15 @@ class ClientController extends Controller
         $data = DB::transaction(function () use ($client, $data) {
             $client = Client::lockForUpdate()->findOrFail($client->id);
 
+            $stored = $client->program?->data ?? LegacyProgramImporter::emptyData();
+
+            // Niveaux d'activité non envoyés : garder ceux déjà enregistrés.
+            if (! isset($data['metabolism']) && isset($stored['metabolism'])) {
+                $data['metabolism'] = $stored['metabolism'];
+            }
+
             // Sans accord du client, les données de santé envoyées sont ignorées.
             if (! $client->hasHealthConsent()) {
-                $stored = $client->program?->data ?? LegacyProgramImporter::emptyData();
                 $data = HealthData::replaceWith($data, $stored);
             }
 

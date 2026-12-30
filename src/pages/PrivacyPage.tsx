@@ -19,7 +19,7 @@ export function PrivacyPage() {
             demande avant un contrat.
           </li>
           <li>
-            <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, taille, poids, niveau, objectifs,
+            <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, taille, poids, niveau, activité au travail, au sport et au quotidien, objectifs,
             programmes (séances, planning, phases, nutrition), séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>

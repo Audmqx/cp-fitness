@@ -8,7 +8,8 @@ enregistrer vos séances et suivre votre progression — même hors-ligne en sal
 Activer mon compte
 @endcomponent
 
-Ce lien vous permet de définir votre mot de passe et d'accéder à votre programme.
+Ce lien vous permet de définir votre mot de passe et d'accéder à votre programme. Il est valable {{ $validDays }} jours
+et ne sert qu'une fois : passé ce délai, demandez un nouveau lien à votre coach.
 
 Si vous n'attendiez pas cet email, vous pouvez l'ignorer sans risque.
 
