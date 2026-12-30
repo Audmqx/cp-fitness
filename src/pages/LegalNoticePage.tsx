@@ -72,7 +72,11 @@ export function LegalNoticePage() {
       </LegalSection>
 
       <LegalSection title="Conseils sportifs et nutritionnels">
-        <p>Le coaching est réservé aux personnes de 18 ans et plus.</p>
+        <p>
+          Le coaching est réservé aux personnes de 18 ans et plus, pour des raisons de sécurité : les programmes de
+          musculation, qui peuvent être suivis sans la présence du coach, et les repères alimentaires sont conçus pour des
+          adultes.
+        </p>
         <p>
           Les contenus du site, dont les recettes, sont donnés à titre d’information et ne remplacent pas l’avis d’un
           médecin. En cas de problème de santé, d’allergie, de douleur ou de grossesse, demandez un avis médical avant

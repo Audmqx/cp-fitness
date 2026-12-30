@@ -147,7 +147,7 @@ const CLIENT_AREA = [
 const FAQ = [
   {
     question: 'Je débute, est-ce fait pour moi ?',
-    answer: 'Oui. L’accompagnement est ouvert à tous les niveaux et le programme est construit à partir du vôtre. Il est réservé aux personnes de 18 ans et plus.',
+    answer: 'Oui. L’accompagnement est ouvert à tous les niveaux et le programme est construit à partir du vôtre. Il est réservé aux personnes de 18 ans et plus, car les programmes et les repères alimentaires sont conçus pour des adultes.',
   },
   {
     question: 'Comment se passe le bilan offert ?',
