@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,15 +23,16 @@ interface ProfileTabProps {
   client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
-  onSaveClient: (payload: Partial<ClientProfile>) => Promise<void>
+  onSaveClient: (payload: Partial<ClientProfile>) => Promise<ClientProfile>
+  onDirtyChange: (dirty: boolean) => void
   onEraseHealthData: () => Promise<void>
 }
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 const SEXES = ['Homme', 'Femme']
 
-export function ProfileTab({ client, program, onChange, onSaveClient, onEraseHealthData }: ProfileTabProps) {
-  const [form, setForm] = useState({
+function formFromClient(client: ClientProfile) {
+  return {
     name: client.name,
     email: client.email ?? '',
     phone: client.phone ?? '',
@@ -41,7 +42,24 @@ export function ProfileTab({ client, program, onChange, onSaveClient, onEraseHea
     weightKg: client.weightKg != null ? String(client.weightKg) : '',
     level: client.level ?? '',
     programDurationWeeks: client.programDurationWeeks != null ? String(client.programDurationWeeks) : '',
-  })
+  }
+}
+
+export function ProfileTab({
+  client,
+  program,
+  onChange,
+  onSaveClient,
+  onDirtyChange,
+  onEraseHealthData,
+}: ProfileTabProps) {
+  const [form, setForm] = useState(() => formFromClient(client))
+  const dirty = JSON.stringify(form) !== JSON.stringify(formFromClient(client))
+
+  useEffect(() => {
+    onDirtyChange(dirty)
+  }, [dirty, onDirtyChange])
+
   const [savingClient, setSavingClient] = useState(false)
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -51,7 +69,7 @@ export function ProfileTab({ client, program, onChange, onSaveClient, onEraseHea
   async function handleSaveClient() {
     setSavingClient(true)
     try {
-      await onSaveClient({
+      const updated = await onSaveClient({
         name: form.name,
         email: form.email || null,
         phone: form.phone || null,
@@ -62,6 +80,8 @@ export function ProfileTab({ client, program, onChange, onSaveClient, onEraseHea
         level: form.level || null,
         programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
       })
+      // Garder ce qui a été tapé pendant l'enregistrement.
+      setForm((current) => (current === form ? formFromClient(updated) : current))
     } catch {
       toast.error("Échec de l'enregistrement du profil.")
     } finally {

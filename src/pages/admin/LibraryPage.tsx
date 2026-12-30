@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { fetchLibrary, saveLibrary, type LibraryData } from '@/api/coachApi'
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 
 type Exercise = LibraryData['exercises'][number]
 type Food = LibraryData['foods'][number]
@@ -25,8 +26,12 @@ const EXERCISE_FIELDS: { key: keyof Exercise; label: string }[] = [
 
 export function LibraryPage() {
   const [library, setLibrary] = useState<LibraryData | null>(null)
+  const [savedLibrary, setSavedLibrary] = useState<LibraryData | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+
+  const dirty = useMemo(() => JSON.stringify(library) !== JSON.stringify(savedLibrary), [library, savedLibrary])
+  useUnsavedChanges(dirty)
 
   useEffect(() => {
     let cancelled = false
@@ -34,7 +39,10 @@ export function LibraryPage() {
       setLoading(true)
       try {
         const data = await fetchLibrary()
-        if (!cancelled) setLibrary(data)
+        if (!cancelled) {
+          setLibrary(data)
+          setSavedLibrary(data)
+        }
       } catch {
         toast.error('Impossible de charger la bibliothèque.')
       } finally {
@@ -52,7 +60,9 @@ export function LibraryPage() {
     setSaving(true)
     try {
       const saved = await saveLibrary(library)
-      setLibrary(saved)
+      setSavedLibrary(saved)
+      // Garder ce qui a été tapé pendant l'enregistrement.
+      setLibrary((current) => (current === library ? saved : current))
       toast.success('Bibliothèque enregistrée.')
     } catch {
       toast.error("Échec de l'enregistrement de la bibliothèque.")
@@ -78,9 +88,16 @@ export function LibraryPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Bibliothèque</h1>
-        <Button onClick={handleSave} disabled={saving}>
-          {saving ? 'Enregistrement…' : 'Enregistrer'}
-        </Button>
+        <div className="flex items-center gap-3">
+          {dirty ? (
+            <span role="status" className="text-xs text-primary">
+              Non enregistré
+            </span>
+          ) : null}
+          <Button onClick={handleSave} disabled={saving}>
+            {saving ? 'Enregistrement…' : 'Enregistrer'}
+          </Button>
+        </div>
       </div>
 
       <Card>

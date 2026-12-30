@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { AdminLayout } from '@/components/admin/AdminLayout'
 import { AthleteLayout } from '@/components/athlete/AthleteLayout'
@@ -27,9 +27,9 @@ function AdminPageFallback() {
   return <p className="p-6 text-sm text-muted-foreground">Chargement…</p>
 }
 
-export default function App() {
+function AppRoutes() {
   return (
-    <BrowserRouter>
+    <>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/recettes" element={<RecipesPage />} />
@@ -84,6 +84,13 @@ export default function App() {
         </Route>
       </Routes>
       <Toaster />
-    </BrowserRouter>
+    </>
   )
+}
+
+// Un « data router » est nécessaire à useBlocker (avertissement avant de quitter sans enregistrer).
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }])
+
+export default function App() {
+  return <RouterProvider router={router} />
 }

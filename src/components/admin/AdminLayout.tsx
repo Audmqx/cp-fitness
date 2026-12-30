@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { confirmLeave } from '@/hooks/useUnsavedChanges'
 import { useCoachAuth } from '@/stores/useCoachAuth'
 
 export function AdminLayout() {
@@ -22,6 +23,7 @@ export function AdminLayout() {
             variant="ghost"
             size="sm"
             onClick={() => {
+              if (!confirmLeave()) return
               logout()
               navigate('/admin/login')
             }}

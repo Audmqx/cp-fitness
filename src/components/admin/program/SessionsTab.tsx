@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { BookmarkPlus, Library } from 'lucide-react'
+import { BookmarkPlus, Copy, Library } from 'lucide-react'
 import { toast } from 'sonner'
+import { CopySessionsDialog, type CopyRequest } from '@/components/admin/program/CopySessionsDialog'
 import { ExerciseLibraryPicker } from '@/components/admin/program/ExerciseLibraryPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,8 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { ProgramBlock, ProgramData, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
 import { useExerciseLibrary, type ExerciseLibrary } from '@/hooks/useExerciseLibrary'
 import { addRows, hasExercise, rowFromLibrary } from '@/lib/library'
+import { appendSessions, nextSessionId } from '@/lib/sessions'
 
 interface SessionsTabProps {
+  clientId: number
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
 }
@@ -26,19 +29,11 @@ const emptyRow: ProgramExerciseRow = {
   videoUrl: '',
 }
 
-function nextSessionId(sessions: ProgramSession[]) {
-  const used = new Set(sessions.map((session) => session.id))
-  for (let i = 0; i < 26; i++) {
-    const letter = String.fromCharCode(65 + i)
-    if (!used.has(letter)) return letter
-  }
-  return `S${sessions.length + 1}`
-}
-
-export function SessionsTab({ program, onChange }: SessionsTabProps) {
+export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
   const sessions = program.sessions
   const library = useExerciseLibrary()
   const [activeIndex, setActiveIndex] = useState(0)
+  const [copyOpen, setCopyOpen] = useState(false)
   const clampedIndex = Math.min(activeIndex, Math.max(sessions.length - 1, 0))
   const active = sessions[clampedIndex]
 
@@ -51,6 +46,25 @@ export function SessionsTab({ program, onChange }: SessionsTabProps) {
     updateSessions([...sessions, { id, label: `Séance ${id}`, subtitle: '', blocks: [] }])
     setActiveIndex(sessions.length)
   }
+
+  function duplicateSession(session: ProgramSession) {
+    updateSessions(appendSessions(sessions, [session], { keepPersonal: true }))
+    setActiveIndex(sessions.length)
+  }
+
+  function copyFromClient({ sessions: added, keepPersonal, planFrom }: CopyRequest) {
+    onChange({
+      sessions: appendSessions(sessions, added, { keepPersonal }),
+      ...(planFrom ? { phases: planFrom.phases, weeklySchedule: planFrom.weeklySchedule } : {}),
+    })
+    if (added.length > 0) setActiveIndex(sessions.length)
+    setCopyOpen(false)
+    toast.info('Copie ajoutée. Vérifiez-la, puis cliquez sur Enregistrer.')
+  }
+
+  const copyDialog = copyOpen ? (
+    <CopySessionsDialog clientId={clientId} onClose={() => setCopyOpen(false)} onCopy={copyFromClient} />
+  ) : null
 
   function removeSession(index: number) {
     updateSessions(sessions.filter((_, i) => i !== index))
@@ -74,9 +88,16 @@ export function SessionsTab({ program, onChange }: SessionsTabProps) {
     return (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">Aucune séance pour l'instant.</p>
-        <Button variant="outline" onClick={addSession} className="self-start">
-          + Ajouter une séance
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={addSession}>
+            + Ajouter une séance
+          </Button>
+          <Button variant="outline" onClick={() => setCopyOpen(true)}>
+            <Copy />
+            Copier depuis un autre client
+          </Button>
+        </div>
+        {copyDialog}
       </div>
     )
   }
@@ -98,7 +119,12 @@ export function SessionsTab({ program, onChange }: SessionsTabProps) {
         <Button variant="outline" size="sm" onClick={addSession}>
           + Séance
         </Button>
+        <Button variant="outline" size="sm" onClick={() => setCopyOpen(true)}>
+          <Copy />
+          Copier depuis un autre client
+        </Button>
       </div>
+      {copyDialog}
 
       {active && (
         <div className="flex flex-col gap-4 rounded-lg border p-4">
@@ -124,6 +150,9 @@ export function SessionsTab({ program, onChange }: SessionsTabProps) {
               disabled={clampedIndex === sessions.length - 1}
             >
               ↓
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => duplicateSession(active)}>
+              Dupliquer
             </Button>
             <Button variant="destructive" size="sm" onClick={() => removeSession(clampedIndex)}>
               Supprimer la séance

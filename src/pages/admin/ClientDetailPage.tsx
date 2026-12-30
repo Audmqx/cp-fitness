@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,7 @@ import { ProfileTab } from '@/components/admin/program/ProfileTab'
 import { ScheduleTab } from '@/components/admin/program/ScheduleTab'
 import { SessionsTab } from '@/components/admin/program/SessionsTab'
 import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
+import { discardUnsavedChanges, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { normalizeProgram } from '@/lib/program-defaults'
 
 // Chargées à la demande : ces onglets embarquent chart.js/jsPDF, inutiles tant que le coach
@@ -46,15 +47,25 @@ export function ClientDetailPage() {
   const navigate = useNavigate()
   const [client, setClient] = useState<ClientProfile | null>(null)
   const [program, setProgram] = useState<ProgramData | null>(null)
+  const [savedProgram, setSavedProgram] = useState<ProgramData | null>(null)
+  const [profileDirty, setProfileDirty] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+
+  const programDirty = useMemo(
+    () => JSON.stringify(program) !== JSON.stringify(savedProgram),
+    [program, savedProgram],
+  )
+  useUnsavedChanges(programDirty || profileDirty)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       const data = await fetchClient(clientId)
+      const loaded = normalizeProgram(data.program)
       setClient(data.client)
-      setProgram(normalizeProgram(data.program))
+      setProgram(loaded)
+      setSavedProgram(loaded)
     } catch {
       toast.error('Impossible de charger ce client.')
     } finally {
@@ -74,8 +85,10 @@ export function ClientDetailPage() {
     if (!program) return
     setSaving(true)
     try {
-      const saved = await saveProgram(clientId, program)
-      setProgram(normalizeProgram(saved))
+      const saved = normalizeProgram(await saveProgram(clientId, program))
+      setSavedProgram(saved)
+      // Garder ce qui a été tapé pendant l'enregistrement.
+      setProgram((current) => (current === program ? saved : current))
       toast.success('Programme enregistré.')
     } catch {
       toast.error("Échec de l'enregistrement du programme.")
@@ -88,6 +101,7 @@ export function ClientDetailPage() {
     const updated = await updateClient(clientId, payload)
     setClient(updated)
     toast.success('Profil enregistré.')
+    return updated
   }
 
   async function handleResendInvite() {
@@ -113,8 +127,10 @@ export function ClientDetailPage() {
     if (!confirmed) return
     try {
       const data = await eraseHealthData(clientId)
+      const loaded = normalizeProgram(data.program)
       setClient(data.client)
-      setProgram(normalizeProgram(data.program))
+      setProgram(loaded)
+      setSavedProgram(loaded)
       toast.success('Données de santé effacées.')
     } catch {
       toast.error("Échec de l'effacement.")
@@ -126,6 +142,7 @@ export function ClientDetailPage() {
     try {
       await deleteClient(clientId)
       toast.success('Client supprimé.')
+      discardUnsavedChanges()
       navigate('/admin')
     } catch {
       toast.error('Échec de la suppression.')
@@ -143,6 +160,11 @@ export function ClientDetailPage() {
           <p className="text-sm text-muted-foreground">{client.email ?? 'Pas encore activé'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {programDirty || profileDirty ? (
+            <span role="status" className="text-xs text-primary">
+              {programDirty ? 'Programme non enregistré' : 'Profil non enregistré'}
+            </span>
+          ) : null}
           <Button variant="outline" size="sm" onClick={handleResendInvite}>
             Renvoyer l'invitation
           </Button>
@@ -172,12 +194,14 @@ export function ClientDetailPage() {
           <TabsTrigger value="history">Historique</TabsTrigger>
           <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
-        <TabsContent value="profile">
+        {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}
+        <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden">
           <ProfileTab
             client={client}
             program={program}
             onChange={handleProgramChange}
             onSaveClient={handleSaveClient}
+            onDirtyChange={setProfileDirty}
             onEraseHealthData={handleEraseHealthData}
           />
         </TabsContent>
@@ -194,7 +218,7 @@ export function ClientDetailPage() {
           <ScheduleTab program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="sessions">
-          <SessionsTab program={program} onChange={handleProgramChange} />
+          <SessionsTab clientId={clientId} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="nutrition">
           <NutritionTab client={client} program={program} onChange={handleProgramChange} />
