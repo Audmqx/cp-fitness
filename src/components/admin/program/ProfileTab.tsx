@@ -419,9 +419,10 @@ export function ProfileTab({
               onChange={(event) => updateMeasurement('hips', event.target.value)}
             />
           </Field>
-          <Field label="Masse grasse (%)">
+          <Field label={client.healthConsent.status === 'granted' ? 'Masse grasse (%)' : 'Masse grasse (%) : accord santé requis'}>
             <Input
               type="number"
+              disabled={client.healthConsent.status !== 'granted'}
               value={program.measurements.bodyFat ?? ''}
               onChange={(event) => updateMeasurement('bodyFat', event.target.value)}
             />

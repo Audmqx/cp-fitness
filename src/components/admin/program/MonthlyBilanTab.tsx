@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import type { ProgramData } from '@/api/coachApi'
+import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import { WELLBEING_AXES } from '@/lib/protocols'
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
@@ -16,6 +17,7 @@ type WellbeingScore = Wellbeing[string]
 type Metric = ProgramData['monthlyMetrics'][number]
 
 interface MonthlyBilanTabProps {
+  client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
 }
@@ -23,7 +25,7 @@ interface MonthlyBilanTabProps {
 const DEFAULT_AXIS: WellbeingScore = { initial: 5, current: 5 }
 const emptyMetric: Metric = { label: 'Nouvelle métrique', start: 0, current: 0, unit: '', step: 0.1, direction: 'down' }
 
-export function MonthlyBilanTab({ program, onChange }: MonthlyBilanTabProps) {
+export function MonthlyBilanTab({ client, program, onChange }: MonthlyBilanTabProps) {
   const wellbeing = program.wellbeing
   const metrics = program.monthlyMetrics
 
@@ -47,7 +49,8 @@ export function MonthlyBilanTab({ program, onChange }: MonthlyBilanTabProps) {
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <h3 className="text-sm font-medium text-foreground">Bien-être</h3>
+        <h3 className="mb-3 text-sm font-medium text-foreground">Bien-être</h3>
+        <HealthConsentGate consent={client.healthConsent}>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {WELLBEING_AXES.map((axis) => {
             const value = wellbeing[axis.key] ?? DEFAULT_AXIS
@@ -108,6 +111,7 @@ export function MonthlyBilanTab({ program, onChange }: MonthlyBilanTabProps) {
             }}
           />
         </div>
+        </HealthConsentGate>
       </section>
 
       <section>

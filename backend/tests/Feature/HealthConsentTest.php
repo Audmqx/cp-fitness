@@ -48,6 +48,9 @@ class HealthConsentTest extends TestCase
         $program['painPoints'] = [['zone' => 'zone de test', 'type' => '', 'intensity' => '', 'trigger' => '']];
         $program['postureProtocol']['observation'] = 'posture de test';
         $program['nutritionAnamnesis']['allergies'] = ['nuts'];
+        $program['measurements'] = ['waist' => 80, 'hips' => 95, 'bodyFat' => 18];
+        $program['wellbeing']['sommeil'] = ['initial' => 3, 'current' => 4];
+        $program['weeklyTracking']['weeks'] = [['daysDone' => [true, false, true], 'fatigueScore' => 4, 'comment' => 'semaine de test']];
 
         return $program;
     }
@@ -66,10 +69,11 @@ class HealthConsentTest extends TestCase
         $this->postJson('/api/client/workout-logs/sync', ['logs' => [[
             'clientUuid' => $uuid,
             'performedAt' => '2026-01-15T10:00:00Z',
-            'sets' => ['Squat' => [['load' => '60', 'reps' => '8', 'note' => '']]],
+            'sets' => ['Squat' => [['load' => '60', 'reps' => '8', 'note' => 'note de test']]],
             'totalSets' => 1,
             'painPresent' => true,
             'painZone' => 'zone de test',
+            'comment' => 'commentaire de test',
         ]]])->assertOk();
     }
 
@@ -86,6 +90,11 @@ class HealthConsentTest extends TestCase
         $this->assertSame([], $program['painPoints']);
         $this->assertSame('', $program['postureProtocol']['observation']);
         $this->assertSame([], $program['nutritionAnamnesis']['allergies']);
+        $this->assertNull($program['measurements']['bodyFat']);
+        $this->assertSame(['initial' => 5, 'current' => 5], $program['wellbeing']['sommeil']);
+        // Le reste du suivi est gardé.
+        $this->assertSame(80, $program['measurements']['waist']);
+        $this->assertSame(['daysDone' => [true, false, true], 'fatigueScore' => 0, 'comment' => ''], $program['weeklyTracking']['weeks'][0]);
     }
 
     public function test_health_data_is_ignored_until_the_client_agrees(): void
@@ -95,7 +104,7 @@ class HealthConsentTest extends TestCase
 
         $this->assertNoHealthData();
         $this->assertSame('Prise de muscle', $this->storedProgram()['objectives']['primary']);
-        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'avant', 'pain_present' => false, 'pain_zone' => null]);
+        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'avant', 'pain_present' => false, 'pain_zone' => null, 'comment' => 'commentaire de test']);
     }
 
     public function test_health_data_is_saved_after_agreement_and_coach_sees_it(): void
@@ -109,7 +118,32 @@ class HealthConsentTest extends TestCase
         Sanctum::actingAs($this->coach, ['coach']);
         $this->getJson("/api/coach/clients/{$this->client->id}")
             ->assertJsonPath('client.healthConsent.status', 'granted')
-            ->assertJsonPath('program.painPoints.0.zone', 'zone de test');
+            ->assertJsonPath('program.painPoints.0.zone', 'zone de test')
+            ->assertJsonPath('program.measurements.bodyFat', 18)
+            ->assertJsonPath('program.wellbeing.sommeil.current', 4)
+            ->assertJsonPath('program.weeklyTracking.weeks.0.fatigueScore', 4);
+    }
+
+    public function test_an_agreement_on_an_older_text_is_asked_again_and_a_refusal_stays(): void
+    {
+        $this->client->healthConsents()->create(['granted' => true, 'text_version' => 'ancienne']);
+        $this->client->program()->first()->update(['data' => $this->programWithHealthData()]);
+
+        Sanctum::actingAs($this->client, ['client']);
+        $this->getJson('/api/client/health-consent')->assertJson(['status' => 'pending', 'answeredAt' => null]);
+
+        // Rien de nouveau n'est enregistré, rien n'est effacé avant la réponse.
+        $changed = $this->programWithHealthData();
+        $changed['measurements']['bodyFat'] = 25;
+        $changed['weeklyTracking']['weeks'][0]['fatigueScore'] = 1;
+        Sanctum::actingAs($this->coach, ['coach']);
+        $this->putJson("/api/coach/clients/{$this->client->id}/program", $changed)->assertOk()
+            ->assertJsonPath('measurements.bodyFat', 18)
+            ->assertJsonPath('weeklyTracking.weeks.0.fatigueScore', 4);
+
+        $this->client->healthConsents()->create(['granted' => false, 'text_version' => 'ancienne']);
+        Sanctum::actingAs($this->client, ['client']);
+        $this->getJson('/api/client/health-consent')->assertJsonPath('status', 'refused');
     }
 
     public function test_withdrawal_erases_health_data_but_keeps_the_rest_and_the_proof(): void
@@ -122,7 +156,8 @@ class HealthConsentTest extends TestCase
 
         $this->assertNoHealthData();
         $this->assertSame('Prise de muscle', $this->storedProgram()['objectives']['primary']);
-        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'seance', 'pain_present' => false, 'pain_zone' => null]);
+        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'seance', 'pain_present' => false, 'pain_zone' => null, 'comment' => null]);
+        $this->assertSame(['Squat' => [['load' => '60', 'reps' => '8', 'note' => '']]], $this->client->workoutSessionLogs()->first()->sets);
         $this->assertSame(2, $this->client->healthConsents()->count());
 
         $this->saveProgram();

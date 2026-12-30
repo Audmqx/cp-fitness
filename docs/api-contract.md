@@ -134,10 +134,12 @@ Client (app Workout, auth client requise):
 
 Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
-- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé
-- Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`, et
+- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé, ainsi que les commentaires et les notes des séances
+- Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`,
+  `measurements.bodyFat`, `wellbeing`, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
   `painPresent`/`painZone` des séances. Sans accord, le serveur ignore ces champs (programme, import, synchro) et garde
-  ceux déjà enregistrés jusqu'à la réponse du client.
+  ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord.
+- Un accord donné sur une ancienne version du texte ne compte plus : `status` repasse à `pending`. Un refus reste un refus.
 - Le profil client côté coach contient `healthConsent` (même forme).
 
 ## Conventions
