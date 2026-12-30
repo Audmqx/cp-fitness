@@ -32,7 +32,8 @@ export function TextPageCard({ page }: { page: Extract<WorkoutPage, { type: 'tex
           <CardContent className="flex items-center justify-center gap-4 pt-0">
             <Button
               variant="outline"
-              size="icon"
+              className="size-11"
+              aria-label="Ligne précédente"
               disabled={lineIndex === 0}
               onClick={() => setLineIndex((current) => current - 1)}
             >
@@ -43,7 +44,8 @@ export function TextPageCard({ page }: { page: Extract<WorkoutPage, { type: 'tex
             </span>
             <Button
               variant="outline"
-              size="icon"
+              className="size-11"
+              aria-label="Ligne suivante"
               disabled={lineIndex === page.lines.length - 1}
               onClick={() => setLineIndex((current) => current + 1)}
             >

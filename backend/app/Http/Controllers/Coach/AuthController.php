@@ -25,7 +25,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $coach->createToken('coach-app', ['coach'])->plainTextToken;
+        $token = $coach->openSession('coach-app', 'coach');
 
         return response()->json(['token' => $token]);
     }

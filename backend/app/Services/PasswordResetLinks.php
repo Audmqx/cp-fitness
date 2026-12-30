@@ -9,6 +9,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -18,6 +19,9 @@ use Throwable;
 class PasswordResetLinks
 {
     public const EXPIRES_IN_MINUTES = 60;
+
+    /** Au-delà, rien n'est envoyé : le dernier lien reçu reste valable. */
+    public const MAX_PER_HOUR = 5;
 
     private function __construct(
         private string $table,
@@ -42,6 +46,11 @@ class PasswordResetLinks
             return;
         }
 
+        $limiterKey = $this->table.'|'.$owner->id;
+        if (RateLimiter::tooManyAttempts($limiterKey, self::MAX_PER_HOUR)) {
+            return;
+        }
+
         $token = Str::random(64);
 
         try {
@@ -56,6 +65,7 @@ class PasswordResetLinks
                 resetLink: rtrim(config('app.frontend_url'), '/').$this->path.$token,
                 expiresInMinutes: self::EXPIRES_IN_MINUTES,
             ));
+            RateLimiter::hit($limiterKey, 3600);
         } catch (Throwable $exception) {
             // Permet de redemander un lien tout de suite.
             $this->forget($owner);

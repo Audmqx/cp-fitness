@@ -1,13 +1,12 @@
 import { create } from 'zustand'
 import { answerHealthConsent, fetchHealthConsent } from '@/api/clientApi'
+import { HEALTH_CONSENT_KEY } from '@/api/http'
+import { forgetLocalPain } from '@/db/local'
 import type { HealthConsent } from '@/lib/health-consent'
-
-// Gardé sur l'appareil pour que l'écran de fin de séance reste juste sans réseau.
-const STORAGE_KEY = 'cp-health-consent'
 
 function readStored(): HealthConsent | null {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as HealthConsent | null
+    return JSON.parse(localStorage.getItem(HEALTH_CONSENT_KEY) ?? 'null') as HealthConsent | null
   } catch {
     return null
   }
@@ -22,21 +21,23 @@ interface HealthConsentState {
 }
 
 export const useHealthConsent = create<HealthConsentState>((set) => {
-  function save(consent: HealthConsent) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(consent))
+  async function save(consent: HealthConsent) {
+    localStorage.setItem(HEALTH_CONSENT_KEY, JSON.stringify(consent))
     set({ consent })
+    // Accord absent ou retiré, même depuis un autre appareil.
+    if (consent.status !== 'granted') await forgetLocalPain()
   }
 
   return {
     consent: readStored(),
     async load() {
-      save(await fetchHealthConsent())
+      await save(await fetchHealthConsent())
     },
     async answer(granted) {
-      save(await answerHealthConsent(granted))
+      await save(await answerHealthConsent(granted))
     },
     clear() {
-      localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(HEALTH_CONSENT_KEY)
       set({ consent: null })
     },
   }
