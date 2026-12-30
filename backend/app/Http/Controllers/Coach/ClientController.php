@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Services\HealthData;
 use App\Services\LegacyProgramImporter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -63,7 +64,8 @@ class ClientController extends Controller
 
         return response()->json([
             'client' => $client->toProfileArray(),
-            'program' => optional($client->program)->data ?? LegacyProgramImporter::emptyData(),
+            // Les anciens devis/factures restent en base mais ne sont plus affichés (facturation faite dans Abby).
+            'program' => Arr::except(optional($client->program)->data ?? LegacyProgramImporter::emptyData(), 'invoice'),
         ]);
     }
 
@@ -114,13 +116,18 @@ class ClientController extends Controller
         $data = DB::transaction(function () use ($client, $data) {
             $client = Client::lockForUpdate()->findOrFail($client->id);
 
+            $stored = $client->program?->data ?? LegacyProgramImporter::emptyData();
+
             // Sans accord du client, les données de santé envoyées sont ignorées.
             if (! $client->hasHealthConsent()) {
-                $stored = $client->program?->data ?? LegacyProgramImporter::emptyData();
                 $data = HealthData::replaceWith($data, $stored);
             }
 
-            $client->program()->updateOrCreate(['client_id' => $client->id], ['data' => $data]);
+            // Un devis ou une facture déjà enregistré ne doit pas être effacé par une simple sauvegarde.
+            $client->program()->updateOrCreate(
+                ['client_id' => $client->id],
+                ['data' => $data + Arr::only($stored, 'invoice')],
+            );
 
             return $data;
         });

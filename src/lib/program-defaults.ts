@@ -35,17 +35,6 @@ export function normalizeProgram(program: ProgramData): ProgramData {
     },
     wellbeing: program.wellbeing ?? {},
     monthlyMetrics: program.monthlyMetrics ?? [],
-    invoice: {
-      number: program.invoice?.number ?? '',
-      date: program.invoice?.date ?? '',
-      type: program.invoice?.type ?? 'Devis',
-      validity: program.invoice?.validity ?? '30 jours',
-      provider: program.invoice?.provider ?? '',
-      client: program.invoice?.client ?? '',
-      notes: program.invoice?.notes ?? '',
-      tvaPercent: program.invoice?.tvaPercent ?? 0,
-      lines: program.invoice?.lines ?? [],
-    },
     nutrition: {
       ...program.nutrition,
       macros: {
