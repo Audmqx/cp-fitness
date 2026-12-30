@@ -28,7 +28,6 @@ import { normalizeProgram } from '@/lib/program-defaults'
 // Chargées à la demande : ces onglets embarquent chart.js/jsPDF, inutiles tant que le coach
 // n'y clique pas.
 const ExportTab = lazy(() => import('@/components/admin/program/ExportTab').then((m) => ({ default: m.ExportTab })))
-const InvoiceTab = lazy(() => import('@/components/admin/program/InvoiceTab').then((m) => ({ default: m.InvoiceTab })))
 const MonthlyBilanTab = lazy(() =>
   import('@/components/admin/program/MonthlyBilanTab').then((m) => ({ default: m.MonthlyBilanTab })),
 )
@@ -190,7 +189,6 @@ export function ClientDetailPage() {
           <TabsTrigger value="tracking">Suivi hebdo</TabsTrigger>
           <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>
           <TabsTrigger value="onerm">1RM</TabsTrigger>
-          <TabsTrigger value="invoice">Devis/Facture</TabsTrigger>
           <TabsTrigger value="history">Historique</TabsTrigger>
           <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
@@ -240,11 +238,6 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="onerm">
           <OneRmTab />
-        </TabsContent>
-        <TabsContent value="invoice">
-          <Suspense fallback={<TabFallback />}>
-            <InvoiceTab client={client} program={program} onChange={handleProgramChange} />
-          </Suspense>
         </TabsContent>
         <TabsContent value="history">
           <WorkoutHistoryTab clientId={clientId} />

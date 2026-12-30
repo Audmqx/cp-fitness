@@ -84,8 +84,7 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
     "recovery": { "initial": 0, "current": 0 }, "motivation": { "initial": 0, "current": 0 },
     "nutrition": { "initial": 0, "current": 0 }, "hydration": { "initial": 0, "current": 0 }
   },
-  "monthlyMetrics": [{ "label": "", "start": 0, "current": 0, "unit": "", "step": 0, "direction": "" }],
-  "invoice": { "lines": [{ "description": "", "qty": 0, "unitPrice": 0 }] }
+  "monthlyMetrics": [{ "label": "", "start": 0, "current": 0, "unit": "", "step": 0, "direction": "" }]
 }
 ```
 
@@ -117,7 +116,7 @@ Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`
-- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel)
+- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
 - `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, renvoie comme `GET /api/coach/clients/{id}`
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
@@ -127,7 +126,7 @@ Coach — bibliothèque perso:
 - `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo, facture) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 

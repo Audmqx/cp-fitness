@@ -61,17 +61,6 @@ class ProgramDefaults
                 'hydra' => ['initial' => 5, 'current' => 5],
             ],
             'monthlyMetrics' => [],
-            'invoice' => [
-                'number' => '',
-                'date' => '',
-                'type' => 'Devis',
-                'validity' => '30 jours',
-                'provider' => '',
-                'client' => '',
-                'notes' => '',
-                'tvaPercent' => 0,
-                'lines' => [],
-            ],
         ];
     }
 }
