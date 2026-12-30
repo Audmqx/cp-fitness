@@ -125,8 +125,8 @@ export function ProfileTab({
   const age = Number(form.age) || 0
 
   const energyProfile = { weightKg, heightCm, age, sex: form.sex, healthTags: program.healthAnamnesis.tags }
-  const blocker = energyBlocker(energyProfile)
-  const bmr = calculateBmr(energyProfile)
+  const blocker = locked ? 'Disponible après l’accord santé du client, car le poids et la taille sont nécessaires.' : energyBlocker(energyProfile)
+  const bmr = locked ? null : calculateBmr(energyProfile)
   const napX = useMemo(
     () => napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
     [program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat],
@@ -302,6 +302,9 @@ export function ProfileTab({
 
       <section className="rounded-lg border p-4">
         <h3 className="mb-3 text-sm font-semibold">Objectifs</h3>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Rien sur la santé ici, y compris dans « Contraintes » et « Historique sportif » : ces textes ne sont pas effacés si le client retire son accord.
+        </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Objectif principal">
             <Textarea value={program.objectives.primary} onChange={(event) => updateObjective('primary', event.target.value)} />

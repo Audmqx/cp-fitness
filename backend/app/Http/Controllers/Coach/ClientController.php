@@ -138,7 +138,8 @@ class ClientController extends Controller
 
             $client->program()->updateOrCreate(['client_id' => $client->id], ['data' => $data]);
 
-            return $data;
+            // Le coach doit savoir si l'accord a changé pendant sa saisie.
+            return [...$data, 'healthConsent' => $client->toProfileArray()['healthConsent']];
         });
 
         return response()->json($data);

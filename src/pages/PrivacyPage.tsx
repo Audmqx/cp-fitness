@@ -20,7 +20,7 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
-            programmes (séances, planning, phases, nutrition), séances réalisées, charges, tests de force, notes et commentaires. Ces données servent à créer votre compte, à
+            programmes (séances, planning, phases, idées de repas), séances réalisées, charges, tests de force, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
@@ -43,7 +43,7 @@ export function PrivacyPage() {
           Pour adapter les séances et les repères alimentaires, et limiter les risques, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, et des observations sur votre
           posture. Il peut aussi vous être demandé votre poids, votre taille, vos tours de taille et de hanches, votre masse grasse, des tests cardio, des mesures de suivi,
-          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Vos repères de calories sont calculés à partir de ces informations. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
+          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Vos objectifs de calories, protéines, glucides et lipides sont calculés à partir de ces informations et protégés de la même façon. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>

@@ -7,12 +7,12 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, tests cardio, sommeil, énergie, fatigue, ressenti) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
+  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, objectifs de calories, tests cardio, sommeil, énergie, fatigue, ressenti) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
 
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, tours de taille et de hanches, masse grasse, tests cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, tours de taille et de hanches, masse grasse, tests cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Vos objectifs de calories, protéines, glucides et lipides, calculés avec votre poids.',
   },
   {
     title: 'À quoi ça sert',

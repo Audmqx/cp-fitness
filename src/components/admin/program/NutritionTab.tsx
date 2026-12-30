@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import { calculateBmr, calculateMacros, energyBlocker, energyTargets, napMultiplier } from '@/lib/protocols'
 
 type Nutrition = ProgramData['nutrition']
@@ -73,9 +74,10 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     sex: client.sex ?? '',
     healthTags: program.healthAnamnesis.tags,
   }
-  const blocker = energyBlocker(profile)
+  const locked = client.healthConsent.status !== 'granted'
+  const blocker = locked ? 'Disponible après l’accord santé du client, car le poids et la taille sont nécessaires.' : energyBlocker(profile)
   const targets = energyTargets(
-    calculateBmr(profile),
+    locked ? null : calculateBmr(profile),
     napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
   )
 
@@ -147,6 +149,10 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Objectifs du jour</h3>
+        <HealthConsentGate
+          consent={client.healthConsent}
+          lockedText="Les calories et macros se calculent avec le poids : saisie possible après l’accord du client dans son espace."
+        >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {MACROS.map(({ key, label }) => (
             <div key={key} className="flex flex-col gap-1.5">
@@ -161,6 +167,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
             </div>
           ))}
         </div>
+        </HealthConsentGate>
       </section>
 
       <section>

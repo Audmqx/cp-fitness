@@ -97,10 +97,11 @@ export function RepSetRow({ slotIndex, setCount, targetReps, done, draft, onDraf
           <Input
             className="mt-2 h-11"
             aria-label={`Note de la série ${number}`}
-            placeholder={healthConsent ? 'Note...' : 'Note (rien sur votre santé)'}
+            placeholder="Note..."
             value={draft.note}
             onChange={(event) => onDraft({ ...draft, note: event.target.value })}
           />
+          {!healthConsent ? <p className="mt-1 text-xs text-muted-foreground">N’écrivez rien sur votre santé.</p> : null}
           {!draft.reps.trim() && (draft.load.trim() || draft.note.trim()) ? (
             <p className="mt-2 text-xs text-muted-foreground">Indiquez vos reps pour valider la série.</p>
           ) : null}

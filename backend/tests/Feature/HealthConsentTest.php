@@ -52,6 +52,8 @@ class HealthConsentTest extends TestCase
         $program['monthlyMetrics'] = [['label' => 'mesure de test', 'start' => 1, 'current' => 2]];
         $program['physicalTests'] = ['cardio' => [['test' => 'cardio de test']], 'strength' => [['test' => 'force de test']]];
         $program['wellbeing']['sommeil'] = ['initial' => 3, 'current' => 4];
+        $program['nutrition']['macros'] = ['kcal' => 2200, 'protein' => 144, 'carbs' => 226, 'fat' => 80, 'fiber' => 31];
+        $program['nutrition']['rules'] = ['regle de test'];
         $program['weeklyTracking']['weeks'] = [['daysDone' => [true, false, true], 'fatigueScore' => 4, 'comment' => 'semaine de test']];
 
         return $program;
@@ -96,7 +98,10 @@ class HealthConsentTest extends TestCase
         $this->assertSame([], $program['monthlyMetrics']);
         $this->assertSame([], $program['physicalTests']['cardio']);
         $this->assertSame(['initial' => 5, 'current' => 5], $program['wellbeing']['sommeil']);
+        $this->assertSame(['kcal' => 0, 'protein' => 0, 'carbs' => 0, 'fat' => 0], $program['nutrition']['macros']);
         // Le reste du suivi est gardé.
+        $this->assertSame(['regle de test'], $program['nutrition']['rules']);
+        $this->assertArrayNotHasKey('healthConsent', $program);
         $this->assertSame([['test' => 'force de test']], $program['physicalTests']['strength']);
         $this->assertSame(['daysDone' => [true, false, true], 'fatigueScore' => 0, 'comment' => ''], $program['weeklyTracking']['weeks'][0]);
     }
@@ -114,7 +119,8 @@ class HealthConsentTest extends TestCase
     public function test_health_data_is_saved_after_agreement_and_coach_sees_it(): void
     {
         $this->answer(true)->assertJsonPath('status', 'granted');
-        $this->saveProgram()->assertJsonPath('healthAnamnesis.injuries', 'blessure de test');
+        $this->saveProgram()->assertJsonPath('healthAnamnesis.injuries', 'blessure de test')
+            ->assertJsonPath('nutrition.macros.kcal', 2200)->assertJsonPath('healthConsent.status', 'granted');
         $this->syncPain('apres');
 
         $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'apres', 'pain_present' => true]);
@@ -164,7 +170,7 @@ class HealthConsentTest extends TestCase
         $this->assertSame(['Squat' => [['load' => '60', 'reps' => '8', 'note' => '']]], $this->client->workoutSessionLogs()->first()->sets);
         $this->assertSame(2, $this->client->healthConsents()->count());
 
-        $this->saveProgram();
+        $this->saveProgram()->assertJsonPath('healthConsent.status', 'refused');
         $this->assertNoHealthData();
     }
 
