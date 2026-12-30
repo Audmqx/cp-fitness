@@ -11,6 +11,7 @@ import type { ProgramBlock, ProgramData, ProgramExerciseRow, ProgramSession } fr
 import { useExerciseLibrary, type ExerciseLibrary } from '@/hooks/useExerciseLibrary'
 import { addRows, hasExercise, rowFromLibrary } from '@/lib/library'
 import { appendSessions, nextSessionId } from '@/lib/sessions'
+import { cn } from '@/lib/utils'
 
 interface SessionsTabProps {
   clientId: number
@@ -129,11 +130,11 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
       {active && (
         <div className="flex flex-col gap-4 rounded-lg border p-4">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex basis-full flex-col gap-1.5 sm:basis-auto">
               <Label>Nom</Label>
               <Input value={active.label} onChange={(event) => updateSession(clampedIndex, { label: event.target.value })} />
             </div>
-            <div className="flex flex-1 flex-col gap-1.5">
+            <div className="flex flex-1 basis-full flex-col gap-1.5 sm:basis-0">
               <Label>Sous-titre</Label>
               <Input
                 value={active.subtitle}
@@ -198,7 +199,7 @@ function BlocksEditor({ blocks, library, onChange }: BlocksEditorProps) {
       {blocks.map((block, index) => (
         <div key={index} className="rounded-lg border p-3">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-1 flex-col gap-1.5">
+            <div className="flex flex-1 basis-full flex-col gap-1.5 sm:basis-0">
               <Label>Titre du bloc</Label>
               <Input value={block.title} onChange={(event) => update(index, { title: event.target.value })} />
             </div>
@@ -259,15 +260,16 @@ function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (line
   )
 }
 
-const ROW_FIELDS: { key: keyof ProgramExerciseRow; label: string }[] = [
-  { key: 'exercise', label: 'Exercice' },
-  { key: 'sets', label: 'Séries' },
-  { key: 'reps', label: 'Reps' },
-  { key: 'rir', label: 'RIR' },
-  { key: 'rest', label: 'Repos' },
-  { key: 'load', label: 'Charge' },
-  { key: 'note', label: 'Note' },
-  { key: 'videoUrl', label: 'Vidéo' },
+/** `span` : largeur de la case dans la fiche affichée sur téléphone et tablette (grille de 6 colonnes). */
+const ROW_FIELDS: { key: keyof ProgramExerciseRow; label: string; span: string }[] = [
+  { key: 'exercise', label: 'Exercice', span: 'col-span-6' },
+  { key: 'sets', label: 'Séries', span: 'col-span-2' },
+  { key: 'reps', label: 'Reps', span: 'col-span-2' },
+  { key: 'rir', label: 'RIR', span: 'col-span-2' },
+  { key: 'rest', label: 'Repos', span: 'col-span-3' },
+  { key: 'load', label: 'Charge', span: 'col-span-3' },
+  { key: 'note', label: 'Note', span: 'col-span-6' },
+  { key: 'videoUrl', label: 'Vidéo', span: 'col-span-6' },
 ]
 
 interface ExerciseRowsEditorProps {
@@ -295,52 +297,87 @@ function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps
     onChange(rows.filter((_, i) => i !== index))
   }
 
+  function rowActions(row: ProgramExerciseRow, index: number) {
+    return (
+      <div className="flex gap-1">
+        <Button
+          variant="destructive"
+          size="icon-sm"
+          aria-label="Supprimer l'exercice"
+          onClick={() => remove(index)}
+        >
+          ✕
+        </Button>
+        {library.exercises && row.exercise.trim() && !hasExercise(library.exercises, row.exercise) ? (
+          <Button
+            variant="outline"
+            size="icon-sm"
+            disabled={library.saving}
+            aria-label="Ajouter à la bibliothèque"
+            title="Ajouter à la bibliothèque"
+            onClick={() => void library.addFromRow(row)}
+          >
+            <BookmarkPlus />
+          </Button>
+        ) : null}
+      </div>
+    )
+  }
+
   return (
-    <div className="mt-3 overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {ROW_FIELDS.map((field) => (
-              <TableHead key={field.key}>{field.label}</TableHead>
-            ))}
-            <TableHead />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row, index) => (
-            <TableRow key={index}>
+    <div className="mt-3">
+      <ul className="flex flex-col gap-3 lg:hidden">
+        {rows.map((row, index) => (
+          <li key={index} className="rounded-lg border bg-muted/30 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-primary">Exercice {index + 1}</span>
+              {rowActions(row, index)}
+            </div>
+            <div className="grid grid-cols-6 gap-3">
               {ROW_FIELDS.map((field) => (
-                <TableCell key={field.key}>
+                <label key={field.key} className={cn('flex min-w-0 flex-col gap-1 text-xs text-muted-foreground', field.span)}>
+                  {field.label}
                   <Input
-                    className="min-w-24"
+                    className="text-foreground"
                     value={row[field.key]}
                     onChange={(event) => update(index, { [field.key]: event.target.value })}
                   />
-                </TableCell>
+                </label>
               ))}
-              <TableCell>
-                <div className="flex gap-1">
-                  <Button variant="destructive" size="icon-sm" onClick={() => remove(index)}>
-                    ✕
-                  </Button>
-                  {library.exercises && row.exercise.trim() && !hasExercise(library.exercises, row.exercise) ? (
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      disabled={library.saving}
-                      aria-label="Ajouter à la bibliothèque"
-                      title="Ajouter à la bibliothèque"
-                      onClick={() => void library.addFromRow(row)}
-                    >
-                      <BookmarkPlus />
-                    </Button>
-                  ) : null}
-                </div>
-              </TableCell>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {ROW_FIELDS.map((field) => (
+                <TableHead key={field.key}>{field.label}</TableHead>
+              ))}
+              <TableHead />
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row, index) => (
+              <TableRow key={index}>
+                {ROW_FIELDS.map((field) => (
+                  <TableCell key={field.key}>
+                    <Input
+                      className="min-w-24"
+                      value={row[field.key]}
+                      onChange={(event) => update(index, { [field.key]: event.target.value })}
+                    />
+                  </TableCell>
+                ))}
+                <TableCell>
+                  {rowActions(row, index)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => void openPicker()}>
           <Library />

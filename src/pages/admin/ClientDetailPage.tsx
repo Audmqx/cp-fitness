@@ -178,7 +178,7 @@ export function ClientDetailPage() {
       </div>
 
       <Tabs defaultValue="profile">
-        <TabsList className="w-full justify-start overflow-x-auto">
+        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
           <TabsTrigger value="profile">Profil</TabsTrigger>
           <TabsTrigger value="posture">Bilan postural</TabsTrigger>
           <TabsTrigger value="physical">Tests physiques</TabsTrigger>
