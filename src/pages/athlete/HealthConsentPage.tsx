@@ -7,12 +7,12 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, douleurs, posture, allergies) seront effacées définitivement. Continuer ?'
+  'Vos données de santé déjà enregistrées (antécédents, douleurs, posture, allergies, masse grasse, sommeil, fatigue) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
 
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, et observations sur votre posture.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture, masse grasse, sommeil, énergie, fatigue et ressenti au fil des semaines.',
   },
   {
     title: 'À quoi ça sert',
@@ -28,7 +28,7 @@ const DETAILS = [
   },
   {
     title: 'Vous gardez la main',
-    text: 'Vous pouvez changer d’avis ici à tout moment. En cas de refus, ces données sont effacées et certains exercices, ou l’accompagnement, pourront ne pas être proposés, pour votre sécurité.',
+    text: 'Vous pouvez changer d’avis ici à tout moment. En cas de refus, ces données sont effacées, avec les commentaires et les notes de vos séances, car ils ont pu parler de votre santé. Certains exercices, ou l’accompagnement, pourront ne pas être proposés, pour votre sécurité.',
   },
 ]
 
@@ -90,7 +90,7 @@ export function HealthConsentPage() {
       </dl>
 
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Moins de 18 ans ? Répondez avec un parent ou votre représentant légal. Vos autres droits sont expliqués dans la{' '}
+        Vos autres droits sont expliqués dans la{' '}
         <Link to="/confidentialite" className="text-primary underline underline-offset-4">
           politique de confidentialité
         </Link>

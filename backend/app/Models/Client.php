@@ -81,12 +81,19 @@ class Client extends Authenticatable
 
     public function hasHealthConsent(): bool
     {
-        return (bool) $this->latestHealthConsent()?->granted;
+        $consent = $this->latestHealthConsent();
+
+        return $consent !== null && $consent->granted && $consent->text_version === HealthConsent::TEXT_VERSION;
     }
 
     public function healthConsentArray(): array
     {
         $consent = $this->latestHealthConsent();
+
+        // Un accord ne vaut que pour le texte lu : si le texte a changé, la question est reposée. Un refus reste un refus.
+        if ($consent?->granted && ! $this->hasHealthConsent()) {
+            $consent = null;
+        }
 
         return [
             'status' => $consent === null ? 'pending' : ($consent->granted ? 'granted' : 'refused'),

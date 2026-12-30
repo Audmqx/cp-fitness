@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { answerHealthConsent, fetchHealthConsent } from '@/api/clientApi'
 import { HEALTH_CONSENT_KEY } from '@/api/http'
-import { forgetLocalPain } from '@/db/local'
+import { forgetLocalHealth } from '@/db/local'
 import type { HealthConsent } from '@/lib/health-consent'
 
 function readStored(): HealthConsent | null {
@@ -21,11 +21,12 @@ interface HealthConsentState {
 }
 
 export const useHealthConsent = create<HealthConsentState>((set) => {
-  async function save(consent: HealthConsent) {
+  async function save(consent: HealthConsent, answered = false) {
+    // Refus donné ici ou, si l'appareil gardait un accord, depuis un autre appareil.
+    const justRefused = answered || (consent.status === 'refused' && readStored()?.status === 'granted')
     localStorage.setItem(HEALTH_CONSENT_KEY, JSON.stringify(consent))
     set({ consent })
-    // Accord absent ou retiré, même depuis un autre appareil.
-    if (consent.status !== 'granted') await forgetLocalPain()
+    if (consent.status !== 'granted') await forgetLocalHealth({ texts: justRefused })
   }
 
   return {
@@ -34,7 +35,7 @@ export const useHealthConsent = create<HealthConsentState>((set) => {
       await save(await fetchHealthConsent())
     },
     async answer(granted) {
-      await save(await answerHealthConsent(granted))
+      await save(await answerHealthConsent(granted), true)
     },
     clear() {
       localStorage.removeItem(HEALTH_CONSENT_KEY)

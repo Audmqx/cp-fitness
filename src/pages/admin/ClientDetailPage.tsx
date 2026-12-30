@@ -121,7 +121,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies) ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, masse grasse, bien-être, fatigue) et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -228,12 +228,12 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="tracking">
           <Suspense fallback={<TabFallback />}>
-            <WeeklyTrackingTab program={program} onChange={handleProgramChange} />
+            <WeeklyTrackingTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
         <TabsContent value="monthly">
           <Suspense fallback={<TabFallback />}>
-            <MonthlyBilanTab program={program} onChange={handleProgramChange} />
+            <MonthlyBilanTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
         <TabsContent value="onerm">
