@@ -31,7 +31,6 @@ class SaveProgramRequest extends FormRequest
             'loadProgress' => ['present', 'array'],
             'wellbeing' => ['present', 'array'],
             'monthlyMetrics' => ['present', 'array'],
-            'invoice' => ['present', 'array'],
         ];
     }
 }

@@ -110,17 +110,6 @@ export interface ProgramData {
   loadProgress: { label: string; values: (number | null)[]; color: string }[]
   wellbeing: Record<string, { initial: number; current: number }>
   monthlyMetrics: { label: string; start: number; current: number; unit: string; step: number; direction: string }[]
-  invoice: {
-    number: string
-    date: string
-    type: 'Devis' | 'Facture'
-    validity: string
-    provider: string
-    client: string
-    notes: string
-    tvaPercent: number
-    lines: { description: string; qty: number; unitPrice: number }[]
-  }
 }
 
 export interface WorkoutLog {

@@ -19,7 +19,7 @@ class ProgramController extends Controller
             'client' => ['name' => $client->name],
             'coach' => ['name' => $client->coach->name, 'phone' => $client->coach->phone],
             'sessions' => $data['sessions'] ?? [],
-            // Liste volontairement fermée : le reste du dossier (santé, bilans, facture) reste chez le coach.
+            // Liste volontairement fermée : le reste du dossier (santé, bilans) reste chez le coach.
             'phases' => $data['phases'] ?? [],
             'weeklySchedule' => $data['weeklySchedule'] ?? [],
             'nutrition' => [

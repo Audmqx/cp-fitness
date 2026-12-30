@@ -68,17 +68,6 @@ class LegacyProgramImporter
                 'hydra' => ['initial' => 5, 'current' => 5],
             ],
             'monthlyMetrics' => [],
-            'invoice' => [
-                'number' => '',
-                'date' => '',
-                'type' => 'Devis',
-                'validity' => '30 jours',
-                'provider' => '',
-                'client' => '',
-                'notes' => '',
-                'tvaPercent' => 0,
-                'lines' => [],
-            ],
         ];
     }
 
@@ -242,21 +231,6 @@ class LegacyProgramImporter
                 'step' => (string) ($row['st'] ?? ''),
                 'direction' => $row['dir'] ?? '',
             ], $this->arr($legacy['mtrq'] ?? [])),
-            'invoice' => [
-                'number' => $this->str($legacy, 'invN'),
-                'date' => $this->str($legacy, 'invD'),
-                'type' => $this->str($legacy, 'invT') !== '' ? $this->str($legacy, 'invT') : 'Devis',
-                'validity' => $this->str($legacy, 'invE'),
-                'provider' => $this->str($legacy, 'invPre'),
-                'client' => $this->str($legacy, 'invCli'),
-                'notes' => $this->str($legacy, 'invNt'),
-                'tvaPercent' => is_numeric($legacy['invTva'] ?? null) ? (float) $legacy['invTva'] : 0,
-                'lines' => array_map(fn (array $line) => [
-                    'description' => (string) ($line['d'] ?? ''),
-                    'qty' => (float) ($line['q'] ?? 0),
-                    'unitPrice' => (float) ($line['u'] ?? 0),
-                ], $this->arr($legacy['invL'] ?? [])),
-            ],
         ];
     }
 

@@ -71,7 +71,7 @@ export function PrivacyPage() {
           <li>Charles Pennone ;</li>
           <li>PlanetHoster, qui héberge le site, la base de données et les e-mails ;</li>
           <li>le prestataire technique chargé de la maintenance du site ;</li>
-          <li>les prestataires de facturation et l’administration, pour les obligations légales ;</li>
+          <li>Abby, le logiciel de facturation, et l’administration, pour les obligations légales ;</li>
           <li>
             WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
             informations de santé.
