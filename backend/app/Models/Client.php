@@ -11,6 +11,8 @@ class Client extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const INVITE_VALID_DAYS = 14;
+
     protected $fillable = [
         'coach_id',
         'name',

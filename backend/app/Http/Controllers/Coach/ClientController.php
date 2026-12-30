@@ -118,6 +118,11 @@ class ClientController extends Controller
 
             $stored = $client->program?->data ?? LegacyProgramImporter::emptyData();
 
+            // Niveaux d'activité non envoyés : garder ceux déjà enregistrés.
+            if (! isset($data['metabolism']) && isset($stored['metabolism'])) {
+                $data['metabolism'] = $stored['metabolism'];
+            }
+
             // Sans accord du client, les données de santé envoyées sont ignorées.
             if (! $client->hasHealthConsent()) {
                 $data = HealthData::replaceWith($data, $stored);

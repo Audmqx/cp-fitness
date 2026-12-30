@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +24,21 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', function ($request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
+        // Connexion : freine la recherche d'un mot de passe. Compté par adresse e-mail ET par connexion internet,
+        // pour qu'un inconnu ne puisse pas bloquer le compte de quelqu'un d'autre.
+        RateLimiter::for('login', function (Request $request) {
+            $email = $request->input('email');
+            $email = is_string($email) ? mb_strtolower(trim($email)) : '';
+            // L'adresse de la route, pas celle reçue : « logi%6E » mène aussi à la connexion.
+            $account = $request->route()->uri().'|'.$email.'|'.$request->ip();
+
+            return [
+                Limit::perMinute(5)->by('minute|'.$account),
+                Limit::perHour(20)->by('hour|'.$account),
+                Limit::perMinute(20)->by('ip|'.$request->ip()),
+            ];
         });
     }
 }

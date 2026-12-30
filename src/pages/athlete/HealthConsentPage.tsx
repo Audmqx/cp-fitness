@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { CONNECTION_ERROR } from '@/api/http'
+import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =

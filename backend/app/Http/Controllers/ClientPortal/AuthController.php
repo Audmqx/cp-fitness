@@ -17,11 +17,13 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        $client = Client::where('invite_token', $data['token'])->first();
+        $client = Client::where('invite_token', $data['token'])
+            ->where('invited_at', '>=', now()->subDays(Client::INVITE_VALID_DAYS))
+            ->first();
 
         if (! $client) {
             throw ValidationException::withMessages([
-                'token' => ['Lien d\'invitation invalide ou déjà utilisé.'],
+                'token' => ['Lien d\'invitation expiré ou déjà utilisé.'],
             ]);
         }
 

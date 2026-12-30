@@ -25,15 +25,17 @@ Prendre seulement les experts dont le domaine est vraiment touché, un à trois 
 | Entraînement, nutrition, compétences du coach | `expert-coaching` |
 | Écran, parcours, document visible | `expert-experience` |
 | Site vitrine, réseaux sociaux, recherche de clients | `expert-marketing` |
+| Idée, script ou montage vidéo | `expert-video` |
 | Offres, tarifs, charges, dépenses, organisation | `expert-gestion` |
 
 ## Comment
 
 1. Lancer les experts en parallèle, chacun avec : la demande exacte de Charles, ce qui est proposé, les fichiers ou
    captures à regarder (chemins complets), les contrôles déjà faits, et le contenu
-   du `git diff` si un fichier existant change (seul `expert-developpement` a un terminal). Ne pas annoncer la note
+   du `git diff` si un fichier existant change (les experts sans terminal ne peuvent pas le lire). Ne pas annoncer la note
    espérée ni l'avis des autres.
    Ne jamais transmettre de donnée réelle de client.
+   Si `expert-coaching` signale qu'il n'a pas les outils PubMed, faire la recherche soi-même et lui joindre les résumés et les liens DOI.
    Si l'expert n'est pas trouvé par son nom, lancer un agent `general-purpose` avec cette consigne en tête : « Lis
    `.claude/agents/<expert>.md` et `.claude/skills/grille-notation/SKILL.md` (chemins complets), puis respecte-les
    strictement. Aucun fichier modifié, aucun autre agent lancé. »

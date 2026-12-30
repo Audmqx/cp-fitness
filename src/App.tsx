@@ -8,6 +8,7 @@ import { ProtectedClientRoute } from '@/components/ProtectedClientRoute'
 import { HomePage } from '@/pages/HomePage'
 import { RecipesPage } from '@/pages/RecipesPage'
 import { LegalNoticePage } from '@/pages/LegalNoticePage'
+import { CrashPage, NotFoundPage } from '@/pages/MessagePage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
@@ -88,6 +89,7 @@ function AppRoutes() {
             />
           </Route>
         </Route>
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Toaster />
     </>
@@ -95,7 +97,7 @@ function AppRoutes() {
 }
 
 // Un « data router » est nécessaire à useBlocker (avertissement avant de quitter sans enregistrer).
-const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }])
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes />, errorElement: <CrashPage /> }])
 
 export default function App() {
   return <RouterProvider router={router} />
