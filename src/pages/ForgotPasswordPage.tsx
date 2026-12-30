@@ -51,13 +51,14 @@ export function ForgotPasswordPage({ space }: { space: 'client' | 'coach' }) {
             <Input
               id="email"
               type="email"
+              className="h-11"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
               required
             />
           </div>
-          <Button type="submit" disabled={sending}>
+          <Button type="submit" className="h-11" disabled={sending}>
             {sending ? 'Envoi…' : 'Recevoir le lien'}
           </Button>
         </form>

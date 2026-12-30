@@ -33,6 +33,8 @@ export function CoachLoginPage() {
           <Input
             id="email"
             type="email"
+            className="h-11"
+            autoComplete="email"
             autoFocus
             required
             value={email}
@@ -44,12 +46,14 @@ export function CoachLoginPage() {
           <Input
             id="password"
             type="password"
+            className="h-11"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        <Button type="submit" disabled={loading} className="mt-2">
+        <Button type="submit" disabled={loading} className="mt-2 h-11">
           {loading ? 'Connexion…' : 'Se connecter'}
         </Button>
       </form>

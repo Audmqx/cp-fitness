@@ -27,7 +27,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Mot de passe actuel redemandé dans l'espace coach.
-        RateLimiter::for('current-password', fn (Request $request) => Limit::perMinute(5)->by('current-password|'.$request->user()->id));
+        RateLimiter::for('current-password', fn (Request $request) => [
+            Limit::perMinute(5)->by('minute|current-password|'.$request->user()->id),
+            Limit::perHour(20)->by('hour|current-password|'.$request->user()->id),
+        ]);
 
         // Connexion : freine la recherche d'un mot de passe. Compté par adresse e-mail ET par connexion internet,
         // pour qu'un inconnu ne puisse pas bloquer le compte de quelqu'un d'autre.

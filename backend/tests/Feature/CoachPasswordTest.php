@@ -83,6 +83,23 @@ class CoachPasswordTest extends TestCase
         $this->login(self::OLD)->assertOk();
     }
 
+    public function test_password_with_a_trailing_space_is_accepted_as_current_password(): void
+    {
+        $this->coach->update(['password' => 'quatre mots sans rapport ']);
+        $token = $this->login('quatre mots sans rapport ')->assertOk()->json('token');
+
+        $this->api('PUT', '/account/password', ['currentPassword' => 'quatre mots sans rapport ', 'password' => self::NEW], $token)
+            ->assertNoContent();
+    }
+
+    public function test_seeding_again_never_creates_a_second_coach(): void
+    {
+        config(['coach.seed_password' => self::OLD]);
+        $this->seed();
+
+        $this->assertDatabaseCount('coach', 1);
+    }
+
     public function test_changing_email_requires_the_current_password(): void
     {
         $token = $this->login(self::OLD)->json('token');

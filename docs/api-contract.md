@@ -97,8 +97,8 @@ Auth coach (guard `sanctum`, ability `coach`):
     e-mail depuis une même adresse IP, et à 20 essais par minute par adresse IP ; au-delà : 429 avec `Retry-After` (secondes)
 - `POST /api/coach/logout`
 - `GET /api/coach/me`
-- `PUT /api/coach/account` `{name,email,phone,currentPassword}` ; `currentPassword` obligatoire pour changer l'e-mail (422 sinon), ce qui annule un lien « mot de passe oublié » en attente, 5 demandes par minute
-- `PUT /api/coach/account/password` `{currentPassword,password}` → 204 ; 12 caractères minimum, 5 demandes par minute, déconnecte les autres appareils et annule un lien « mot de passe oublié » en attente
+- `PUT /api/coach/account` `{name,email,phone,currentPassword}` ; `currentPassword` obligatoire pour changer l'e-mail (422 sinon), ce qui annule un lien « mot de passe oublié » en attente ; 5 demandes par minute et 20 par heure
+- `PUT /api/coach/account/password` `{currentPassword,password}` → 204 ; 12 caractères minimum, 5 demandes par minute et 20 par heure (communes avec `PUT /account`), déconnecte les autres appareils et annule un lien « mot de passe oublié » en attente
 - `POST /api/coach/forgot-password` `{email}` → 204 dans tous les cas (5 demandes par minute) ; envoie un lien `/admin/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
 - `POST /api/coach/reset-password` `{token,password}` → `{token}` ; 12 caractères minimum, 422 si le lien est expiré ou déjà utilisé ; déconnecte tous les appareils
 - `POST /api/coach/account/logo` (multipart) → `{logoUrl}`

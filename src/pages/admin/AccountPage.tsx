@@ -13,7 +13,7 @@ import { useCoachAuth } from '@/stores/useCoachAuth'
 function changeErrorMessage(error: unknown): string {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined
   if (status === 422) return 'Mot de passe actuel incorrect.'
-  if (status === 429) return 'Trop d’essais. Patientez une minute, puis réessayez.'
+  if (status === 429) return 'Trop d’essais. Patientez un peu, puis réessayez.'
   return failureMessage(error)
 }
 
@@ -21,6 +21,7 @@ function EmailForm() {
   const email = useCoachAuth((state) => state.coach?.email)
   const loadMe = useCoachAuth((state) => state.loadMe)
   const [newEmail, setNewEmail] = useState('')
+  const [confirmEmail, setConfirmEmail] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -30,11 +31,17 @@ function EmailForm() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    // Une faute de frappe enverrait les liens de secours dans la boîte de quelqu'un d'autre.
+    if (newEmail.trim().toLowerCase() !== confirmEmail.trim().toLowerCase()) {
+      toast.error('Les deux adresses ne sont pas identiques.', { id: 'email' })
+      return
+    }
     setSubmitting(true)
     try {
       const coach = await updateCoachAccount({ email: newEmail.trim(), currentPassword })
       useCoachAuth.setState({ coach })
       setNewEmail('')
+      setConfirmEmail('')
       setCurrentPassword('')
       toast.success(`Adresse changée. Connectez-vous désormais avec ${coach.email}.`, { id: 'email', duration: 10_000 })
     } catch (error) {
@@ -65,6 +72,18 @@ function EmailForm() {
           value={newEmail}
           onChange={(event) => setNewEmail(event.target.value)}
           autoComplete="email"
+          required
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="confirmEmail">Retapez la nouvelle adresse</Label>
+        <Input
+          id="confirmEmail"
+          type="email"
+          className="h-11"
+          value={confirmEmail}
+          onChange={(event) => setConfirmEmail(event.target.value)}
+          autoComplete="off"
           required
         />
       </div>
