@@ -26,7 +26,7 @@ class HealthData
 
     public static function without(array $program): array
     {
-        return self::replaceWith($program, LegacyProgramImporter::emptyData());
+        return self::replaceWith($program, ProgramDefaults::emptyData());
     }
 
     /** Efface les données de santé du dossier et les douleurs signalées en séance. */

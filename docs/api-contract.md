@@ -120,7 +120,6 @@ Coach — gestion clients (auth coach requise):
 - `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel)
 - `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, renvoie comme `GET /api/coach/clients/{id}`
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
-- `POST /api/coach/clients/import` (multipart ou JSON brut export legacy) → convertit un export `getState()` de l'ancienne app en `clients` + `client_programs`, pour la migration des dossiers existants
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
 
 Coach — bibliothèque perso:

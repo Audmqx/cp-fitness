@@ -9,7 +9,7 @@ use App\Http\Requests\Coach\UpdateClientRequest;
 use App\Mail\ClientInviteMail;
 use App\Models\Client;
 use App\Services\HealthData;
-use App\Services\LegacyProgramImporter;
+use App\Services\ProgramDefaults;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -46,7 +46,7 @@ class ClientController extends Controller
             'invited_at' => now(),
         ]);
 
-        $client->program()->create(['data' => LegacyProgramImporter::emptyData()]);
+        $client->program()->create(['data' => ProgramDefaults::emptyData()]);
 
         $emailSent = $this->sendInviteEmail($request, $client, $token);
 
@@ -63,7 +63,7 @@ class ClientController extends Controller
 
         return response()->json([
             'client' => $client->toProfileArray(),
-            'program' => optional($client->program)->data ?? LegacyProgramImporter::emptyData(),
+            'program' => optional($client->program)->data ?? ProgramDefaults::emptyData(),
         ]);
     }
 
@@ -114,7 +114,7 @@ class ClientController extends Controller
         $data = DB::transaction(function () use ($client, $data) {
             $client = Client::lockForUpdate()->findOrFail($client->id);
 
-            $stored = $client->program?->data ?? LegacyProgramImporter::emptyData();
+            $stored = $client->program?->data ?? ProgramDefaults::emptyData();
 
             // Niveaux d'activité non envoyés : garder ceux déjà enregistrés.
             if (! isset($data['metabolism']) && isset($stored['metabolism'])) {
@@ -173,35 +173,6 @@ class ClientController extends Controller
         $logs = $client->workoutSessionLogs()->orderBy('performed_at', 'desc')->paginate(20);
 
         return response()->json($logs->through(fn ($log) => $log->toApiArray()));
-    }
-
-    public function import(Request $request)
-    {
-        $legacy = $request->json()->all();
-        $mapped = (new LegacyProgramImporter())->map($legacy);
-        $profile = $mapped['profile'];
-        // Le client n'a pas encore donné son accord : ses données de santé ne sont pas importées.
-        $program = HealthData::without($mapped['program']);
-
-        $client = $request->user()->clients()->create([
-            'name' => $profile['name'] !== '' ? $profile['name'] : 'Client importé',
-            'email' => $profile['email'],
-            'phone' => $profile['phone'],
-            'sex' => $profile['sex'],
-            'age' => $profile['age'],
-            'height_cm' => $profile['heightCm'],
-            'weight_kg' => $profile['weightKg'],
-            'level' => $profile['level'],
-            'program_duration_weeks' => $profile['programDurationWeeks'],
-            'status' => 'invited',
-        ]);
-
-        $client->program()->create(['data' => $program]);
-
-        return response()->json([
-            'client' => $client->toProfileArray(),
-            'program' => $program,
-        ]);
     }
 
     private function authorizeClient(Request $request, Client $client): void

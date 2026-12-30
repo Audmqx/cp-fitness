@@ -237,11 +237,6 @@ export async function resendInvite(id: number) {
   return data
 }
 
-export async function importLegacyClient(legacyJson: unknown) {
-  const { data } = await coachApi.post('/coach/clients/import', legacyJson)
-  return data
-}
-
 export async function fetchClientWorkoutLogs(id: number, page = 1) {
   const { data } = await coachApi.get<{ data: WorkoutLog[]; current_page: number; last_page: number }>(
     `/coach/clients/${id}/workout-logs`,

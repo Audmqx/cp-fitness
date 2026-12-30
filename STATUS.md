@@ -169,5 +169,4 @@ conditions réelles (navigateur piloté sur le site en prod + vérification serv
 - La route de fallback SPA `^(?!api|up).*$` exclut tout chemin commençant littéralement par "api"
   ou "up" (ex. `/apikeys`, `/uploads` → 404 au lieu du fallback). Aucune route front actuelle n'est
   concernée ; à corriger en `^(?!api/|api$|up/|up$).*$` si une telle route est ajoutée un jour.
-- Migration des dossiers clients existants (legacy → prod) : toujours à faire, voir
-  `docs/deploiement-planethoster.md` section "Migration des dossiers clients existants".
+- Ancienne app HTML et import de ses dossiers : retirés, inutilisés (toujours visibles dans l'historique git).

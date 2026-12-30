@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\Coach;
-use App\Services\LegacyProgramImporter;
+use App\Services\ProgramDefaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -107,7 +107,7 @@ class AccessProtectionTest extends TestCase
     {
         Sanctum::actingAs($this->coach, ['coach']);
         $levels = ['activityPro' => 'debout', 'activitySport' => 's56', 'activityNeat' => 'n2'];
-        $program = ['metabolism' => $levels] + LegacyProgramImporter::emptyData();
+        $program = ['metabolism' => $levels] + ProgramDefaults::emptyData();
         $url = "/api/coach/clients/{$this->client->id}";
 
         $this->putJson("{$url}/program", $program)->assertOk()->assertJsonPath('metabolism', $levels);
