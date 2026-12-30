@@ -1,5 +1,5 @@
 import { createApi, CLIENT_TOKEN_KEY } from './http'
-import type { ProgramSession } from './coachApi'
+import type { ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { LastPerformance } from '@/lib/workout'
 
@@ -11,7 +11,11 @@ export interface ClientProgramView {
   client: { name: string }
   coach: { name: string; phone: string | null }
   sessions: ProgramSession[]
-  /** Absent d'un programme gardé hors ligne par une ancienne version. */
+  // Les champs facultatifs sont absents d'un programme gardé hors ligne par une ancienne version.
+  phases?: ProgramData['phases']
+  weeklySchedule?: ProgramData['weeklySchedule']
+  nutrition?: Omit<ProgramData['nutrition'], 'macros'> & { macros: Partial<ProgramData['nutrition']['macros']> | null }
+  loadProgress?: ProgramData['loadProgress']
   lastPerformances?: LastPerformance[]
 }
 
