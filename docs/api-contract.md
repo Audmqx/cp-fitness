@@ -105,10 +105,10 @@ Auth coach (guard `sanctum`, ability `coach`):
 - `POST /api/coach/account/logo` (multipart) → `{logoUrl}`
 
 Auth client (guard `sanctum`, ability `client`):
-- `POST /api/client/activate` `{token,password}` → `{token}` (première connexion via lien d'invitation) ; 422 si le lien a plus de 14 jours ou a déjà servi ; déconnecte les autres appareils
-- `POST /api/client/login` `{email,password}` → `{token}`
+- `POST /api/client/activate` `{token,password}` → `{token,clientId}` (première connexion via lien d'invitation) ; 422 si le lien a plus de 14 jours ou a déjà servi ; déconnecte les autres appareils
+- `POST /api/client/login` `{email,password}` → `{token,clientId}` ; `clientId` sert à l'appareil pour ne pas mélanger les séances de deux clients
 - `POST /api/client/forgot-password` `{email}` → 204 dans tous les cas (par adresse IP : 5 demandes par minute, 20 par heure ; 5 e-mails par heure et par compte, au-delà rien n'est envoyé) ; envoie un lien `/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
-- `POST /api/client/reset-password` `{token,password}` → `{token}` ; 422 si le lien est expiré ou déjà utilisé ; déconnecte les autres appareils
+- `POST /api/client/reset-password` `{token,password}` → `{token,clientId}` ; 422 si le lien est expiré ou déjà utilisé ; déconnecte les autres appareils
 - `POST /api/client/logout`
 - `GET /api/client/me`
 
@@ -130,7 +130,7 @@ Coach — bibliothèque perso:
 Client (app Workout, auth client requise):
 - `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
-- `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
+- `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
 Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`

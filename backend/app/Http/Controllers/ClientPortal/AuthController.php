@@ -43,7 +43,7 @@ class AuthController extends Controller
         }
         $token = $client->openSession('workout-app', 'client');
 
-        return response()->json(['token' => $token]);
+        return response()->json(['token' => $token, 'clientId' => $client->id]);
     }
 
     public function login(Request $request)
@@ -63,7 +63,7 @@ class AuthController extends Controller
 
         $token = $client->openSession('workout-app', 'client');
 
-        return response()->json(['token' => $token]);
+        return response()->json(['token' => $token, 'clientId' => $client->id]);
     }
 
     public function logout(Request $request)

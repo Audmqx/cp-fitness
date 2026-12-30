@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import { CLIENT_TOKEN_KEY, getStoredToken, removeStoredToken, setStoredToken } from '@/api/http'
-import { activateClient, clientLogin, clientLogout, resetClientPassword } from '@/api/clientApi'
+import { CLIENT_ID_KEY, CLIENT_TOKEN_KEY, getStoredToken, removeStoredToken, setStoredToken } from '@/api/http'
+import { activateClient, clientLogin, clientLogout, resetClientPassword, type ClientSession } from '@/api/clientApi'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 interface ClientAuthState {
@@ -12,13 +12,25 @@ interface ClientAuthState {
   logout: () => Promise<void>
 }
 
+function closeSession() {
+  removeStoredToken(CLIENT_TOKEN_KEY)
+  removeStoredToken(CLIENT_ID_KEY)
+}
+
+// Connexion ouverte avant l'ajout du numéro de client : on ne sait pas à qui elle est, il faut se reconnecter.
+function currentToken(): string | null {
+  if (!getStoredToken(CLIENT_ID_KEY)) closeSession()
+  return getStoredToken(CLIENT_TOKEN_KEY)
+}
+
 export const useClientAuth = create<ClientAuthState>((set) => {
-  async function openSession(getToken: () => Promise<string>, persist: boolean) {
+  async function openSession(getSession: () => Promise<ClientSession>, persist: boolean) {
     set({ loading: true })
     try {
-      const token = await getToken()
+      const { token, clientId } = await getSession()
       useHealthConsent.getState().clear()
-      removeStoredToken(CLIENT_TOKEN_KEY)
+      closeSession()
+      setStoredToken(CLIENT_ID_KEY, String(clientId), persist)
       setStoredToken(CLIENT_TOKEN_KEY, token, persist)
       set({ token })
     } finally {
@@ -27,16 +39,18 @@ export const useClientAuth = create<ClientAuthState>((set) => {
   }
 
   return {
-    token: getStoredToken(CLIENT_TOKEN_KEY),
+    token: currentToken(),
     loading: false,
     activate: (inviteToken, password) => openSession(() => activateClient(inviteToken, password), true),
     resetPassword: (resetToken, password) => openSession(() => resetClientPassword(resetToken, password), true),
     login: (email, password, rememberMe) => openSession(() => clientLogin(email, password), rememberMe),
     async logout() {
+      // Une réponse encore en route ne doit plus rien ranger au nom de ce client.
+      removeStoredToken(CLIENT_ID_KEY)
       try {
         await clientLogout()
       } finally {
-        removeStoredToken(CLIENT_TOKEN_KEY)
+        closeSession()
         useHealthConsent.getState().clear()
         set({ token: null })
       }

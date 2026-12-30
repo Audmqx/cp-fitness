@@ -1,46 +1,31 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { syncWorkoutLogs } from '@/api/clientApi'
-import { getQueuedLogs, removeQueuedLog } from '@/db/local'
+import { currentOwner, getQueuedLogs, markLogRefused, removeQueuedLog } from '@/db/local'
+import { sendLogs } from '@/lib/local-data'
 
 const RETRY_INTERVAL_MS = 30_000
 
+export async function syncNow(): Promise<void> {
+  if (!navigator.onLine) return
+  await sendLogs({
+    logs: await getQueuedLogs(),
+    currentOwner,
+    send: (entry) => syncWorkoutLogs([entry]),
+    remove: removeQueuedLog,
+    markRefused: markLogRefused,
+  })
+}
+
+/** Envoie les séances en attente à l'ouverture, au retour du réseau, puis toutes les 30 secondes. */
 export function useOfflineSync() {
-  const [pendingCount, setPendingCount] = useState(0)
-
-  const syncNow = useCallback(async () => {
-    if (!navigator.onLine) {
-      setPendingCount((await getQueuedLogs()).length)
-      return
-    }
-    const logs = await getQueuedLogs()
-    if (logs.length > 0) {
-      try {
-        const results = await syncWorkoutLogs(logs)
-        for (const result of results) {
-          if (result.status === 'created' || result.status === 'duplicate') {
-            await removeQueuedLog(result.clientUuid)
-          }
-        }
-      } catch {
-        // stays queued, retried later
-      }
-    }
-    setPendingCount((await getQueuedLogs()).length)
-  }, [])
-
   useEffect(() => {
-    void syncNow()
-    window.addEventListener('online', syncNow)
-    const interval = setInterval(() => {
-      if (navigator.onLine) {
-        void syncNow()
-      }
-    }, RETRY_INTERVAL_MS)
+    const sync = () => void syncNow()
+    sync()
+    window.addEventListener('online', sync)
+    const interval = setInterval(sync, RETRY_INTERVAL_MS)
     return () => {
-      window.removeEventListener('online', syncNow)
+      window.removeEventListener('online', sync)
       clearInterval(interval)
     }
-  }, [syncNow])
-
-  return { pendingCount, syncNow }
+  }, [])
 }

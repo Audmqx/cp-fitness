@@ -38,10 +38,13 @@ export function createApi(tokenKey: string, onUnauthorized: () => void) {
     (response) => response,
     (error) => {
       if (error.response?.status === 401) {
-        // Une réponse tardive ne doit pas effacer une connexion rouverte entre-temps (autre onglet).
         const refused = String(error.config?.headers?.Authorization ?? '').replace('Bearer ', '')
-        if (refused === (getStoredToken(tokenKey) ?? '')) removeStoredToken(tokenKey)
-        onUnauthorized()
+        const current = getStoredToken(tokenKey)
+        // Connexion rouverte entre-temps dans un autre onglet : la garder.
+        if (!current || current === refused) {
+          removeStoredToken(tokenKey)
+          onUnauthorized()
+        }
       }
       return Promise.reject(error)
     },
@@ -52,3 +55,5 @@ export function createApi(tokenKey: string, onUnauthorized: () => void) {
 
 export const COACH_TOKEN_KEY = 'coach_token'
 export const CLIENT_TOKEN_KEY = 'client_token'
+/** Client à qui appartient la connexion : ses séances gardées sur l'appareil portent ce numéro. */
+export const CLIENT_ID_KEY = 'client_id'

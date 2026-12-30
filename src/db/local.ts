@@ -1,19 +1,34 @@
-import { openDB, type DBSchema } from 'idb'
+import { deleteDB, openDB, type DBSchema } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
+import { CLIENT_ID_KEY, getStoredToken } from '@/api/http'
+import { findExpired, type QueuedLog } from '@/lib/local-data'
+import type { SetDraft, SetSlot } from '@/lib/workout'
+
+// Tout est rangé par client : un même appareil peut servir à plusieurs personnes, et une connexion peut être
+// coupée sans passer par « Se déconnecter ».
 
 interface CachedProgram {
-  key: 'current'
+  key: string
   data: ClientProgramView
   cachedAt: string
 }
 
 export interface SavedSessionProgress {
-  key: 'current'
   sessionId: string
   pageIndex: number
-  slots: Record<string, ({ load: string; reps: string; note: string } | null)[]>
+  slots: Record<string, SetSlot[]>
+  drafts: Record<string, SetDraft>
+  /** `summary` : les séries sont finies, le bilan reste à envoyer. */
+  phase: 'active' | 'summary'
+  summary: SessionSummary
   sessionStartAt: number
-  savedAt: string
+}
+
+export interface SessionSummary {
+  rating: number | null
+  painPresent: boolean
+  painZone: string
+  comment: string
 }
 
 interface WorkoutDBSchema extends DBSchema {
@@ -23,70 +38,118 @@ interface WorkoutDBSchema extends DBSchema {
   }
   outbox: {
     key: string
-    value: WorkoutLogEntry
+    value: QueuedLog
   }
   progress: {
     key: string
-    value: SavedSessionProgress
+    value: SavedSessionProgress & { key: string; savedAt: string }
   }
 }
 
-const dbPromise = openDB<WorkoutDBSchema>('workout-db', 2, {
-  upgrade(db, oldVersion) {
-    if (oldVersion < 1) {
-      db.createObjectStore('program', { keyPath: 'key' })
-      db.createObjectStore('outbox', { keyPath: 'clientUuid' })
-    }
-    if (oldVersion < 2) {
-      db.createObjectStore('progress', { keyPath: 'key' })
-    }
+/** Émis quand la liste des séances en attente change. */
+export const OUTBOX_CHANGE = 'cp-outbox-change'
+
+// L'ancienne base ne disait pas à quel client appartenaient les données.
+void deleteDB('workout-db').catch(() => undefined)
+
+const dbPromise = openDB<WorkoutDBSchema>('cp-seances', 1, {
+  upgrade(db) {
+    db.createObjectStore('program', { keyPath: 'key' })
+    db.createObjectStore('outbox', { keyPath: 'clientUuid' })
+    db.createObjectStore('progress', { keyPath: 'key' })
   },
 })
 
+export function currentOwner(): string {
+  return getStoredToken(CLIENT_ID_KEY) ?? ''
+}
+
 export async function getCachedProgram(): Promise<ClientProgramView | null> {
   const db = await dbPromise
-  const entry = await db.get('program', 'current')
+  const entry = await db.get('program', currentOwner())
   return entry?.data ?? null
 }
 
-export async function setCachedProgram(data: ClientProgramView): Promise<void> {
+export async function setCachedProgram(data: ClientProgramView, owner: string): Promise<void> {
+  // Réponse arrivée après une déconnexion : ne rien remettre sur l'appareil.
+  if (owner !== currentOwner()) return
   const db = await dbPromise
-  await db.put('program', { key: 'current', data, cachedAt: new Date().toISOString() })
+  await db.put('program', { key: owner, data, cachedAt: new Date().toISOString() })
 }
 
-export async function queueWorkoutLog(entry: WorkoutLogEntry): Promise<void> {
+// Le propriétaire est donné par la page, qui l'a lu à son ouverture : un autre client peut s'être connecté depuis
+// dans un second onglet.
+
+export async function queueWorkoutLog(entry: WorkoutLogEntry, owner: string): Promise<void> {
   const db = await dbPromise
-  await db.put('outbox', entry)
+  await db.put('outbox', { ...entry, owner })
+  window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
-export async function getQueuedLogs(): Promise<WorkoutLogEntry[]> {
+export async function getQueuedLogs(owner = currentOwner()): Promise<QueuedLog[]> {
   const db = await dbPromise
-  return db.getAll('outbox')
+  return (await db.getAll('outbox')).filter((log) => log.owner === owner)
+}
+
+export async function markLogRefused(log: QueuedLog): Promise<void> {
+  const db = await dbPromise
+  await db.put('outbox', { ...log, refused: true })
+  window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
 export async function removeQueuedLog(clientUuid: string): Promise<void> {
   const db = await dbPromise
   await db.delete('outbox', clientUuid)
+  window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
-export async function getSavedProgress(): Promise<SavedSessionProgress | null> {
+export async function getSavedProgress(owner = currentOwner()): Promise<SavedSessionProgress | null> {
   const db = await dbPromise
-  const entry = await db.get('progress', 'current')
-  return entry ?? null
+  return (await db.get('progress', owner)) ?? null
 }
 
-export async function setSavedProgress(progress: Omit<SavedSessionProgress, 'key' | 'savedAt'>): Promise<void> {
+export async function setSavedProgress(progress: SavedSessionProgress, owner: string): Promise<void> {
   const db = await dbPromise
-  await db.put('progress', { key: 'current', savedAt: new Date().toISOString(), ...progress })
+  await db.put('progress', { ...progress, key: owner, savedAt: new Date().toISOString() })
 }
 
-/** Efface tout ce qui appartient au client : l'appareil peut servir ensuite à un autre. */
-export async function clearLocalData(): Promise<void> {
+export async function clearSavedProgress(owner: string): Promise<void> {
   const db = await dbPromise
-  await Promise.all([db.clear('program'), db.clear('outbox'), db.clear('progress')])
+  await db.delete('progress', owner)
 }
 
-export async function clearSavedProgress(): Promise<void> {
+/** Accord santé retiré : la douleur notée mais pas encore envoyée ne reste pas sur l'appareil. */
+export async function forgetLocalPain(): Promise<void> {
+  const owner = currentOwner()
   const db = await dbPromise
-  await db.delete('progress', 'current')
+  const progress = await db.get('progress', owner)
+  if (progress) {
+    await db.put('progress', { ...progress, summary: { ...progress.summary, painPresent: false, painZone: '' } })
+  }
+  for (const log of await getQueuedLogs(owner)) {
+    await db.put('outbox', { ...log, painPresent: false, painZone: null })
+  }
+}
+
+/** À la déconnexion : efface ce qui appartient au client. */
+export async function clearLocalData(owner: string): Promise<void> {
+  const logs = await getQueuedLogs(owner)
+  const db = await dbPromise
+  await Promise.all([
+    db.delete('program', owner),
+    db.delete('progress', owner),
+    ...logs.map((log) => db.delete('outbox', log.clientUuid)),
+  ])
+}
+
+/** Ménage à chaque ouverture du site, connecté ou non : voir `findExpired`. */
+export async function removeExpiredData(): Promise<void> {
+  const db = await dbPromise
+  const [programs, progress, logs] = await Promise.all([db.getAll('program'), db.getAll('progress'), db.getAll('outbox')])
+  const expired = findExpired({ programs, progress, logs }, currentOwner(), Date.now())
+  await Promise.all([
+    ...expired.programs.map((key) => db.delete('program', key)),
+    ...expired.progress.map((key) => db.delete('progress', key)),
+    ...expired.logs.map((id) => db.delete('outbox', id)),
+  ])
 }

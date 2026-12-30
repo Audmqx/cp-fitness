@@ -67,11 +67,12 @@ class ClientJourneyTest extends TestCase
     {
         $client = $this->inviteClient($this->coachToken());
 
-        $this->activate($client['invite'])->assertOk();
+        $this->activate($client['invite'])->assertOk()->assertJsonPath('clientId', $client['id']);
         $this->activate($client['invite'])->assertStatus(422);
 
         $token = $this->api('POST', '/client/login', ['email' => 'client@example.com', 'password' => self::PASSWORD])
             ->assertOk()
+            ->assertJsonPath('clientId', $client['id'])
             ->json('token');
 
         $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('client.name', 'Client Test');

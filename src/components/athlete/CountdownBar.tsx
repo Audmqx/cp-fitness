@@ -25,7 +25,7 @@ export function CountdownBar({ phase, secondsLeft, total, label, onStop }: Count
     <motion.div
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="sticky top-0 z-20 -mx-4 mb-3 border-b border-border/70 bg-card/95 px-4 py-2.5 backdrop-blur"
+      className="sticky top-14 z-20 -mx-4 mb-3 border-b border-border/70 bg-card/95 px-4 py-2.5 backdrop-blur"
     >
       <div className="flex items-center gap-3">
         <motion.span
@@ -58,7 +58,7 @@ export function CountdownBar({ phase, secondsLeft, total, label, onStop }: Count
           </span>
         </div>
 
-        <Button size="sm" variant="destructive" className="gap-1" onClick={onStop}>
+        <Button variant="destructive" className="h-11 gap-1" onClick={onStop}>
           <Square className="size-3" />
           Stop
         </Button>

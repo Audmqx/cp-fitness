@@ -95,7 +95,46 @@ export function countTotalSets(session: ProgramSession): number {
   return total
 }
 
-export type SetSlot = { load: string; reps: string; note: string } | null
+export interface SetDraft {
+  load: string
+  reps: string
+  note: string
+}
+
+export type SetSlot = SetDraft | null
+
+export const EMPTY_DRAFT: SetDraft = { load: '', reps: '', note: '' }
+
+export function setKey(rowKey: string, slotIndex: number): string {
+  return `${rowKey}#${slotIndex}`
+}
+
+export function countDoneSets(slots: Record<string, SetSlot[]>): number {
+  return Object.values(slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
+}
+
+export function sameSet(a: SetDraft, b: SetDraft): boolean {
+  return a.load === b.load && a.reps === b.reps && a.note === b.note
+}
+
+/** Séries tapées ou modifiées mais pas validées : ces chiffres ne seraient pas envoyés au coach. */
+export function unsavedSets(pages: WorkoutPage[], slots: Record<string, SetSlot[]>, drafts: Record<string, SetDraft>): string[] {
+  const unsaved: string[] = []
+  for (const page of pages) {
+    if (page.type !== 'exercise') continue
+    for (const { row, rowKey } of page.items) {
+      for (let index = 0; index < rowSetCount(row); index++) {
+        const draft = drafts[setKey(rowKey, index)]
+        if (!draft) continue
+        const done = slots[rowKey]?.[index]
+        if (done ? !sameSet(done, draft) : draft.load.trim() || draft.reps.trim()) {
+          unsaved.push(`${row.exercise}, série ${index + 1}`)
+        }
+      }
+    }
+  }
+  return unsaved
+}
 
 /** Lit un nombre saisi à la française (« 22,5 ») comme à l'anglaise (« 22.5 »). */
 export function parseNumber(text: string): number | null {

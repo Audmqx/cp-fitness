@@ -54,6 +54,9 @@ class PasswordResetController extends Controller
         }
         SecurityAlerts::passwordChanged($client);
 
-        return response()->json(['token' => $client->openSession('workout-app', 'client')]);
+        return response()->json([
+            'token' => $client->openSession('workout-app', 'client'),
+            'clientId' => $client->id,
+        ]);
     }
 }
