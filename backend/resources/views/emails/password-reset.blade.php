@@ -1,7 +1,7 @@
 @component('mail::message')
-# Bonjour {{ $clientName }},
+# Bonjour {{ $name }},
 
-Vous avez demandé à changer le mot de passe de votre espace client.
+Vous avez demandé à changer le mot de passe de votre {{ $space }}.
 
 @component('mail::button', ['url' => $resetLink])
 Choisir un nouveau mot de passe

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Coach;
 
 use App\Http\Controllers\Controller;
+use App\Services\PasswordResetLinks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,15 @@ class AccountController extends Controller
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'email', Rule::unique('coach', 'email')->ignore($coach->id)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'currentPassword' => ['sometimes', 'string'],
         ]);
+
+        // L'adresse reçoit les liens « mot de passe oublié » : la changer donne accès au compte.
+        if (isset($data['email']) && $data['email'] !== $coach->email) {
+            $coach->assertPassword($data['currentPassword'] ?? '');
+            PasswordResetLinks::forCoach()->forget($coach);
+        }
+        unset($data['currentPassword']);
 
         $coach->update($data);
 

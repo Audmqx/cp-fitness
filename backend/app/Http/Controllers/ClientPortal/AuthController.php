@@ -34,6 +34,8 @@ class AuthController extends Controller
             'activated_at' => now(),
         ]);
 
+        // Invitation renvoyée à un client déjà actif : ses autres appareils sont déconnectés.
+        $client->tokens()->delete();
         $token = $client->createToken('workout-app', ['client'])->plainTextToken;
 
         return response()->json(['token' => $token]);

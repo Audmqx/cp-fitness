@@ -12,8 +12,8 @@ import { CrashPage, NotFoundPage } from '@/pages/MessagePage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
-import { ForgotPasswordPage } from '@/pages/athlete/ForgotPasswordPage'
-import { ResetPasswordPage } from '@/pages/athlete/ResetPasswordPage'
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
 import { ResumePage } from '@/pages/athlete/ResumePage'
 import { FollowUpPage } from '@/pages/athlete/FollowUpPage'
@@ -25,6 +25,7 @@ import { HealthConsentPage } from '@/pages/athlete/HealthConsentPage'
 const CoachLoginPage = lazy(() => import('@/pages/admin/CoachLoginPage').then((m) => ({ default: m.CoachLoginPage })))
 const ClientsListPage = lazy(() => import('@/pages/admin/ClientsListPage').then((m) => ({ default: m.ClientsListPage })))
 const ClientDetailPage = lazy(() => import('@/pages/admin/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage })))
+const AccountPage = lazy(() => import('@/pages/admin/AccountPage').then((m) => ({ default: m.AccountPage })))
 const LibraryPage = lazy(() => import('@/pages/admin/LibraryPage').then((m) => ({ default: m.LibraryPage })))
 
 function AdminPageFallback() {
@@ -41,8 +42,10 @@ function AppRoutes() {
         <Route path="/confidentialite" element={<PrivacyPage />} />
         <Route path="/activer/:token" element={<ActivatePage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
-        <Route path="/nouveau-mot-de-passe/:token" element={<ResetPasswordPage />} />
+        <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage space="client" />} />
+        <Route path="/nouveau-mot-de-passe/:token" element={<ResetPasswordPage space="client" />} />
+        <Route path="/admin/mot-de-passe-oublie" element={<ForgotPasswordPage space="coach" />} />
+        <Route path="/admin/nouveau-mot-de-passe/:token" element={<ResetPasswordPage space="coach" />} />
         <Route element={<ProtectedClientRoute />}>
           <Route element={<AthleteLayout />}>
             <Route path="/entrainement" element={<SessionPage />} />
@@ -84,6 +87,14 @@ function AppRoutes() {
               element={
                 <Suspense fallback={<AdminPageFallback />}>
                   <LibraryPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/admin/compte"
+              element={
+                <Suspense fallback={<AdminPageFallback />}>
+                  <AccountPage />
                 </Suspense>
               }
             />

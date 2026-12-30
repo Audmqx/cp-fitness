@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { loginErrorMessage } from '@/lib/api-errors'
 import { toast } from 'sonner'
 import { AuthCard } from '@/components/AuthCard'
@@ -33,6 +33,8 @@ export function CoachLoginPage() {
           <Input
             id="email"
             type="email"
+            className="h-11"
+            autoComplete="email"
             autoFocus
             required
             value={email}
@@ -44,15 +46,23 @@ export function CoachLoginPage() {
           <Input
             id="password"
             type="password"
+            className="h-11"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        <Button type="submit" disabled={loading} className="mt-2">
+        <Button type="submit" disabled={loading} className="mt-2 h-11">
           {loading ? 'Connexion…' : 'Se connecter'}
         </Button>
       </form>
+      <Link
+        to="/admin/mot-de-passe-oublie"
+        className="mt-5 block text-center text-sm text-primary underline-offset-4 hover:underline"
+      >
+        Mot de passe oublié ?
+      </Link>
     </AuthCard>
   )
 }

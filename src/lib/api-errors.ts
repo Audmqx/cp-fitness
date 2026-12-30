@@ -12,9 +12,15 @@ export function failureMessage(error: unknown): string {
 export function loginErrorMessage(error: unknown): string {
   const response = axios.isAxiosError(error) ? error.response : undefined
   if (response?.status === 422) return 'Identifiants incorrects.'
+  return tooManyAttemptsMessage(error) ?? failureMessage(error)
+}
+
+/** Durée d'attente quand il y a eu trop d'essais, sinon `null`. */
+export function tooManyAttemptsMessage(error: unknown): string | null {
+  const response = axios.isAxiosError(error) ? error.response : undefined
   if (response?.status === 429) {
     const minutes = Math.max(1, Math.ceil(Number(response.headers['retry-after'] ?? 60) / 60) || 1)
     return `Trop d’essais. Patientez ${minutes} minute${minutes > 1 ? 's' : ''}, puis réessayez.`
   }
-  return failureMessage(error)
+  return null
 }

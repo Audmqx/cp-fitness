@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { COACH_TOKEN_KEY } from '@/api/http'
-import { coachLogin, coachLogout, fetchCoachMe, type CoachProfile } from '@/api/coachApi'
+import { coachLogin, coachLogout, fetchCoachMe, resetCoachPassword, type CoachProfile } from '@/api/coachApi'
 
 interface CoachAuthState {
   token: string | null
   coach: CoachProfile | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
+  resetPassword: (resetToken: string, password: string) => Promise<void>
   logout: () => Promise<void>
   loadMe: () => Promise<void>
 }
@@ -25,6 +26,11 @@ export const useCoachAuth = create<CoachAuthState>((set, get) => ({
     } finally {
       set({ loading: false })
     }
+  },
+  async resetPassword(resetToken, password) {
+    const token = await resetCoachPassword(resetToken, password)
+    localStorage.setItem(COACH_TOKEN_KEY, token)
+    set({ token, coach: null })
   },
   async logout() {
     try {

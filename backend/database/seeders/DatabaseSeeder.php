@@ -10,6 +10,11 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Le coach peut changer son adresse : ne jamais recréer un second compte avec le mot de passe d'installation.
+        if (Coach::exists()) {
+            return;
+        }
+
         $password = config('coach.seed_password');
 
         if (blank($password)) {
@@ -18,12 +23,10 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        Coach::firstOrCreate(
-            ['email' => config('coach.seed_email')],
-            [
-                'name' => config('coach.seed_name'),
-                'password' => Hash::make($password),
-            ],
-        );
+        Coach::create([
+            'email' => config('coach.seed_email'),
+            'name' => config('coach.seed_name'),
+            'password' => Hash::make($password),
+        ]);
     }
 }
