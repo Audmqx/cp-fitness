@@ -20,3 +20,8 @@ dev-dist/
 *.local
 
 .DS_Store
+
+# Réglages Claude propres à un poste
+.claude/settings.local.json
+.claude/agent-memory-local/
+CLAUDE.local.md
