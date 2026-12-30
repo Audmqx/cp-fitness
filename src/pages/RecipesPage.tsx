@@ -12,7 +12,6 @@ declare global {
 
 interface Recipe {
   shortcode: string
-  day: string
   title: string
   ingredients: string[]
   time: string
@@ -21,28 +20,24 @@ interface Recipe {
 const RECIPES: Recipe[] = [
   {
     shortcode: 'DV9uVEADOJi',
-    day: 'Jour 66/66',
     title: 'Croque Madame',
     ingredients: ['1 œuf', 'De la tomate', '2 tranches de pain complet ou de seigle', '1 tranche de jambon', '1 tranche de fromage'],
     time: '15 min à 180°',
   },
   {
     shortcode: 'DV6jTYzDLFo',
-    day: 'Jour 65/66',
     title: 'Bowl cake pomme cannelle',
     ingredients: ['1 œuf', "6 c. à soupe de flocons d'avoine", '1 c. à café de levure chimique', '1 pomme', 'Cannelle', "Sirop d'érable"],
     time: '2 min au micro-ondes',
   },
   {
     shortcode: 'DVzIn4xDK3l',
-    day: 'Jour 64/66',
     title: 'Toast protéiné',
     ingredients: ['130g de cottage cheese', '1 œuf', 'La garniture de votre choix'],
     time: '12-15 min à 180°',
   },
   {
     shortcode: 'DVuFDhADE8O',
-    day: 'Jour 63/66',
     title: 'Overnight pistache chocolat protéiné',
     ingredients: [
       "30g de flocons d'avoine",
@@ -57,35 +52,30 @@ const RECIPES: Recipe[] = [
   },
   {
     shortcode: 'DVpEabGjLCo',
-    day: 'Jour 62/66',
     title: 'Cookies moelleux pommes & cannelle',
     ingredients: ['2 pommes', '2 œufs', "1 c. à soupe d'huile de coco", 'Cannelle', 'Levure chimique', "25g de flocons d'avoine", '25g de farine'],
     time: '14-17 min à 180°',
   },
   {
     shortcode: 'DVl5CPZjEOk',
-    day: 'Jour 61/66',
     title: 'Wrap avocat',
     ingredients: ['1 avocat', '3 œufs', '100g de cottage cheese', 'Garniture de votre choix'],
     time: '12-15 min à 180°',
   },
   {
     shortcode: 'DVhTOyADIl7',
-    day: 'Jour 60/66',
     title: 'Moelleux crème de riz',
     ingredients: ['1 scoop de crème de riz', '1 scoop de whey isolat chocolat', 'Du lait', 'Garniture de votre choix'],
     time: '45 sec – 1 min',
   },
   {
     shortcode: 'DVeSC8KDDqA',
-    day: 'Jour 59/66',
     title: 'Snickers maison',
     ingredients: ['1 banane', 'Beurre de cacahuète', 'Chocolat', 'Pistaches (ou autre oléagineux)'],
     time: 'Sans cuisson',
   },
   {
     shortcode: 'DUraa15CO0B',
-    day: 'Jour 42/66',
     title: "Porridge banane & chocolat au four",
     ingredients: [
       "250g de flocons d'avoine",
@@ -154,7 +144,7 @@ export function RecipesPage() {
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="mb-6 text-xs font-semibold tracking-[0.3em] text-primary uppercase"
           >
-            Gymshark66 — Une recette par jour
+            Cuisine et entraînement
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -170,8 +160,7 @@ export function RecipesPage() {
             transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
             className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground"
           >
-            Simples, riches en protéines et faites maison — les recettes postées au fil du défi 66 jours, à
-            retrouver et reproduire chez vous.
+            Des idées simples et faites maison pour bien manger quand on s’entraîne, à refaire chez vous.
           </motion.p>
         </section>
 
@@ -185,15 +174,10 @@ export function RecipesPage() {
               transition={{ duration: 0.6, delay: (index % 2) * 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-col"
             >
-              <div className="mb-4 flex items-center gap-3">
-                <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-primary uppercase">
-                  {recipe.day}
-                </span>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Clock className="size-3" />
-                  {recipe.time}
-                </span>
-              </div>
+              <p className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Clock className="size-3" aria-hidden />
+                {recipe.time}
+              </p>
               <h2 className="font-serif text-2xl leading-snug font-light text-balance">{recipe.title}</h2>
               <ul className="mt-4 flex flex-col gap-1.5 text-sm text-muted-foreground">
                 {recipe.ingredients.map((ingredient) => (
