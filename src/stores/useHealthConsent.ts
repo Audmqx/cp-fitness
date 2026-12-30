@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { answerHealthConsent, fetchHealthConsent } from '@/api/clientApi'
+import { forgetLocalPain } from '@/db/local'
 import type { HealthConsent } from '@/lib/health-consent'
 
 // Gardé sur l'appareil pour que l'écran de fin de séance reste juste sans réseau.
@@ -34,6 +35,7 @@ export const useHealthConsent = create<HealthConsentState>((set) => {
     },
     async answer(granted) {
       save(await answerHealthConsent(granted))
+      if (!granted) await forgetLocalPain()
     },
     clear() {
       localStorage.removeItem(STORAGE_KEY)

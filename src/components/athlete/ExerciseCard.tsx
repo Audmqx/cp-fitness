@@ -124,7 +124,7 @@ function ExerciseCard({
               href={video}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex w-fit items-center gap-2 py-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className="flex w-fit items-center gap-2 min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               <CirclePlay className="size-4" />
               Voir la vidéo
@@ -149,7 +149,7 @@ function ExerciseCard({
                   durationLabel={row.reps}
                   done={slotValues[slotIndex] ?? null}
                   disabled={chronoRunning}
-                  onRedo={() => onClearSlot(slotIndex)}
+                  onClear={() => onClearSlot(slotIndex)}
                   onStart={() => onStartChrono(slotIndex, durationSeconds, row.reps)}
                 />
               ))

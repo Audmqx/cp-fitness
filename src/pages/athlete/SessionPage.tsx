@@ -9,51 +9,57 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import {
   clearSavedProgress,
-  getQueuedLogs,
+  currentOwner,
   getSavedProgress,
   queueWorkoutLog,
   setSavedProgress,
   type SavedSessionProgress,
+  type SessionSummary,
 } from '@/db/local'
 import { useClientProgram } from '@/hooks/useClientProgram'
-import { useOfflineSync } from '@/hooks/useOfflineSync'
+import { syncNow } from '@/hooks/useOfflineSync'
+import { useQueuedLogs } from '@/hooks/useQueuedLogs'
 import { useCountdown, formatSeconds } from '@/hooks/useCountdown'
 import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
+import { useHealthConsent } from '@/stores/useHealthConsent'
 import {
   buildWorkoutPages,
   countDoneSets,
   countTotalSets,
-  countUnsavedDrafts,
   findLastPerformance,
   setKey,
   summarizeSets,
+  unsavedSets,
   type SetDraft,
   type SetSlot,
   type WorkoutPage,
 } from '@/lib/workout'
 
+const EMPTY_SUMMARY: SessionSummary = { rating: null, painPresent: false, painZone: '', comment: '' }
+
 export function SessionPage() {
   const navigate = useNavigate()
-  const { syncNow } = useOfflineSync()
-  const { program, loading } = useClientProgram()
+  // Fixé à l'ouverture de la page : la séance reste au nom du client qui l'a commencée.
+  const [owner] = useState(currentOwner)
+  const healthRefused = useHealthConsent((state) => state.consent !== null && state.consent.status !== 'granted')
+  const { program, source, loading } = useClientProgram()
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [phase, setPhase] = useState<'gate' | 'active' | 'summary'>('gate')
   const [pageIndex, setPageIndex] = useState(0)
   const [slots, setSlots] = useState<Record<string, SetSlot[]>>({})
   const [drafts, setDrafts] = useState<Record<string, SetDraft>>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [rating, setRating] = useState<number | null>(null)
-  const [painPresent, setPainPresent] = useState(false)
-  const [painZone, setPainZone] = useState('')
-  const [comment, setComment] = useState('')
+  const [answers, setAnswers] = useState(EMPTY_SUMMARY)
+  // Sans accord sur les données de santé, aucune douleur n'est gardée ni envoyée.
+  const summary = useMemo(() => (healthRefused ? { ...answers, painPresent: false, painZone: '' } : answers), [answers, healthRefused])
   const [sessionStartAt, setSessionStartAt] = useState<number | null>(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [resumeRecord, setResumeRecord] = useState<SavedSessionProgress | null>(null)
 
-  const [queuedLogs, setQueuedLogs] = useState<WorkoutLogEntry[]>([])
+  const queuedLogs = useQueuedLogs() ?? []
 
   const countdown = useCountdown()
   // Chrono d'un exercice au temps, à distinguer du repos entre deux séries.
@@ -68,9 +74,8 @@ export function SessionPage() {
   }, [program, selectedSessionId])
 
   useEffect(() => {
-    void getSavedProgress().then(setResumeRecord)
-    void getQueuedLogs().then(setQueuedLogs)
-  }, [])
+    void getSavedProgress(owner).then(setResumeRecord)
+  }, [owner])
 
   useEffect(() => {
     if (phase !== 'active' || sessionStartAt === null) return
@@ -82,14 +87,14 @@ export function SessionPage() {
 
   useEffect(() => {
     if (phase === 'gate' || !selectedSessionId || sessionStartAt === null) return
-    void setSavedProgress({ sessionId: selectedSessionId, pageIndex, slots, drafts, sessionStartAt })
-  }, [phase, selectedSessionId, pageIndex, slots, drafts, sessionStartAt])
+    void setSavedProgress({ sessionId: selectedSessionId, pageIndex, slots, drafts, phase, summary, sessionStartAt }, owner)
+  }, [phase, selectedSessionId, pageIndex, slots, drafts, summary, sessionStartAt, owner])
 
   const selectedSession = program?.sessions.find((session) => session.id === selectedSessionId) ?? program?.sessions[0]
   const pages = useMemo<WorkoutPage[]>(() => (selectedSession ? buildWorkoutPages(selectedSession) : []), [selectedSession])
   const totalSets = selectedSession ? countTotalSets(selectedSession) : 0
   const doneSets = countDoneSets(slots)
-  const unsavedDrafts = countUnsavedDrafts(pages, slots, drafts)
+  const unsaved = unsavedSets(pages, slots, drafts)
 
   /** Une seule séance en cours est gardée : prévenir avant de l'effacer. */
   function confirmDiscard(): boolean {
@@ -104,12 +109,13 @@ export function SessionPage() {
   function handleSelectSession(sessionId: string) {
     if (phase === 'active' && sessionId === selectedSessionId) return
     if (phase !== 'gate' && selectedSessionId && sessionStartAt !== null) {
-      setResumeRecord({ sessionId: selectedSessionId, pageIndex, slots, drafts, sessionStartAt })
+      setResumeRecord({ sessionId: selectedSessionId, pageIndex, slots, drafts, phase, summary, sessionStartAt })
     }
     setSelectedSessionId(sessionId)
     setPageIndex(0)
     setSlots({})
     setDrafts({})
+    setAnswers(EMPTY_SUMMARY)
     setPhase('gate')
     setSessionStartAt(null)
     countdown.stop()
@@ -134,7 +140,8 @@ export function SessionPage() {
     setPageIndex(Math.max(0, Math.min(resumeRecord.pageIndex, buildWorkoutPages(session).length - 1)))
     setSessionStartAt(resumeRecord.sessionStartAt)
     setElapsedSeconds(Math.floor((Date.now() - resumeRecord.sessionStartAt) / 1000))
-    setPhase('active')
+    setAnswers(resumeRecord.summary)
+    setPhase(resumeRecord.phase)
     setResumeRecord(null)
     countdown.stop()
   }
@@ -142,7 +149,7 @@ export function SessionPage() {
   function discardSavedProgress() {
     if (!confirmDiscard()) return
     setResumeRecord(null)
-    void clearSavedProgress()
+    void clearSavedProgress(owner)
   }
 
   function setSlot(rowKey: string, slotIndex: number, value: SetSlot) {
@@ -203,34 +210,33 @@ export function SessionPage() {
       sets,
       totalSets: totalSetsDone,
       totalKg,
-      rating,
-      painPresent,
-      painZone: painPresent ? painZone || null : null,
-      comment: comment.trim() || null,
+      rating: summary.rating,
+      painPresent: summary.painPresent,
+      painZone: summary.painPresent ? summary.painZone || null : null,
+      comment: summary.comment.trim() || null,
     }
 
     try {
-      await queueWorkoutLog(entry)
+      await queueWorkoutLog(entry, owner)
     } catch {
       submitting.current = false
       toast.error('Séance non enregistrée. Réessayez.')
       return
     }
-    await clearSavedProgress()
-    if (navigator.onLine) {
+    await clearSavedProgress(owner)
+    if (owner !== currentOwner()) {
+      toast.info('Un autre compte est connecté sur cet appareil. Reconnectez-vous au vôtre pour envoyer votre séance.', { duration: 10_000 })
+    } else {
       void syncNow()
+      toast.success(navigator.onLine ? 'Séance enregistrée' : 'Séance enregistrée. Elle partira dès le retour du réseau.')
     }
-    toast.success(navigator.onLine ? 'Séance enregistrée' : 'Séance enregistrée, sera synchronisée dès le retour en ligne')
 
     setPhase('gate')
     setPageIndex(0)
     setSlots({})
     setDrafts({})
     setSessionStartAt(null)
-    setRating(null)
-    setPainPresent(false)
-    setPainZone('')
-    setComment('')
+    setAnswers(EMPTY_SUMMARY)
     navigate('/entrainement/resume')
   }
 
@@ -239,7 +245,13 @@ export function SessionPage() {
   }
 
   if (!program || program.sessions.length === 0) {
-    return <p className="text-sm text-muted-foreground">Aucun programme disponible pour le moment.</p>
+    return (
+      <p className="text-sm text-muted-foreground">
+        {source === 'failed'
+          ? 'Impossible de charger votre programme. Vérifiez votre réseau, puis rechargez la page.'
+          : 'Aucun programme disponible pour le moment.'}
+      </p>
+    )
   }
 
   if (!selectedSession) {
@@ -306,6 +318,12 @@ export function SessionPage() {
         </div>
       ) : null}
 
+      {phase === 'gate' && source === 'copy' ? (
+        <p className="text-sm text-muted-foreground">
+          Réseau lent ou absent : votre programme s’affiche depuis cet appareil. Vous pouvez faire votre séance.
+        </p>
+      ) : null}
+
       {phase === 'gate' && resumeRecord && program ? (
         <ResumeBanner
           record={resumeRecord}
@@ -328,7 +346,12 @@ export function SessionPage() {
                 <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{selectedSession.label}</p>
               </div>
               <motion.div whileTap={{ scale: 0.93 }}>
-                <Button size="lg" className="h-12 gap-2 px-4 shadow-[0_10px_30px_-12px_var(--primary)]" onClick={startSession}>
+                <Button
+                  size="lg"
+                  variant={resumeRecord ? 'outline' : 'default'}
+                  className="h-12 gap-2 px-4 shadow-[0_10px_30px_-12px_var(--primary)]"
+                  onClick={startSession}
+                >
                   <Play className="size-4 fill-current" />
                   Commencer
                 </Button>
@@ -420,14 +443,9 @@ export function SessionPage() {
 
       {phase === 'summary' ? (
         <SummaryForm
-          rating={rating}
-          onRating={setRating}
-          painPresent={painPresent}
-          onPainPresent={setPainPresent}
-          painZone={painZone}
-          onPainZone={setPainZone}
-          comment={comment}
-          onComment={setComment}
+          summary={summary}
+          onChange={(changes) => setAnswers((prev) => ({ ...prev, ...changes }))}
+          onBack={() => setPhase('active')}
           onSubmit={() => void handleSubmitSummary()}
         />
       ) : null}
@@ -448,21 +466,24 @@ export function SessionPage() {
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Vos résultats seront enregistrés et envoyés à votre coach.
+            Encore un court bilan à remplir, puis vous enverrez vos résultats à votre coach.
           </p>
-          {unsavedDrafts > 0 ? (
-            <p role="alert" className="text-sm text-primary">
-              {unsavedDrafts > 1
-                ? `${unsavedDrafts} séries tapées ou modifiées ne sont pas validées : ces chiffres ne seront pas envoyés.`
-                : '1 série tapée ou modifiée n’est pas validée : ces chiffres ne seront pas envoyés.'}
-            </p>
+          {unsaved.length > 0 ? (
+            <div role="alert" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+              <p>Pas encore validé, donc pas envoyé :</p>
+              <ul className="mt-1 list-disc pl-5 font-medium">
+                {unsaved.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button className="h-11 w-full" onClick={handleConfirmFinish}>
-              Enregistrer la séance
+            <Button className="h-11 w-full" variant={unsaved.length > 0 ? 'outline' : 'default'} onClick={handleConfirmFinish}>
+              Continuer vers le bilan
             </Button>
-            <Button className="h-11 w-full" variant="outline" onClick={() => setConfirmOpen(false)}>
-              Continuer la séance
+            <Button className="h-11 w-full" variant={unsaved.length > 0 ? 'default' : 'outline'} onClick={() => setConfirmOpen(false)}>
+              Revenir à la séance
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -503,7 +524,7 @@ function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProp
                 {session?.label ?? 'Séance'} en cours — {formatElapsedSince(record.sessionStartAt)}
               </p>
               <p className="text-xs text-muted-foreground">
-                {session ? `${doneSets} / ${totalSets} séries déjà validées` : 'Cette séance n’est plus dans votre programme.'}
+                {session ? `${doneSets} / ${totalSets} séries déjà validées${record.phase === 'summary' ? '. Bilan à envoyer.' : ''}` : 'Cette séance n’est plus dans votre programme.'}
               </p>
             </div>
           </div>

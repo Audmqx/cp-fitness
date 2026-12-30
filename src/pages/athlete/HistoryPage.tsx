@@ -5,20 +5,24 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { fetchClientWorkoutLogs } from '@/api/clientApi'
 import type { WorkoutLog } from '@/api/coachApi'
-import { getQueuedLogs, type QueuedLog } from '@/db/local'
+import { RefusedNotice } from '@/components/athlete/RefusedNotice'
+import { useQueuedLogs } from '@/hooks/useQueuedLogs'
 
 export function HistoryPage() {
   const [logs, setLogs] = useState<WorkoutLog[]>([])
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
-  const [queuedLogs, setQueuedLogs] = useState<QueuedLog[]>([])
+  const queue = useQueuedLogs()
+  const queuedLogs = queue ?? []
+  const queueSize = queue?.length
   const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
+    // Une séance qui quitte la file d'attente vient d'arriver sur le serveur : relire la liste.
+    if (queueSize === undefined) return
     let cancelled = false
     async function load() {
-      setLoading(true)
       try {
         const data = await fetchClientWorkoutLogs(page)
         if (!cancelled) {
@@ -41,11 +45,7 @@ export function HistoryPage() {
     return () => {
       cancelled = true
     }
-  }, [page])
-
-  useEffect(() => {
-    void getQueuedLogs().then(setQueuedLogs)
-  }, [logs])
+  }, [page, queueSize])
 
   return (
     <div className="flex flex-col gap-4 pb-4">
@@ -68,12 +68,7 @@ export function HistoryPage() {
               </CardContent>
             </Card>
           ))}
-          {queuedLogs.some((entry) => entry.refused) ? (
-            <p role="alert" className="text-sm text-muted-foreground">
-              Une séance n’a pas pu être envoyée. Elle est gardée sur cet appareil : prévenez votre coach et ne vous
-              déconnectez pas.
-            </p>
-          ) : null}
+          {queuedLogs.some((entry) => entry.refused) ? <RefusedNotice /> : null}
         </div>
       ) : null}
 

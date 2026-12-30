@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
 import { fetchClientProgram, type ClientProgramView } from '@/api/clientApi'
 import { currentOwner, getCachedProgram, setCachedProgram } from '@/db/local'
 
@@ -11,6 +10,8 @@ const SLOW_NETWORK_MS = 3000
  */
 export function useClientProgram() {
   const [program, setProgram] = useState<ClientProgramView | null>(null)
+  /** `copy` : programme gardé sur l'appareil ; `failed` : rien à afficher. */
+  const [source, setSource] = useState<'server' | 'copy' | 'failed'>('server')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -24,12 +25,12 @@ export function useClientProgram() {
       const cached = await getCachedProgram()
       const tooSlow = new Promise<null>((resolve) => setTimeout(() => resolve(null), SLOW_NETWORK_MS))
       try {
-        setProgram(cached ? ((await Promise.race([fresh, tooSlow])) ?? cached) : await fresh)
+        const data = cached ? await Promise.race([fresh, tooSlow]) : await fresh
+        setProgram(data ?? cached)
+        setSource(data ? 'server' : 'copy')
       } catch {
         setProgram(cached)
-        if (!cached) {
-          toast.error('Impossible de charger le programme. Réessayez avec du réseau.')
-        }
+        setSource(cached ? 'copy' : 'failed')
       } finally {
         setLoading(false)
       }
@@ -37,5 +38,5 @@ export function useClientProgram() {
     void load()
   }, [])
 
-  return { program, loading }
+  return { program, source, loading }
 }

@@ -10,10 +10,10 @@ interface TimedSetRowProps {
   done: SetSlot
   disabled: boolean
   onStart: () => void
-  onRedo: () => void
+  onClear: () => void
 }
 
-export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled, onStart, onRedo }: TimedSetRowProps) {
+export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled, onStart, onClear }: TimedSetRowProps) {
   return (
     <AnimatePresence mode="wait" initial={false}>
       {done ? (
@@ -30,8 +30,19 @@ export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled
           </p>
           <div className="mt-2 flex items-center justify-between">
             <span className="text-xl font-bold tabular-nums text-primary">{done.reps}</span>
-            <Button variant="ghost" className="ml-auto h-11 text-muted-foreground" onClick={onRedo}>
+            {/* « Refaire » garde la série validée jusqu'au bout du nouveau chrono. */}
+            <Button variant="ghost" className="ml-auto h-11 text-muted-foreground" disabled={disabled} onClick={onStart}>
               Refaire
+            </Button>
+            <Button
+              variant="ghost"
+              className="mr-2 h-11 text-muted-foreground"
+              disabled={disabled}
+              onClick={() => {
+                if (window.confirm(`Retirer la série ${slotIndex + 1} ? Elle ne sera plus comptée.`)) onClear()
+              }}
+            >
+              Retirer
             </Button>
             <motion.span
               initial={{ scale: 0, rotate: -20 }}

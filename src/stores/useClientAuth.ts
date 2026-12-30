@@ -45,6 +45,8 @@ export const useClientAuth = create<ClientAuthState>((set) => {
     resetPassword: (resetToken, password) => openSession(() => resetClientPassword(resetToken, password), true),
     login: (email, password, rememberMe) => openSession(() => clientLogin(email, password), rememberMe),
     async logout() {
+      // Une réponse encore en route ne doit plus rien ranger au nom de ce client.
+      removeStoredToken(CLIENT_ID_KEY)
       try {
         await clientLogout()
       } finally {

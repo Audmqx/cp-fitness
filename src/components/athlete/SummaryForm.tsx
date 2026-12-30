@@ -4,19 +4,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { SessionSummary } from '@/db/local'
 import { cn } from '@/lib/utils'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 interface SummaryFormProps {
-  rating: number | null
-  onRating: (value: number) => void
-  painPresent: boolean
-  onPainPresent: (value: boolean) => void
-  painZone: string
-  onPainZone: (value: string) => void
-  comment: string
-  onComment: (value: string) => void
+  summary: SessionSummary
+  onChange: (changes: Partial<SessionSummary>) => void
   onSubmit: () => void
+  onBack: () => void
 }
 
 const RATINGS = [
@@ -26,17 +22,8 @@ const RATINGS = [
   { label: 'Excellent', Icon: Signal },
 ]
 
-export function SummaryForm({
-  rating,
-  onRating,
-  painPresent,
-  onPainPresent,
-  painZone,
-  onPainZone,
-  comment,
-  onComment,
-  onSubmit,
-}: SummaryFormProps) {
+export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryFormProps) {
+  const { rating, painPresent, painZone, comment } = summary
   const healthConsent = useHealthConsent((state) => state.consent?.status === 'granted')
 
   return (
@@ -60,7 +47,7 @@ export function SummaryForm({
                 whileTap={{ scale: 0.93 }}
                 animate={selected ? { scale: 1.04 } : { scale: 1 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-                onClick={() => onRating(index + 1)}
+                onClick={() => onChange({ rating: index + 1 })}
                 className={cn(
                   'flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-medium transition-colors',
                   selected
@@ -83,10 +70,10 @@ export function SummaryForm({
         <CardContent className="flex flex-col gap-3">
           {healthConsent ? (
           <div className="flex gap-2">
-            <Button className="h-11 flex-1" variant={!painPresent ? 'default' : 'outline'} onClick={() => onPainPresent(false)}>
+            <Button className="h-11 flex-1" variant={!painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: false })}>
               Non
             </Button>
-            <Button className="h-11 flex-1" variant={painPresent ? 'default' : 'outline'} onClick={() => onPainPresent(true)}>
+            <Button className="h-11 flex-1" variant={painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: true })}>
               Oui
             </Button>
           </div>
@@ -96,7 +83,14 @@ export function SummaryForm({
             </p>
           )}
           {healthConsent && painPresent ? (
-            <Input className="h-11" maxLength={255} aria-label="Zone concernée" placeholder="Zone concernée" value={painZone} onChange={(event) => onPainZone(event.target.value)} />
+            <Input
+              className="h-11"
+              maxLength={255}
+              aria-label="Zone concernée"
+              placeholder="Zone concernée"
+              value={painZone}
+              onChange={(event) => onChange({ painZone: event.target.value })}
+            />
           ) : null}
         </CardContent>
       </Card>
@@ -104,9 +98,10 @@ export function SummaryForm({
       <div>
         <p className="mb-1 text-sm text-muted-foreground">Un commentaire pour votre coach ? (optionnel)</p>
         <Textarea
+          aria-label="Commentaire pour votre coach"
           placeholder="Fatigue inhabituelle, sensations particulières..."
           value={comment}
-          onChange={(event) => onComment(event.target.value)}
+          onChange={(event) => onChange({ comment: event.target.value })}
         />
       </div>
 
@@ -116,6 +111,9 @@ export function SummaryForm({
           Envoyer mes résultats au coach
         </Button>
       </motion.div>
+      <Button variant="ghost" className="h-11 w-full text-muted-foreground" onClick={onBack}>
+        Revenir à mes séries
+      </Button>
     </motion.div>
   )
 }

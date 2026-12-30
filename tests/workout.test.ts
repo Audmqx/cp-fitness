@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildWorkoutPages, countDoneSets, countUnsavedDrafts, parseNumber, setKey, summarizeSets } from '../src/lib/workout.ts'
+import { buildWorkoutPages, countDoneSets, parseNumber, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
 
 const row = (exercise: string, sets: string, reps: string) => ({
   exercise,
@@ -58,6 +58,6 @@ test('repère les séries tapées mais pas validées, et les corrections pas enr
   const drafts = { [setKey(bench, 0)]: done('65', '8'), [setKey(bench, 1)]: done('60', ''), [setKey('b2-r0-Développé couché', 0)]: done('', '') }
   assert.equal(countDoneSets(slots), 1)
   // La 1re série validée a une correction en cours (65 au lieu de 60), la 2e n'est pas validée.
-  assert.equal(countUnsavedDrafts(pages, slots, drafts), 2)
-  assert.equal(countUnsavedDrafts(pages, slots, { [setKey(bench, 0)]: done('60', '8') }), 0)
+  assert.deepEqual(unsavedSets(pages, slots, drafts), ['Développé couché, série 1', 'Développé couché, série 2'])
+  assert.deepEqual(unsavedSets(pages, slots, { [setKey(bench, 0)]: done('60', '8') }), [])
 })

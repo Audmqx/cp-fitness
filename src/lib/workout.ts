@@ -118,8 +118,8 @@ export function sameSet(a: SetDraft, b: SetDraft): boolean {
 }
 
 /** Séries tapées ou modifiées mais pas validées : ces chiffres ne seraient pas envoyés au coach. */
-export function countUnsavedDrafts(pages: WorkoutPage[], slots: Record<string, SetSlot[]>, drafts: Record<string, SetDraft>): number {
-  let count = 0
+export function unsavedSets(pages: WorkoutPage[], slots: Record<string, SetSlot[]>, drafts: Record<string, SetDraft>): string[] {
+  const unsaved: string[] = []
   for (const page of pages) {
     if (page.type !== 'exercise') continue
     for (const { row, rowKey } of page.items) {
@@ -127,11 +127,13 @@ export function countUnsavedDrafts(pages: WorkoutPage[], slots: Record<string, S
         const draft = drafts[setKey(rowKey, index)]
         if (!draft) continue
         const done = slots[rowKey]?.[index]
-        if (done ? !sameSet(done, draft) : draft.load.trim() || draft.reps.trim()) count++
+        if (done ? !sameSet(done, draft) : draft.load.trim() || draft.reps.trim()) {
+          unsaved.push(`${row.exercise}, série ${index + 1}`)
+        }
       }
     }
   }
-  return count
+  return unsaved
 }
 
 /** Lit un nombre saisi à la française (« 22,5 ») comme à l'anglaise (« 22.5 »). */

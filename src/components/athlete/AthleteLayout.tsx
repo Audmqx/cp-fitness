@@ -5,8 +5,9 @@ import { ClipboardCheck, ClipboardList, History, LogOut, ShieldCheck } from 'luc
 import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
-import { useOfflineSync } from '@/hooks/useOfflineSync'
-import { clearLocalData, clearOtherClientsData, getQueuedLogs, getSavedProgress } from '@/db/local'
+import { syncNow, useOfflineSync } from '@/hooks/useOfflineSync'
+import { useQueuedLogs } from '@/hooks/useQueuedLogs'
+import { clearLocalData, currentOwner, getQueuedLogs, getSavedProgress, removeExpiredData } from '@/db/local'
 import { cn } from '@/lib/utils'
 import { useClientAuth } from '@/stores/useClientAuth'
 import { useHealthConsent } from '@/stores/useHealthConsent'
@@ -19,7 +20,9 @@ const NAV_ITEMS = [
 ]
 
 export function AthleteLayout() {
-  const { pendingCount, syncNow } = useOfflineSync()
+  useOfflineSync()
+  const queuedLogs = useQueuedLogs() ?? []
+  const refused = queuedLogs.some((log) => log.refused)
   const logout = useClientAuth((state) => state.logout)
   const location = useLocation()
   const consent = useHealthConsent((state) => state.consent)
@@ -31,7 +34,7 @@ export function AthleteLayout() {
   }, [loadConsent])
 
   useEffect(() => {
-    void clearOtherClientsData()
+    removeExpiredData().catch(() => undefined)
   }, [])
 
   async function handleLogout() {
@@ -44,9 +47,11 @@ export function AthleteLayout() {
       message = 'Votre séance en cours sera effacée. Se déconnecter quand même ?'
     }
     if (!window.confirm(message)) return
-    await clearLocalData()
+    const owner = currentOwner()
     // Sans réseau, le serveur ne répond pas, mais l'appareil est bien déconnecté.
-    await logout().catch(() => undefined)
+    const loggedOut = logout().catch(() => undefined)
+    await clearLocalData(owner)
+    await loggedOut
   }
 
   return (
@@ -57,7 +62,13 @@ export function AthleteLayout() {
           Charles Pennone
         </span>
         <div className="flex items-center">
-          {pendingCount > 0 ? <Badge variant="outline">{pendingCount} en attente</Badge> : null}
+          {queuedLogs.length > 0 ? (
+            <Link to="/entrainement/historique" className="flex min-h-11 items-center px-1">
+              <Badge variant={refused ? 'destructive' : 'outline'}>
+                {refused ? 'Envoi refusé' : `${queuedLogs.length} en attente`}
+              </Badge>
+            </Link>
+          ) : null}
           <Link
             to="/entrainement/sante"
             aria-label="Mes données de santé"

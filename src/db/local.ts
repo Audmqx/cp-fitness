@@ -1,6 +1,7 @@
 import { deleteDB, openDB, type DBSchema } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import { CLIENT_ID_KEY, getStoredToken } from '@/api/http'
+import { findExpired, type QueuedLog } from '@/lib/local-data'
 import type { SetDraft, SetSlot } from '@/lib/workout'
 
 // Tout est rangé par client : un même appareil peut servir à plusieurs personnes, et une connexion peut être
@@ -17,13 +18,17 @@ export interface SavedSessionProgress {
   pageIndex: number
   slots: Record<string, SetSlot[]>
   drafts: Record<string, SetDraft>
+  /** `summary` : les séries sont finies, le bilan reste à envoyer. */
+  phase: 'active' | 'summary'
+  summary: SessionSummary
   sessionStartAt: number
 }
 
-export interface QueuedLog extends WorkoutLogEntry {
-  owner: string
-  /** Le serveur a refusé cette séance : elle reste ici et sera renvoyée, sans bloquer les autres. */
-  refused?: boolean
+export interface SessionSummary {
+  rating: number | null
+  painPresent: boolean
+  painZone: string
+  comment: string
 }
 
 interface WorkoutDBSchema extends DBSchema {
@@ -41,7 +46,8 @@ interface WorkoutDBSchema extends DBSchema {
   }
 }
 
-const OTHER_CLIENT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+/** Émis quand la liste des séances en attente change. */
+export const OUTBOX_CHANGE = 'cp-outbox-change'
 
 // L'ancienne base ne disait pas à quel client appartenaient les données.
 void deleteDB('workout-db').catch(() => undefined)
@@ -71,13 +77,16 @@ export async function setCachedProgram(data: ClientProgramView, owner: string): 
   await db.put('program', { key: owner, data, cachedAt: new Date().toISOString() })
 }
 
-export async function queueWorkoutLog(entry: WorkoutLogEntry): Promise<void> {
+// Le propriétaire est donné par la page, qui l'a lu à son ouverture : un autre client peut s'être connecté depuis
+// dans un second onglet.
+
+export async function queueWorkoutLog(entry: WorkoutLogEntry, owner: string): Promise<void> {
   const db = await dbPromise
-  await db.put('outbox', { ...entry, owner: currentOwner() })
+  await db.put('outbox', { ...entry, owner })
+  window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
-export async function getQueuedLogs(): Promise<QueuedLog[]> {
-  const owner = currentOwner()
+export async function getQueuedLogs(owner = currentOwner()): Promise<QueuedLog[]> {
   const db = await dbPromise
   return (await db.getAll('outbox')).filter((log) => log.owner === owner)
 }
@@ -85,33 +94,46 @@ export async function getQueuedLogs(): Promise<QueuedLog[]> {
 export async function markLogRefused(log: QueuedLog): Promise<void> {
   const db = await dbPromise
   await db.put('outbox', { ...log, refused: true })
+  window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
 export async function removeQueuedLog(clientUuid: string): Promise<void> {
   const db = await dbPromise
   await db.delete('outbox', clientUuid)
+  window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
-export async function getSavedProgress(): Promise<SavedSessionProgress | null> {
+export async function getSavedProgress(owner = currentOwner()): Promise<SavedSessionProgress | null> {
   const db = await dbPromise
-  const entry = await db.get('progress', currentOwner())
-  return entry ?? null
+  return (await db.get('progress', owner)) ?? null
 }
 
-export async function setSavedProgress(progress: SavedSessionProgress): Promise<void> {
+export async function setSavedProgress(progress: SavedSessionProgress, owner: string): Promise<void> {
   const db = await dbPromise
-  await db.put('progress', { ...progress, key: currentOwner(), savedAt: new Date().toISOString() })
+  await db.put('progress', { ...progress, key: owner, savedAt: new Date().toISOString() })
 }
 
-export async function clearSavedProgress(): Promise<void> {
+export async function clearSavedProgress(owner: string): Promise<void> {
   const db = await dbPromise
-  await db.delete('progress', currentOwner())
+  await db.delete('progress', owner)
 }
 
-/** À la déconnexion : efface ce qui appartient au client connecté. */
-export async function clearLocalData(): Promise<void> {
+/** Accord santé retiré : la douleur notée mais pas encore envoyée ne reste pas sur l'appareil. */
+export async function forgetLocalPain(): Promise<void> {
   const owner = currentOwner()
-  const logs = await getQueuedLogs()
+  const db = await dbPromise
+  const progress = await db.get('progress', owner)
+  if (progress) {
+    await db.put('progress', { ...progress, summary: { ...progress.summary, painPresent: false, painZone: '' } })
+  }
+  for (const log of await getQueuedLogs(owner)) {
+    await db.put('outbox', { ...log, painPresent: false, painZone: null })
+  }
+}
+
+/** À la déconnexion : efface ce qui appartient au client. */
+export async function clearLocalData(owner: string): Promise<void> {
+  const logs = await getQueuedLogs(owner)
   const db = await dbPromise
   await Promise.all([
     db.delete('program', owner),
@@ -120,18 +142,14 @@ export async function clearLocalData(): Promise<void> {
   ])
 }
 
-/**
- * Données laissées par un autre client dont la connexion a été coupée. Son programme se retélécharge : il est
- * effacé tout de suite. Ses séances pas encore envoyées l'attendent 30 jours.
- */
-export async function clearOtherClientsData(): Promise<void> {
-  const owner = currentOwner()
+/** Ménage à chaque ouverture du site, connecté ou non : voir `findExpired`. */
+export async function removeExpiredData(): Promise<void> {
   const db = await dbPromise
-  const tooOld = (date: string) => Date.now() - Date.parse(date) > OTHER_CLIENT_MAX_AGE_MS
-  const [programs, progress, logs] = await Promise.all([db.getAllKeys('program'), db.getAll('progress'), db.getAll('outbox')])
+  const [programs, progress, logs] = await Promise.all([db.getAll('program'), db.getAll('progress'), db.getAll('outbox')])
+  const expired = findExpired({ programs, progress, logs }, currentOwner(), Date.now())
   await Promise.all([
-    ...programs.filter((key) => key !== owner).map((key) => db.delete('program', key)),
-    ...progress.filter((item) => item.key !== owner && tooOld(item.savedAt)).map((item) => db.delete('progress', item.key)),
-    ...logs.filter((log) => log.owner !== owner && tooOld(log.performedAt)).map((log) => db.delete('outbox', log.clientUuid)),
+    ...expired.programs.map((key) => db.delete('program', key)),
+    ...expired.progress.map((key) => db.delete('progress', key)),
+    ...expired.logs.map((id) => db.delete('outbox', id)),
   ])
 }
