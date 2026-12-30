@@ -239,7 +239,6 @@ class ClientController extends Controller
         } catch (Throwable $exception) {
             Log::warning('Client invite email failed to send.', [
                 'client_id' => $client->id,
-                'email' => $client->email,
                 'exception' => $exception->getMessage(),
             ]);
 

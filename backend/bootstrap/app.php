@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->throttleApi();
+        // Un mot de passe est comparé tel quel, espaces compris (Laravel le fait déjà pour « password »).
+        $middleware->trimStrings(except: ['currentPassword']);
         $middleware->alias([
             'coach' => \App\Http\Middleware\EnsureCoach::class,
             'client' => \App\Http\Middleware\EnsureClient::class,

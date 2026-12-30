@@ -145,6 +145,19 @@ export async function coachLogin(email: string, password: string) {
   return data.token
 }
 
+export async function requestCoachPasswordReset(email: string) {
+  await coachApi.post('/coach/forgot-password', { email })
+}
+
+export async function resetCoachPassword(token: string, password: string) {
+  const { data } = await coachApi.post<{ token: string }>('/coach/reset-password', { token, password })
+  return data.token
+}
+
+export async function changeCoachPassword(currentPassword: string, password: string) {
+  await coachApi.put('/coach/account/password', { currentPassword, password })
+}
+
 export async function coachLogout() {
   await coachApi.post('/coach/logout')
 }
@@ -154,7 +167,10 @@ export async function fetchCoachMe() {
   return data
 }
 
-export async function updateCoachAccount(payload: Partial<Pick<CoachProfile, 'name' | 'email' | 'phone'>>) {
+/** `currentPassword` est obligatoire pour changer l'adresse e-mail. */
+export async function updateCoachAccount(
+  payload: Partial<Pick<CoachProfile, 'name' | 'email' | 'phone'>> & { currentPassword?: string },
+) {
   const { data } = await coachApi.put<CoachProfile>('/coach/account', payload)
   return data
 }

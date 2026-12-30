@@ -41,6 +41,9 @@ workout_sessions_log
 ```
 
 ```
+client_password_resets, coach_password_resets  -- lien « mot de passe oublié », un par compte, 60 minutes
+  client_id | coach_id (clé primaire, FK), token_hash (unique), created_at
+
 health_consents  -- une ligne par réponse, jamais modifiée (preuve du consentement)
   id, client_id (FK clients.id), granted boolean, text_version string, created_at
 ```
@@ -93,11 +96,14 @@ Auth coach (guard `sanctum`, ability `coach`):
     e-mail depuis une même adresse IP, et à 20 essais par minute par adresse IP ; au-delà : 429 avec `Retry-After` (secondes)
 - `POST /api/coach/logout`
 - `GET /api/coach/me`
-- `PUT /api/coach/account` `{name,email,phone}`
+- `PUT /api/coach/account` `{name,email,phone,currentPassword}` ; `currentPassword` obligatoire pour changer l'e-mail (422 sinon), ce qui annule un lien « mot de passe oublié » en attente ; 5 demandes par minute et 20 par heure
+- `PUT /api/coach/account/password` `{currentPassword,password}` → 204 ; 12 caractères minimum, 5 demandes par minute et 20 par heure (communes avec `PUT /account`), déconnecte les autres appareils et annule un lien « mot de passe oublié » en attente
+- `POST /api/coach/forgot-password` `{email}` → 204 dans tous les cas (5 demandes par minute) ; envoie un lien `/admin/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
+- `POST /api/coach/reset-password` `{token,password}` → `{token}` ; 12 caractères minimum, 422 si le lien est expiré ou déjà utilisé ; déconnecte tous les appareils
 - `POST /api/coach/account/logo` (multipart) → `{logoUrl}`
 
 Auth client (guard `sanctum`, ability `client`):
-- `POST /api/client/activate` `{token,password}` → `{token}` (première connexion via lien d'invitation) ; 422 si le lien a plus de 14 jours ou a déjà servi
+- `POST /api/client/activate` `{token,password}` → `{token}` (première connexion via lien d'invitation) ; 422 si le lien a plus de 14 jours ou a déjà servi ; déconnecte les autres appareils
 - `POST /api/client/login` `{email,password}` → `{token}`
 - `POST /api/client/forgot-password` `{email}` → 204 dans tous les cas (5 demandes par minute) ; envoie un lien `/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
 - `POST /api/client/reset-password` `{token,password}` → `{token}` ; 422 si le lien est expiré ou déjà utilisé ; déconnecte les autres appareils
