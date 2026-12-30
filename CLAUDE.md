@@ -12,12 +12,20 @@ En production sur https://cp-coaching.fr.
 - Ne jamais inventer un tarif, un avis client, un résultat ou un diplôme : demander.
 - Le dépôt est public : ni mot de passe, ni clé, ni donnée de client dans le code, les tests ou les commits.
 
+## Avis des experts (minimum 8/10)
+
+Règle voulue par Charles : avant de valider une idée, un plan ou un travail terminé, le faire noter par les experts concernés
+(`.claude/agents/`) en suivant `.claude/skills/avis-experts/SKILL.md`. Chaque expert consulté doit donner au moins 8/10 ; la plus basse note
+décide. Sous 8, corriger et redemander, ou poser la question à Charles. Les gestes intermédiaires ne sont pas notés.
+Une note ne remplace jamais l'accord explicite de Charles pour une mise en ligne, une dépense ou un envoi.
+
 ## Structure
 
 - `src/` : front React 19 + Vite + TypeScript + Tailwind v4. Vitrine `/`, recettes `/recettes`, client
   `/entrainement`, coach `/admin`.
 - `backend/` : API Laravel 13 (PHP 8.4), Sanctum. SQLite en local, PostgreSQL en production.
 - `docs/api-contract.md` : contrat d'API, à mettre à jour avant toute divergence.
+- `STATUS.md` et `docs/lovable-claude-workflow.md` : historique. Lovable et MySQL ne sont plus utilisés.
 - `src/lib/legal-info.ts` : informations des pages légales (médiateur encore à renseigner).
 
 ## Vérifier avant de proposer une mise en ligne
