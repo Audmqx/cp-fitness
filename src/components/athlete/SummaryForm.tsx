@@ -44,6 +44,7 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
               <motion.button
                 key={label}
                 type="button"
+                aria-pressed={selected}
                 whileTap={{ scale: 0.93 }}
                 animate={selected ? { scale: 1.04 } : { scale: 1 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 22 }}
@@ -70,10 +71,10 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
         <CardContent className="flex flex-col gap-3">
           {healthConsent ? (
           <div className="flex gap-2">
-            <Button className="h-11 flex-1" variant={!painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: false })}>
+            <Button aria-pressed={!painPresent} className="h-11 flex-1" variant={!painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: false })}>
               Non
             </Button>
-            <Button className="h-11 flex-1" variant={painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: true })}>
+            <Button aria-pressed={painPresent} className="h-11 flex-1" variant={painPresent ? 'default' : 'outline'} onClick={() => onChange({ painPresent: true })}>
               Oui
             </Button>
           </div>

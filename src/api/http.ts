@@ -49,3 +49,12 @@ export const COACH_TOKEN_KEY = 'coach_token'
 export const CLIENT_TOKEN_KEY = 'client_token'
 /** Client à qui appartient la connexion : ses séances gardées sur l'appareil portent ce numéro. */
 export const CLIENT_ID_KEY = 'client_id'
+/** Réponse du client sur ses données de santé, gardée pour l'écran de fin de séance sans réseau. */
+export const HEALTH_CONSENT_KEY = 'cp-health-consent'
+
+/** Ne laisse sur l'appareil ni connexion, ni numéro de client, ni réponse santé. */
+export function forgetClientSession(): void {
+  removeStoredToken(CLIENT_TOKEN_KEY)
+  removeStoredToken(CLIENT_ID_KEY)
+  localStorage.removeItem(HEALTH_CONSENT_KEY)
+}

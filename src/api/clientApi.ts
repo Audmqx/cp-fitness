@@ -1,9 +1,10 @@
-import { createApi, CLIENT_TOKEN_KEY } from './http'
+import { createApi, CLIENT_TOKEN_KEY, forgetClientSession } from './http'
 import type { ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { LastPerformance } from '@/lib/workout'
 
 export const clientApi = createApi(CLIENT_TOKEN_KEY, () => {
+  forgetClientSession()
   window.location.href = '/login'
 })
 

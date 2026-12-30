@@ -38,7 +38,7 @@ export function AthleteLayout() {
   }, [])
 
   async function handleLogout() {
-    await syncNow()
+    await syncNow({ retryRefused: true })
     const waiting = (await getQueuedLogs()).length
     let message = 'Se déconnecter de votre espace ?'
     if (waiting > 0) {
