@@ -38,7 +38,7 @@ class AuthController extends Controller
         $client->tokens()->delete();
         $token = $client->createToken('workout-app', ['client'])->plainTextToken;
 
-        return response()->json(['token' => $token]);
+        return response()->json(['token' => $token, 'clientId' => $client->id]);
     }
 
     public function login(Request $request)
@@ -58,7 +58,7 @@ class AuthController extends Controller
 
         $token = $client->createToken('workout-app', ['client'])->plainTextToken;
 
-        return response()->json(['token' => $token]);
+        return response()->json(['token' => $token, 'clientId' => $client->id]);
     }
 
     public function logout(Request $request)

@@ -1,8 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-
-type SetSlot = { load: string; reps: string; note: string } | null
+import type { SetSlot } from '@/lib/workout'
 
 interface TimedSetRowProps {
   slotIndex: number
@@ -11,9 +10,10 @@ interface TimedSetRowProps {
   done: SetSlot
   disabled: boolean
   onStart: () => void
+  onClear: () => void
 }
 
-export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled, onStart }: TimedSetRowProps) {
+export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled, onStart, onClear }: TimedSetRowProps) {
   return (
     <AnimatePresence mode="wait" initial={false}>
       {done ? (
@@ -30,6 +30,20 @@ export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled
           </p>
           <div className="mt-2 flex items-center justify-between">
             <span className="text-xl font-bold tabular-nums text-primary">{done.reps}</span>
+            {/* « Refaire » garde la série validée jusqu'au bout du nouveau chrono. */}
+            <Button variant="ghost" className="ml-auto h-11 text-muted-foreground" disabled={disabled} onClick={onStart}>
+              Refaire
+            </Button>
+            <Button
+              variant="ghost"
+              className="mr-2 h-11 text-muted-foreground"
+              disabled={disabled}
+              onClick={() => {
+                if (window.confirm(`Retirer la série ${slotIndex + 1} ? Elle ne sera plus comptée.`)) onClear()
+              }}
+            >
+              Retirer
+            </Button>
             <motion.span
               initial={{ scale: 0, rotate: -20 }}
               animate={{ scale: 1, rotate: 0 }}
@@ -46,7 +60,7 @@ export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled
             Série {slotIndex + 1} / {setCount} <span className="text-primary">{durationLabel}</span>
           </p>
           <motion.div whileTap={disabled ? undefined : { scale: 0.97 }} className="mt-2">
-            <Button className="w-full gap-2" disabled={disabled} onClick={onStart}>
+            <Button className="h-11 w-full gap-2" disabled={disabled} onClick={onStart}>
               <Timer className="size-4" />
               Démarrer le chrono ({durationLabel})
             </Button>

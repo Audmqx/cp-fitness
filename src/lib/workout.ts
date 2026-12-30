@@ -95,7 +95,61 @@ export function countTotalSets(session: ProgramSession): number {
   return total
 }
 
-export type SetSlot = { load: string; reps: string; note: string } | null
+export interface SetDraft {
+  load: string
+  reps: string
+  note: string
+}
+
+export type SetSlot = SetDraft | null
+
+export const EMPTY_DRAFT: SetDraft = { load: '', reps: '', note: '' }
+
+export function setKey(rowKey: string, slotIndex: number): string {
+  return `${rowKey}#${slotIndex}`
+}
+
+export function countDoneSets(slots: Record<string, SetSlot[]>): number {
+  return Object.values(slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
+}
+
+export function sameSet(a: SetDraft, b: SetDraft): boolean {
+  return a.load === b.load && a.reps === b.reps && a.note === b.note
+}
+
+/** Nom de l'exercice, lu dans sa clé : il reste connu même si le coach a changé la séance entre-temps. */
+function exerciseName(rowKey: string): string {
+  return rowKey.replace(/^b\d+-r\d+-/, '')
+}
+
+/** Saisies pas validées ou modifiées depuis : elles ne seraient pas envoyées au coach. */
+export function unsavedSets(slots: Record<string, SetSlot[]>, drafts: Record<string, SetDraft>): string[] {
+  return Object.entries(drafts).flatMap(([key, draft]) => {
+    const separator = key.lastIndexOf('#')
+    const rowKey = key.slice(0, separator)
+    const slotIndex = Number(key.slice(separator + 1))
+    const done = slots[rowKey]?.[slotIndex]
+    const unsaved = done ? !sameSet(done, draft) : Boolean(draft.load.trim() || draft.reps.trim() || draft.note.trim())
+    return unsaved ? [`${exerciseName(rowKey)}, série ${slotIndex + 1}`] : []
+  })
+}
+
+/** Séries validées dont l'exercice n'est plus à la même place : le coach a modifié la séance depuis. */
+export function movedRowKeys(pages: WorkoutPage[], slots: Record<string, SetSlot[]>): string[] {
+  const known = new Set(pages.flatMap((page) => (page.type === 'exercise' ? page.items.map((item) => item.rowKey) : [])))
+  return Object.keys(slots).filter((rowKey) => !known.has(rowKey) && slots[rowKey].some(Boolean))
+}
+
+const COOL_DOWN_MS = 30 * 60_000
+
+/** Fin de séance : maintenant, ou la dernière série si le client termine bien plus tard (le lendemain par exemple). */
+export function sessionEnd(lastSetAt: number | null, now: number): number {
+  return lastSetAt !== null && now - lastSetAt > COOL_DOWN_MS ? lastSetAt : now
+}
+
+export function sessionMinutes(startedAt: number, endedAt: number): number {
+  return Math.max(1, Math.round((endedAt - startedAt) / 60_000))
+}
 
 /** Lit un nombre saisi à la française (« 22,5 ») comme à l'anglaise (« 22.5 »). */
 export function parseNumber(text: string): number | null {
@@ -111,18 +165,17 @@ export function summarizeSets(pages: WorkoutPage[], slots: Record<string, SetSlo
   const sets: Record<string, NonNullable<SetSlot>[]> = {}
   let totalSets = 0
   let totalKg = 0
-  pages.forEach((page) => {
-    if (page.type !== 'exercise') return
-    page.items.forEach((item) => {
-      const done = (slots[item.rowKey] ?? []).filter((slot): slot is NonNullable<SetSlot> => Boolean(slot))
-      if (done.length === 0) return
-      sets[item.row.exercise] = [...(sets[item.row.exercise] ?? []), ...done]
-      totalSets += done.length
-      done.forEach((slot) => {
-        totalKg += (parseNumber(slot.load) ?? 0) * (parseNumber(slot.reps) ?? 0)
-      })
-    })
-  })
+  const rows = pages.flatMap((page) =>
+    page.type === 'exercise' ? page.items.map((item) => ({ rowKey: item.rowKey, name: item.row.exercise })) : [],
+  )
+  const moved = movedRowKeys(pages, slots).map((rowKey) => ({ rowKey, name: exerciseName(rowKey) }))
+  for (const { rowKey, name } of [...rows, ...moved]) {
+    const done = (slots[rowKey] ?? []).filter((slot): slot is SetDraft => Boolean(slot))
+    if (done.length === 0) continue
+    sets[name] = [...(sets[name] ?? []), ...done]
+    totalSets += done.length
+    for (const slot of done) totalKg += (parseNumber(slot.load) ?? 0) * (parseNumber(slot.reps) ?? 0)
+  }
   return { sets, totalSets, totalKg: totalKg > 0 ? Math.round(totalKg * 100) / 100 : null }
 }
 

@@ -95,9 +95,13 @@ export function PrivacyPage() {
         <ul>
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
-            pour les clients connectés, un identifiant de connexion, votre réponse sur les données de santé, le programme (séances,
-            planning, phases, nutrition, progression) et les séances en cours,
-            gardés sur l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez ;
+            pour les clients connectés, un identifiant de connexion, votre numéro de client, votre réponse sur les données de santé, le programme (séances,
+            planning, phases, nutrition, progression), la séance en cours et les séances pas encore envoyées, avec le
+            commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
+            l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
+            sans déconnexion, ils restent sur l’appareil, sans être montrés à un autre client qui s’y connecterait, et
+            sont effacés à la première ouverture du site après 30 jours. Seules vos séances en attente d’envoi sont
+            gardées plus longtemps, tant que vous êtes connecté ;
           </li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
         </ul>

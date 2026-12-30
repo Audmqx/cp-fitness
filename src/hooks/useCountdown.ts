@@ -1,54 +1,69 @@
 import { useEffect, useRef, useState } from 'react'
+import { advanceCountdown, secondsLeft, startCountdown, type Countdown } from '@/lib/countdown'
 import { initTimerAudio, playTimerDing } from '@/lib/timer-sound'
 
-type CountdownPhase = 'idle' | 'prepare' | 'running'
+const TICK_MS = 250
 
-interface CountdownState {
-  phase: CountdownPhase
-  secondsLeft: number
-  total: number
-  label: string
+interface StartOptions {
+  prepareSeconds?: number
+  /** Appelé seulement si ce minuteur va au bout : « Stop » ou un autre minuteur l'annulent. */
+  onComplete?: () => void
 }
 
-export function useCountdown(onComplete?: () => void) {
-  const [state, setState] = useState<CountdownState>({ phase: 'idle', secondsLeft: 0, total: 0, label: '' })
-  const onCompleteRef = useRef(onComplete)
-  onCompleteRef.current = onComplete
+export function useCountdown() {
+  const [countdown, setCountdown] = useState<Countdown | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const current = useRef<Countdown | null>(null)
+  const onComplete = useRef<(() => void) | undefined>(undefined)
+  const running = countdown !== null
+
+  function update(next: Countdown | null) {
+    current.current = next
+    setCountdown(next)
+    setNow(Date.now())
+  }
 
   useEffect(() => {
-    if (state.phase === 'idle') return
-    const interval = setInterval(() => {
-      setState((prev) => {
-        if (prev.secondsLeft <= 1) {
-          if (prev.phase === 'prepare') {
-            playTimerDing()
-            return { ...prev, phase: 'running', secondsLeft: prev.total }
-          }
-          clearInterval(interval)
-          playTimerDing()
-          onCompleteRef.current?.()
-          return { phase: 'idle', secondsLeft: 0, total: 0, label: '' }
-        }
-        return { ...prev, secondsLeft: prev.secondsLeft - 1 }
-      })
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [state.phase])
-
-  function start(totalSeconds: number, label: string, prepareSeconds = 0) {
-    initTimerAudio()
-    if (prepareSeconds > 0) {
-      setState({ phase: 'prepare', secondsLeft: prepareSeconds, total: totalSeconds, label })
-    } else {
-      setState({ phase: 'running', secondsLeft: totalSeconds, total: totalSeconds, label })
+    if (!running) return
+    function tick() {
+      const before = current.current
+      if (!before) return
+      const next = advanceCountdown(before, Date.now())
+      update(next)
+      if (next?.phase !== before.phase) playTimerDing()
+      if (!next) {
+        const complete = onComplete.current
+        onComplete.current = undefined
+        complete?.()
+      }
     }
+    const interval = setInterval(tick, TICK_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [running])
+
+  function start(totalSeconds: number, label: string, options: StartOptions = {}) {
+    initTimerAudio()
+    onComplete.current = options.onComplete
+    update(startCountdown(totalSeconds, label, options.prepareSeconds ?? 0, Date.now()))
   }
 
   function stop() {
-    setState({ phase: 'idle', secondsLeft: 0, total: 0, label: '' })
+    onComplete.current = undefined
+    update(null)
   }
 
-  return { ...state, start, stop }
+  return {
+    phase: countdown?.phase ?? ('idle' as const),
+    secondsLeft: countdown ? secondsLeft(countdown, now) : 0,
+    total: countdown?.total ?? 0,
+    label: countdown?.label ?? '',
+    start,
+    stop,
+  }
 }
 
 export function formatSeconds(totalSeconds: number): string {

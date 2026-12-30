@@ -56,6 +56,7 @@ class PasswordResetTest extends TestCase
 
         $session = $this->postJson('/api/client/reset-password', ['token' => $token, 'password' => 'nouveau-mot-de-passe'])
             ->assertOk()
+            ->assertJsonPath('clientId', $this->client->id)
             ->json('token');
 
         $this->assertSame(1, $this->client->tokens()->count());
