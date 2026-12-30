@@ -47,10 +47,10 @@ export function MonthlyBilanTab({ client, program, onChange }: MonthlyBilanTabPr
   }
 
   return (
+    <HealthConsentGate consent={client.healthConsent}>
     <div className="flex flex-col gap-6">
       <section>
         <h3 className="mb-3 text-sm font-medium text-foreground">Bien-être</h3>
-        <HealthConsentGate consent={client.healthConsent}>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {WELLBEING_AXES.map((axis) => {
             const value = wellbeing[axis.key] ?? DEFAULT_AXIS
@@ -111,7 +111,6 @@ export function MonthlyBilanTab({ client, program, onChange }: MonthlyBilanTabPr
             }}
           />
         </div>
-        </HealthConsentGate>
       </section>
 
       <section>
@@ -200,5 +199,6 @@ export function MonthlyBilanTab({ client, program, onChange }: MonthlyBilanTabPr
         </Button>
       </section>
     </div>
+    </HealthConsentGate>
   )
 }

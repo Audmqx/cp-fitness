@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { calculateBmr, calculateMacros, energyBlocker, energyTargets, isUnderage } from '../src/lib/protocols.ts'
+import { calculateBmr, calculateMacros, energyBlocker, energyTargets } from '../src/lib/protocols.ts'
 
 const adult = { weightKg: 60, heightCm: 165, age: 40, sex: 'Femme', healthTags: [] as string[] }
 
@@ -42,10 +42,4 @@ test('les macros correspondent toujours aux calories annoncées', () => {
       assert.ok(carbs > 0)
     }
   }
-})
-
-test('signale un âge de moins de 18 ans, pas un âge vide', () => {
-  assert.equal(isUnderage('17'), true)
-  assert.equal(isUnderage('18'), false)
-  assert.equal(isUnderage(''), false)
 })

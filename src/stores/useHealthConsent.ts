@@ -22,8 +22,9 @@ interface HealthConsentState {
 
 export const useHealthConsent = create<HealthConsentState>((set) => {
   async function save(consent: HealthConsent, answered = false) {
-    // Refus donné ici ou, si l'appareil gardait un accord, depuis un autre appareil.
-    const justRefused = answered || (consent.status === 'refused' && readStored()?.status === 'granted')
+    // Refus donné ici, ou depuis un autre appareil si celui-ci gardait une autre réponse.
+    const previous = readStored()?.status
+    const justRefused = answered || (consent.status === 'refused' && previous !== undefined && previous !== 'refused')
     localStorage.setItem(HEALTH_CONSENT_KEY, JSON.stringify(consent))
     set({ consent })
     if (consent.status !== 'granted') await forgetLocalHealth({ texts: justRefused })

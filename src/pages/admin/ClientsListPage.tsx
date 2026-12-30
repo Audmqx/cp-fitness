@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ADULTS_ONLY, isUnderage } from '@/lib/protocols'
 import { createClient, fetchClients, type ClientProfile, type ClientSummary } from '@/api/coachApi'
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
@@ -32,8 +31,6 @@ const emptyForm = {
   phone: '',
   sex: '',
   age: '',
-  heightCm: '',
-  weightKg: '',
   level: '',
   programDurationWeeks: '',
 }
@@ -68,10 +65,6 @@ export function ClientsListPage() {
   }
 
   async function handleCreate() {
-    if (isUnderage(form.age)) {
-      toast.error(ADULTS_ONLY)
-      return
-    }
     setCreating(true)
     try {
       const payload: Partial<ClientProfile> = {
@@ -80,8 +73,6 @@ export function ClientsListPage() {
         phone: form.phone || null,
         sex: form.sex || null,
         age: form.age ? Number(form.age) : null,
-        heightCm: form.heightCm ? Number(form.heightCm) : null,
-        weightKg: form.weightKg ? Number(form.weightKg) : null,
         level: form.level || null,
         programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
       }
@@ -169,14 +160,7 @@ export function ClientsListPage() {
                     </Select>
                   </Field>
                   <Field label="Âge">
-                    <Input type="number" min={18} aria-invalid={isUnderage(form.age)} value={form.age} onChange={(event) => set('age', event.target.value)} />
-                    {isUnderage(form.age) ? <p className="text-xs text-destructive">{ADULTS_ONLY}</p> : null}
-                  </Field>
-                  <Field label="Taille (cm)">
-                    <Input type="number" value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
-                  </Field>
-                  <Field label="Poids (kg)">
-                    <Input type="number" value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
+                    <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
                   </Field>
                   <Field label="Niveau">
                     <Select value={form.level || undefined} onValueChange={(value) => set('level', value)}>
@@ -200,6 +184,9 @@ export function ClientsListPage() {
                     />
                   </Field>
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  Le poids et la taille se notent ensuite dans le profil, avec l’accord santé du client.
+                </p>
                 <DialogFooter>
                   <Button onClick={handleCreate} disabled={creating || !form.name}>
                     {creating ? 'Création…' : 'Créer le client'}

@@ -147,7 +147,7 @@ const CLIENT_AREA = [
 const FAQ = [
   {
     question: 'Je débute, est-ce fait pour moi ?',
-    answer: 'Oui. L’accompagnement est ouvert à tous les niveaux et le programme est construit à partir du vôtre. Il est réservé aux personnes de 18 ans et plus, car les programmes et les repères alimentaires sont conçus pour des adultes.',
+    answer: 'Oui. L’accompagnement est ouvert à tous les niveaux et le programme est construit à partir du vôtre.',
   },
   {
     question: 'Comment se passe le bilan offert ?',
@@ -257,7 +257,7 @@ export function HomePage() {
           <motion.div {...fadeUp} className="mb-16 max-w-lg">
             <h2 className="font-serif text-2xl leading-snug text-balance sm:text-3xl">Comment ça se passe</h2>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-              Pour adultes, tous niveaux : l&apos;approche s&apos;adapte à vous, jamais l&apos;inverse.
+              Tout public, tout niveau : l&apos;approche s&apos;adapte à vous, jamais l&apos;inverse.
             </p>
           </motion.div>
           <div className="grid gap-12 sm:grid-cols-3 sm:gap-8">

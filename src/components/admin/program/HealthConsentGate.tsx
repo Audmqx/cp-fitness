@@ -22,8 +22,9 @@ function describe({ status, answeredAt }: HealthConsent) {
 }
 
 /** Affiche la réponse du client sur ses données de santé. */
-export function HealthConsentNotice({ consent }: { consent: HealthConsent }) {
-  const { Icon, title, text } = describe(consent)
+export function HealthConsentNotice({ consent, lockedText }: { consent: HealthConsent; lockedText?: string }) {
+  const { Icon, title, text: defaultText } = describe(consent)
+  const text = lockedText && consent.status !== 'granted' ? lockedText : defaultText
 
   return (
     <div className="flex gap-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
@@ -36,14 +37,21 @@ export function HealthConsentNotice({ consent }: { consent: HealthConsent }) {
   )
 }
 
+interface HealthConsentGateProps {
+  consent: HealthConsent
+  /** Remplace l'explication quand la saisie est bloquée. */
+  lockedText?: string
+  children: ReactNode
+}
+
 /** Affiche la réponse du client et bloque la saisie des données de santé sans son accord. */
-export function HealthConsentGate({ consent, children }: { consent: HealthConsent; children: ReactNode }) {
+export function HealthConsentGate({ consent, lockedText, children }: HealthConsentGateProps) {
   const locked = consent.status !== 'granted'
 
   return (
     <div className="flex flex-col gap-4">
-      <HealthConsentNotice consent={consent} />
-      <div inert={locked} className={locked ? 'opacity-50' : undefined}>
+      <HealthConsentNotice consent={consent} lockedText={lockedText} />
+      <div inert={locked} className={locked ? 'opacity-70' : undefined}>
         {children}
       </div>
     </div>

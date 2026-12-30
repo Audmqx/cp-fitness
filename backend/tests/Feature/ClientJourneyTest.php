@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\Coach;
+use App\Models\HealthConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -166,6 +167,9 @@ class ClientJourneyTest extends TestCase
             ->assertJsonPath('phases', [])
             ->assertJsonPath('nutrition.meals', []);
 
+        // Les objectifs de calories demandent l'accord santé.
+        $this->api('POST', '/client/health-consent', ['granted' => true, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+
         $shown = [
             'phases' => [['label' => 'Reprise', 'weeks' => 4, 'description' => '', 'intensityPct' => 60, 'color' => '#2563eb']],
             'weeklySchedule' => [['day' => 'Lundi', 'description' => 'Haut du corps', 'color' => '#2563eb']],
@@ -201,20 +205,5 @@ class ClientJourneyTest extends TestCase
 
         $this->assertDatabaseMissing('clients', ['id' => $client['id']]);
         $this->assertDatabaseMissing('client_programs', ['client_id' => $client['id']]);
-    }
-
-    public function test_a_minor_cannot_be_registered(): void
-    {
-        $token = $this->coachToken();
-
-        $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'age' => 17], $token)
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('age');
-
-        $id = $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'age' => 18], $token)
-            ->assertSuccessful()
-            ->json('client.id');
-
-        $this->api('PUT', "/coach/clients/{$id}", ['age' => 17], $token)->assertStatus(422);
     }
 }

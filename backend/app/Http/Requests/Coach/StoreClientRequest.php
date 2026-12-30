@@ -19,9 +19,7 @@ class StoreClientRequest extends FormRequest
             'email' => ['nullable', 'email', Rule::unique('clients', 'email')],
             'phone' => ['nullable', 'string', 'max:50'],
             'sex' => ['nullable', 'string', 'max:20'],
-            'age' => ['nullable', 'integer', 'min:18', 'max:150'],
-            'heightCm' => ['nullable', 'integer', 'min:0', 'max:300'],
-            'weightKg' => ['nullable', 'numeric', 'min:0', 'max:500'],
+            'age' => ['nullable', 'integer', 'min:0', 'max:150'],
             'level' => ['nullable', 'string', 'max:50'],
             'programDurationWeeks' => ['nullable', 'integer', 'min:0', 'max:104'],
         ];
