@@ -6,7 +6,7 @@ import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
-import { clearLocalData, getQueuedLogs, getSavedProgress } from '@/db/local'
+import { clearLocalData, clearOtherClientsData, getQueuedLogs, getSavedProgress } from '@/db/local'
 import { cn } from '@/lib/utils'
 import { useClientAuth } from '@/stores/useClientAuth'
 import { useHealthConsent } from '@/stores/useHealthConsent'
@@ -29,6 +29,10 @@ export function AthleteLayout() {
   useEffect(() => {
     loadConsent().catch(() => undefined)
   }, [loadConsent])
+
+  useEffect(() => {
+    void clearOtherClientsData()
+  }, [])
 
   async function handleLogout() {
     await syncNow()
@@ -59,7 +63,7 @@ export function AthleteLayout() {
             aria-label="Mes données de santé"
             title="Mes données de santé"
             className={cn(
-              'flex size-10 items-center justify-center rounded-lg transition-colors hover:text-primary',
+              'flex size-11 items-center justify-center rounded-lg transition-colors hover:text-primary',
               onHealthPage ? 'text-primary' : 'text-muted-foreground',
             )}
           >
@@ -70,7 +74,7 @@ export function AthleteLayout() {
             aria-label="Se déconnecter"
             title="Se déconnecter"
             onClick={() => void handleLogout()}
-            className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary"
+            className="flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary"
           >
             <LogOut className="size-5" />
           </button>

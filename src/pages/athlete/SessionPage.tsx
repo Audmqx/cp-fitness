@@ -22,7 +22,18 @@ import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
-import { buildWorkoutPages, countTotalSets, findLastPerformance, summarizeSets, type SetSlot, type WorkoutPage } from '@/lib/workout'
+import {
+  buildWorkoutPages,
+  countDoneSets,
+  countTotalSets,
+  countUnsavedDrafts,
+  findLastPerformance,
+  setKey,
+  summarizeSets,
+  type SetDraft,
+  type SetSlot,
+  type WorkoutPage,
+} from '@/lib/workout'
 
 export function SessionPage() {
   const navigate = useNavigate()
@@ -32,6 +43,7 @@ export function SessionPage() {
   const [phase, setPhase] = useState<'gate' | 'active' | 'summary'>('gate')
   const [pageIndex, setPageIndex] = useState(0)
   const [slots, setSlots] = useState<Record<string, SetSlot[]>>({})
+  const [drafts, setDrafts] = useState<Record<string, SetDraft>>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [rating, setRating] = useState<number | null>(null)
   const [painPresent, setPainPresent] = useState(false)
@@ -43,11 +55,11 @@ export function SessionPage() {
 
   const [queuedLogs, setQueuedLogs] = useState<WorkoutLogEntry[]>([])
 
-  const pendingChronoCompletion = useRef<(() => void) | null>(null)
-  const countdown = useCountdown(() => {
-    pendingChronoCompletion.current?.()
-    pendingChronoCompletion.current = null
-  })
+  const countdown = useCountdown()
+  // Chrono d'un exercice au temps, à distinguer du repos entre deux séries.
+  const [exerciseChrono, setExerciseChrono] = useState(false)
+  const chronoRunning = exerciseChrono && countdown.phase !== 'idle'
+  const submitting = useRef(false)
 
   useEffect(() => {
     if (program && !selectedSessionId && program.sessions.length > 0) {
@@ -70,27 +82,42 @@ export function SessionPage() {
 
   useEffect(() => {
     if (phase === 'gate' || !selectedSessionId || sessionStartAt === null) return
-    void setSavedProgress({ sessionId: selectedSessionId, pageIndex, slots, sessionStartAt })
-  }, [phase, selectedSessionId, pageIndex, slots, sessionStartAt])
+    void setSavedProgress({ sessionId: selectedSessionId, pageIndex, slots, drafts, sessionStartAt })
+  }, [phase, selectedSessionId, pageIndex, slots, drafts, sessionStartAt])
 
   const selectedSession = program?.sessions.find((session) => session.id === selectedSessionId) ?? program?.sessions[0]
   const pages = useMemo<WorkoutPage[]>(() => (selectedSession ? buildWorkoutPages(selectedSession) : []), [selectedSession])
   const totalSets = selectedSession ? countTotalSets(selectedSession) : 0
-  const doneSets = Object.values(slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
+  const doneSets = countDoneSets(slots)
+  const unsavedDrafts = countUnsavedDrafts(pages, slots, drafts)
+
+  /** Une seule séance en cours est gardée : prévenir avant de l'effacer. */
+  function confirmDiscard(): boolean {
+    if (!resumeRecord) return true
+    const done = countDoneSets(resumeRecord.slots)
+    if (done === 0 && Object.keys(resumeRecord.drafts).length === 0) return true
+    const label = program?.sessions.find((session) => session.id === resumeRecord.sessionId)?.label ?? 'Votre séance'
+    const lost = done > 1 ? `${done} séries validées seront perdues` : done === 1 ? '1 série validée sera perdue' : 'ce que vous avez tapé sera perdu'
+    return window.confirm(`${label} est déjà en cours : ${lost}. Effacer et recommencer ?`)
+  }
 
   function handleSelectSession(sessionId: string) {
+    if (phase === 'active' && sessionId === selectedSessionId) return
     if (phase !== 'gate' && selectedSessionId && sessionStartAt !== null) {
-      setResumeRecord({ key: 'current', sessionId: selectedSessionId, pageIndex, slots, sessionStartAt, savedAt: new Date().toISOString() })
+      setResumeRecord({ sessionId: selectedSessionId, pageIndex, slots, drafts, sessionStartAt })
     }
     setSelectedSessionId(sessionId)
     setPageIndex(0)
     setSlots({})
+    setDrafts({})
     setPhase('gate')
     setSessionStartAt(null)
     countdown.stop()
   }
 
   function startSession() {
+    if (!confirmDiscard()) return
+    setResumeRecord(null)
     setPhase('active')
     setPageIndex(0)
     setSessionStartAt(Date.now())
@@ -98,10 +125,13 @@ export function SessionPage() {
   }
 
   function resumeSavedProgress() {
-    if (!resumeRecord) return
+    const session = program?.sessions.find((item) => item.id === resumeRecord?.sessionId)
+    if (!resumeRecord || !session) return
     setSelectedSessionId(resumeRecord.sessionId)
     setSlots(resumeRecord.slots)
-    setPageIndex(resumeRecord.pageIndex)
+    setDrafts(resumeRecord.drafts)
+    // Le coach a pu raccourcir la séance entre-temps.
+    setPageIndex(Math.max(0, Math.min(resumeRecord.pageIndex, buildWorkoutPages(session).length - 1)))
     setSessionStartAt(resumeRecord.sessionStartAt)
     setElapsedSeconds(Math.floor((Date.now() - resumeRecord.sessionStartAt) / 1000))
     setPhase('active')
@@ -110,6 +140,7 @@ export function SessionPage() {
   }
 
   function discardSavedProgress() {
+    if (!confirmDiscard()) return
     setResumeRecord(null)
     void clearSavedProgress()
   }
@@ -122,9 +153,13 @@ export function SessionPage() {
     })
   }
 
-  function validateSlot(rowKey: string, slotIndex: number, load: string, reps: string, note: string, restSeconds: number) {
-    setSlot(rowKey, slotIndex, { load, reps, note })
-    if (restSeconds > 0) {
+  function validateSlot(rowKey: string, slotIndex: number, restSeconds: number) {
+    const draft = drafts[setKey(rowKey, slotIndex)]
+    if (!draft) return
+    const correcting = Boolean(slots[rowKey]?.[slotIndex])
+    setSlot(rowKey, slotIndex, draft)
+    if (restSeconds > 0 && !correcting) {
+      setExerciseChrono(false)
       countdown.start(restSeconds, `Récup S${slotIndex + 1}`)
     }
   }
@@ -134,23 +169,30 @@ export function SessionPage() {
   }
 
   function startExerciseChrono(rowKey: string, slotIndex: number, seconds: number, label: string) {
-    pendingChronoCompletion.current = () => validateTimedSlot(rowKey, slotIndex, label)
-    countdown.start(seconds, label, 3)
+    setExerciseChrono(true)
+    countdown.start(seconds, label, {
+      prepareSeconds: 3,
+      onComplete: () => validateTimedSlot(rowKey, slotIndex, label),
+    })
   }
 
   function goToPage(index: number) {
     if (index < 0 || index >= pages.length) return
     setPageIndex(index)
-    countdown.stop()
+    // Le repos continue d'un exercice à l'autre ; le chrono d'un exercice s'arrête avec lui.
+    if (chronoRunning) countdown.stop()
   }
 
-  async function handleConfirmFinish() {
+  function handleConfirmFinish() {
+    countdown.stop()
     setConfirmOpen(false)
     setPhase('summary')
   }
 
   async function handleSubmitSummary() {
-    if (!program) return
+    if (!program || submitting.current) return
+    // Deux appuis rapides ne doivent pas enregistrer deux séances.
+    submitting.current = true
     const { sets, totalSets: totalSetsDone, totalKg } = summarizeSets(pages, slots)
 
     const entry: WorkoutLogEntry = {
@@ -167,7 +209,13 @@ export function SessionPage() {
       comment: comment.trim() || null,
     }
 
-    await queueWorkoutLog(entry)
+    try {
+      await queueWorkoutLog(entry)
+    } catch {
+      submitting.current = false
+      toast.error('Séance non enregistrée. Réessayez.')
+      return
+    }
     await clearSavedProgress()
     if (navigator.onLine) {
       void syncNow()
@@ -177,6 +225,7 @@ export function SessionPage() {
     setPhase('gate')
     setPageIndex(0)
     setSlots({})
+    setDrafts({})
     setSessionStartAt(null)
     setRating(null)
     setPainPresent(false)
@@ -279,7 +328,7 @@ export function SessionPage() {
                 <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{selectedSession.label}</p>
               </div>
               <motion.div whileTap={{ scale: 0.93 }}>
-                <Button size="lg" className="gap-2 shadow-[0_10px_30px_-12px_var(--primary)]" onClick={startSession}>
+                <Button size="lg" className="h-12 gap-2 px-4 shadow-[0_10px_30px_-12px_var(--primary)]" onClick={startSession}>
                   <Play className="size-4 fill-current" />
                   Commencer
                 </Button>
@@ -303,11 +352,12 @@ export function SessionPage() {
                 <ExercisePageCard
                   page={currentPage}
                   slots={slots}
-                  onValidateSlot={(rowKey, slotIndex, load, reps, note, restSeconds) =>
-                    validateSlot(rowKey, slotIndex, load, reps, note, restSeconds)
-                  }
+                  drafts={drafts}
+                  onDraft={(rowKey, slotIndex, draft) => setDrafts((prev) => ({ ...prev, [setKey(rowKey, slotIndex)]: draft }))}
+                  onValidateSlot={validateSlot}
+                  onClearSlot={(rowKey, slotIndex) => setSlot(rowKey, slotIndex, null)}
                   onStartChrono={startExerciseChrono}
-                  countdownActive={countdown.phase !== 'idle'}
+                  chronoRunning={chronoRunning}
                   lastPerformance={(exercise) =>
                     findLastPerformance(exercise, program.lastPerformances ?? [], queuedLogs)
                   }
@@ -319,7 +369,13 @@ export function SessionPage() {
           </AnimatePresence>
 
           <div className="flex items-center justify-center gap-4">
-            <Button variant="outline" size="icon" disabled={pageIndex === 0} onClick={() => goToPage(pageIndex - 1)}>
+            <Button
+              variant="outline"
+              className="size-11"
+              aria-label="Exercice précédent"
+              disabled={pageIndex === 0}
+              onClick={() => goToPage(pageIndex - 1)}
+            >
               <ChevronLeft className="size-4" />
             </Button>
             {pages.length <= 14 ? (
@@ -338,7 +394,8 @@ export function SessionPage() {
             )}
             <Button
               variant="outline"
-              size="icon"
+              className="size-11"
+              aria-label="Exercice suivant"
               disabled={pageIndex === pages.length - 1}
               onClick={() => goToPage(pageIndex + 1)}
             >
@@ -350,7 +407,7 @@ export function SessionPage() {
             <motion.div whileTap={hasAnyValidatedSet ? { scale: 0.98 } : undefined}>
               <Button
                 size="lg"
-                className="w-full shadow-[0_10px_30px_-12px_var(--primary)]"
+                className="h-12 w-full shadow-[0_10px_30px_-12px_var(--primary)]"
                 disabled={!hasAnyValidatedSet}
                 onClick={() => setConfirmOpen(true)}
               >
@@ -391,13 +448,20 @@ export function SessionPage() {
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Tes résultats seront enregistrés et synchronisés avec ton coach.
+            Vos résultats seront enregistrés et envoyés à votre coach.
           </p>
+          {unsavedDrafts > 0 ? (
+            <p role="alert" className="text-sm text-primary">
+              {unsavedDrafts > 1
+                ? `${unsavedDrafts} séries tapées ou modifiées ne sont pas validées : ces chiffres ne seront pas envoyés.`
+                : '1 série tapée ou modifiée n’est pas validée : ces chiffres ne seront pas envoyés.'}
+            </p>
+          ) : null}
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button className="w-full" onClick={() => void handleConfirmFinish()}>
+            <Button className="h-11 w-full" onClick={handleConfirmFinish}>
               Enregistrer la séance
             </Button>
-            <Button className="w-full" variant="outline" onClick={() => setConfirmOpen(false)}>
+            <Button className="h-11 w-full" variant="outline" onClick={() => setConfirmOpen(false)}>
               Continuer la séance
             </Button>
           </DialogFooter>
@@ -424,7 +488,7 @@ function formatElapsedSince(timestamp: number): string {
 function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProps) {
   const session = program.sessions.find((item) => item.id === record.sessionId)
   const totalSets = session ? countTotalSets(session) : 0
-  const doneSets = Object.values(record.slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
+  const doneSets = countDoneSets(record.slots)
 
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
@@ -439,18 +503,20 @@ function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProp
                 {session?.label ?? 'Séance'} en cours — {formatElapsedSince(record.sessionStartAt)}
               </p>
               <p className="text-xs text-muted-foreground">
-                {doneSets} / {totalSets} séries déjà validées
+                {session ? `${doneSets} / ${totalSets} séries déjà validées` : 'Cette séance n’est plus dans votre programme.'}
               </p>
             </div>
           </div>
           <div className="flex gap-2 sm:shrink-0">
-            <Button size="sm" className="flex-1 gap-1.5 sm:flex-none" onClick={onResume}>
-              <Play className="size-3.5 fill-current" />
-              Reprendre
-            </Button>
-            <Button size="sm" variant="outline" className="flex-1 gap-1.5 sm:flex-none" onClick={onDiscard}>
+            {session ? (
+              <Button className="h-11 flex-1 gap-1.5 sm:flex-none" onClick={onResume}>
+                <Play className="size-3.5 fill-current" />
+                Reprendre
+              </Button>
+            ) : null}
+            <Button variant="outline" className="h-11 flex-1 gap-1.5 sm:flex-none" onClick={onDiscard}>
               <RotateCcw className="size-3.5" />
-              Recommencer
+              {session ? 'Recommencer' : 'Effacer'}
             </Button>
           </div>
         </CardContent>
@@ -461,7 +527,7 @@ function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProp
 
 function cnPill(active: boolean) {
   return [
-    'relative shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+    'relative min-h-11 shrink-0 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors',
     active ? 'text-primary-foreground' : 'border border-border/70 bg-card/60 text-muted-foreground hover:text-foreground',
   ].join(' ')
 }

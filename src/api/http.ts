@@ -47,3 +47,5 @@ export function createApi(tokenKey: string, onUnauthorized: () => void) {
 
 export const COACH_TOKEN_KEY = 'coach_token'
 export const CLIENT_TOKEN_KEY = 'client_token'
+/** Client à qui appartient la connexion : ses séances gardées sur l'appareil portent ce numéro. */
+export const CLIENT_ID_KEY = 'client_id'

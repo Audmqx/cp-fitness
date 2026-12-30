@@ -38,14 +38,19 @@ export interface WorkoutLogSyncResult {
   status: 'created' | 'duplicate'
 }
 
+export interface ClientSession {
+  token: string
+  clientId: number
+}
+
 export async function activateClient(token: string, password: string) {
-  const { data } = await clientApi.post<{ token: string }>('/client/activate', { token, password })
-  return data.token
+  const { data } = await clientApi.post<ClientSession>('/client/activate', { token, password })
+  return data
 }
 
 export async function clientLogin(email: string, password: string) {
-  const { data } = await clientApi.post<{ token: string }>('/client/login', { email, password })
-  return data.token
+  const { data } = await clientApi.post<ClientSession>('/client/login', { email, password })
+  return data
 }
 
 export async function requestPasswordReset(email: string) {
@@ -53,8 +58,8 @@ export async function requestPasswordReset(email: string) {
 }
 
 export async function resetClientPassword(token: string, password: string) {
-  const { data } = await clientApi.post<{ token: string }>('/client/reset-password', { token, password })
-  return data.token
+  const { data } = await clientApi.post<ClientSession>('/client/reset-password', { token, password })
+  return data
 }
 
 export async function clientLogout() {

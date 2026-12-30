@@ -4,16 +4,16 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { fetchClientWorkoutLogs } from '@/api/clientApi'
-import type { WorkoutLogEntry } from '@/api/clientApi'
 import type { WorkoutLog } from '@/api/coachApi'
-import { getQueuedLogs } from '@/db/local'
+import { getQueuedLogs, type QueuedLog } from '@/db/local'
 
 export function HistoryPage() {
   const [logs, setLogs] = useState<WorkoutLog[]>([])
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
-  const [queuedLogs, setQueuedLogs] = useState<WorkoutLogEntry[]>([])
+  const [queuedLogs, setQueuedLogs] = useState<QueuedLog[]>([])
+  const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -23,11 +23,13 @@ export function HistoryPage() {
         const data = await fetchClientWorkoutLogs(page)
         if (!cancelled) {
           setLogs(data.data as WorkoutLog[])
+          setUnavailable(false)
           setLastPage(data.last_page)
         }
       } catch {
         if (!cancelled) {
           setLogs([])
+          setUnavailable(true)
         }
       } finally {
         if (!cancelled) {
@@ -62,15 +64,25 @@ export function HistoryPage() {
                     {entry.durationMinutes !== null ? ` \u00b7 ${entry.durationMinutes} min` : ''}
                   </p>
                 </div>
-                <Badge variant="outline">En attente de synchro</Badge>
+                <Badge variant={entry.refused ? 'destructive' : 'outline'}>{entry.refused ? 'Envoi refusé' : 'En attente d’envoi'}</Badge>
               </CardContent>
             </Card>
           ))}
+          {queuedLogs.some((entry) => entry.refused) ? (
+            <p role="alert" className="text-sm text-muted-foreground">
+              Une séance n’a pas pu être envoyée. Elle est gardée sur cet appareil : prévenez votre coach et ne vous
+              déconnectez pas.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Chargement…</p>
+      ) : unavailable ? (
+        <p className="text-sm text-muted-foreground">
+          Vos anciennes séances ne peuvent pas s’afficher pour le moment. Vérifiez votre réseau, puis revenez sur cette page.
+        </p>
       ) : logs.length === 0 && queuedLogs.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune séance enregistrée.</p>
       ) : (
@@ -96,13 +108,13 @@ export function HistoryPage() {
 
       {lastPage > 1 ? (
         <div className="flex items-center justify-between">
-          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
+          <Button className="h-11" variant="outline" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
             Précédent
           </Button>
           <span className="text-sm text-muted-foreground">
             {page} / {lastPage}
           </span>
-          <Button variant="outline" disabled={page >= lastPage} onClick={() => setPage((current) => current + 1)}>
+          <Button className="h-11" variant="outline" disabled={page >= lastPage} onClick={() => setPage((current) => current + 1)}>
             Suivant
           </Button>
         </div>

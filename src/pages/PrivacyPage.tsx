@@ -97,7 +97,9 @@ export function PrivacyPage() {
           <li>
             pour les clients connectés, un identifiant de connexion, votre réponse sur les données de santé, le programme (séances,
             planning, phases, nutrition, progression) et les séances en cours,
-            gardés sur l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez ;
+            gardés sur l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est
+            coupée avant l’envoi d’une séance, elle attend votre retour sur l’appareil ; si un autre client s’y connecte
+            ensuite, il ne la voit pas et elle est effacée après 30 jours ;
           </li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
         </ul>

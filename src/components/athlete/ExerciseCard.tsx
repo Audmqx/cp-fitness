@@ -10,29 +10,37 @@ import {
   rowSetCount,
   videoLink,
   type ExerciseItem,
+  setKey,
+  EMPTY_DRAFT,
   type LastPerformance,
+  type SetDraft,
+  type SetSlot,
   type WorkoutPage,
 } from '@/lib/workout'
 import { RepSetRow } from './RepSetRow'
 import { TimedSetRow } from './TimedSetRow'
 
-type SetSlot = { load: string; reps: string; note: string } | null
-
 interface ExercisePageCardProps {
   page: Extract<WorkoutPage, { type: 'exercise' }>
   slots: Record<string, SetSlot[]>
-  onValidateSlot: (rowKey: string, slotIndex: number, load: string, reps: string, note: string, restSeconds: number) => void
+  drafts: Record<string, SetDraft>
+  onDraft: (rowKey: string, slotIndex: number, draft: SetDraft) => void
+  onValidateSlot: (rowKey: string, slotIndex: number, restSeconds: number) => void
+  onClearSlot: (rowKey: string, slotIndex: number) => void
   onStartChrono: (rowKey: string, slotIndex: number, seconds: number, label: string) => void
-  countdownActive: boolean
+  chronoRunning: boolean
   lastPerformance: (exercise: string) => LastPerformance | null
 }
 
 export function ExercisePageCard({
   page,
   slots,
+  drafts,
+  onDraft,
   onValidateSlot,
+  onClearSlot,
   onStartChrono,
-  countdownActive,
+  chronoRunning,
   lastPerformance,
 }: ExercisePageCardProps) {
   return (
@@ -43,11 +51,12 @@ export function ExercisePageCard({
           item={item}
           index={index}
           slotValues={slots[item.rowKey] ?? []}
-          onValidateSlot={(slotIndex, load, reps, note) =>
-            onValidateSlot(item.rowKey, slotIndex, load, reps, note, parseRestSeconds(item.row.rest))
-          }
+          draftFor={(slotIndex) => drafts[setKey(item.rowKey, slotIndex)] ?? EMPTY_DRAFT}
+          onDraft={(slotIndex, draft) => onDraft(item.rowKey, slotIndex, draft)}
+          onValidateSlot={(slotIndex) => onValidateSlot(item.rowKey, slotIndex, parseRestSeconds(item.row.rest))}
+          onClearSlot={(slotIndex) => onClearSlot(item.rowKey, slotIndex)}
           onStartChrono={(slotIndex, seconds, label) => onStartChrono(item.rowKey, slotIndex, seconds, label)}
-          countdownActive={countdownActive}
+          chronoRunning={chronoRunning}
           lastPerformance={lastPerformance(item.row.exercise)}
         />
       ))}
@@ -59,9 +68,12 @@ interface ExerciseCardProps {
   item: ExerciseItem
   index: number
   slotValues: SetSlot[]
-  onValidateSlot: (slotIndex: number, load: string, reps: string, note: string) => void
+  draftFor: (slotIndex: number) => SetDraft
+  onDraft: (slotIndex: number, draft: SetDraft) => void
+  onValidateSlot: (slotIndex: number) => void
+  onClearSlot: (slotIndex: number) => void
   onStartChrono: (slotIndex: number, seconds: number, label: string) => void
-  countdownActive: boolean
+  chronoRunning: boolean
   lastPerformance: LastPerformance | null
 }
 
@@ -69,9 +81,12 @@ function ExerciseCard({
   item,
   index,
   slotValues,
+  draftFor,
+  onDraft,
   onValidateSlot,
+  onClearSlot,
   onStartChrono,
-  countdownActive,
+  chronoRunning,
   lastPerformance,
 }: ExerciseCardProps) {
   const { row, blockTitle } = item
@@ -133,7 +148,8 @@ function ExerciseCard({
                   setCount={setCount}
                   durationLabel={row.reps}
                   done={slotValues[slotIndex] ?? null}
-                  disabled={countdownActive}
+                  disabled={chronoRunning}
+                  onRedo={() => onClearSlot(slotIndex)}
                   onStart={() => onStartChrono(slotIndex, durationSeconds, row.reps)}
                 />
               ))
@@ -144,7 +160,10 @@ function ExerciseCard({
                   setCount={setCount}
                   targetReps={row.reps}
                   done={slotValues[slotIndex] ?? null}
-                  onValidate={(load, reps, note) => onValidateSlot(slotIndex, load, reps, note)}
+                  draft={draftFor(slotIndex)}
+                  onDraft={(draft) => onDraft(slotIndex, draft)}
+                  onValidate={() => onValidateSlot(slotIndex)}
+                  onClear={() => onClearSlot(slotIndex)}
                 />
               ))}
         </CardContent>

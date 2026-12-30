@@ -83,10 +83,10 @@ export function SummaryForm({
         <CardContent className="flex flex-col gap-3">
           {healthConsent ? (
           <div className="flex gap-2">
-            <Button variant={!painPresent ? 'default' : 'outline'} size="sm" onClick={() => onPainPresent(false)}>
+            <Button className="h-11 flex-1" variant={!painPresent ? 'default' : 'outline'} onClick={() => onPainPresent(false)}>
               Non
             </Button>
-            <Button variant={painPresent ? 'default' : 'outline'} size="sm" onClick={() => onPainPresent(true)}>
+            <Button className="h-11 flex-1" variant={painPresent ? 'default' : 'outline'} onClick={() => onPainPresent(true)}>
               Oui
             </Button>
           </div>
@@ -96,13 +96,13 @@ export function SummaryForm({
             </p>
           )}
           {healthConsent && painPresent ? (
-            <Input placeholder="Zone concernée" value={painZone} onChange={(event) => onPainZone(event.target.value)} />
+            <Input className="h-11" maxLength={255} aria-label="Zone concernée" placeholder="Zone concernée" value={painZone} onChange={(event) => onPainZone(event.target.value)} />
           ) : null}
         </CardContent>
       </Card>
 
       <div>
-        <p className="mb-1 text-sm text-muted-foreground">Un commentaire pour ton coach ? (optionnel)</p>
+        <p className="mb-1 text-sm text-muted-foreground">Un commentaire pour votre coach ? (optionnel)</p>
         <Textarea
           placeholder="Fatigue inhabituelle, sensations particulières..."
           value={comment}
@@ -111,7 +111,7 @@ export function SummaryForm({
       </div>
 
       <motion.div whileTap={{ scale: 0.98 }}>
-        <Button size="lg" className="w-full gap-2 shadow-[0_8px_24px_-10px_var(--primary)]" onClick={onSubmit}>
+        <Button size="lg" className="h-12 w-full gap-2 shadow-[0_8px_24px_-10px_var(--primary)]" onClick={onSubmit}>
           <Send className="size-4" />
           Envoyer mes résultats au coach
         </Button>

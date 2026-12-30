@@ -52,6 +52,9 @@ class PasswordResetController extends Controller
             throw ValidationException::withMessages(['token' => ['Lien expiré ou déjà utilisé.']]);
         }
 
-        return response()->json(['token' => $client->createToken('workout-app', ['client'])->plainTextToken]);
+        return response()->json([
+            'token' => $client->createToken('workout-app', ['client'])->plainTextToken,
+            'clientId' => $client->id,
+        ]);
     }
 }

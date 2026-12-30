@@ -1,30 +1,33 @@
 import { useCallback, useEffect, useState } from 'react'
+import axios from 'axios'
 import { syncWorkoutLogs } from '@/api/clientApi'
-import { getQueuedLogs, removeQueuedLog } from '@/db/local'
+import { currentOwner, getQueuedLogs, markLogRefused, removeQueuedLog } from '@/db/local'
 
 const RETRY_INTERVAL_MS = 30_000
+
+/** Envoie les séances une par une : une séance refusée par le serveur ne bloque pas les autres. */
+async function sendQueuedLogs() {
+  for (const log of await getQueuedLogs()) {
+    // Le client a pu changer pendant l'envoi : ne jamais envoyer ses séances avec la connexion d'un autre.
+    if (log.owner !== currentOwner()) return
+    const { owner: _owner, refused: _refused, ...entry } = log
+    try {
+      await syncWorkoutLogs([entry])
+      await removeQueuedLog(log.clientUuid)
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      if (status === 422 && log.owner === currentOwner()) await markLogRefused(log)
+      // Pas de réseau, connexion coupée ou trop de demandes : inutile d'essayer les suivantes maintenant.
+      else if (status === undefined || status === 401 || status === 429) return
+    }
+  }
+}
 
 export function useOfflineSync() {
   const [pendingCount, setPendingCount] = useState(0)
 
   const syncNow = useCallback(async () => {
-    if (!navigator.onLine) {
-      setPendingCount((await getQueuedLogs()).length)
-      return
-    }
-    const logs = await getQueuedLogs()
-    if (logs.length > 0) {
-      try {
-        const results = await syncWorkoutLogs(logs)
-        for (const result of results) {
-          if (result.status === 'created' || result.status === 'duplicate') {
-            await removeQueuedLog(result.clientUuid)
-          }
-        }
-      } catch {
-        // stays queued, retried later
-      }
-    }
+    if (navigator.onLine) await sendQueuedLogs()
     setPendingCount((await getQueuedLogs()).length)
   }, [])
 
