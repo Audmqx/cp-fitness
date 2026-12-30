@@ -1,9 +1,21 @@
-import { createApi, COACH_TOKEN_KEY } from './http'
+import { toast } from 'sonner'
+import { createApi, COACH_TOKEN_KEY, SESSION_EXPIRED } from './http'
+import { hasUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import type { HealthConsent } from '@/lib/health-consent'
 import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/lib/protocols'
 
 export const coachApi = createApi(COACH_TOKEN_KEY, () => {
-  window.location.href = '/admin/login'
+  // Quitter la page effacerait la saisie : on se reconnecte dans un autre onglet, puis on enregistre ici.
+  if (hasUnsavedChanges()) {
+    toast.warning('Votre connexion a expiré. Votre saisie est toujours là.', {
+      id: 'session-expired',
+      description: 'Reconnectez-vous dans un nouvel onglet, puis revenez ici et enregistrez.',
+      duration: Infinity,
+      action: { label: 'Se reconnecter', onClick: () => window.open(`/admin/login${SESSION_EXPIRED}`, '_blank') },
+    })
+    return
+  }
+  window.location.href = `/admin/login${SESSION_EXPIRED}`
 })
 
 export interface CoachProfile {

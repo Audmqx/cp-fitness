@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { loginErrorMessage } from '@/lib/api-errors'
 import { toast } from 'sonner'
 import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SESSION_EXPIRED } from '@/api/http'
 import { useCoachAuth } from '@/stores/useCoachAuth'
 
 export function CoachLoginPage() {
   const navigate = useNavigate()
+  const { search } = useLocation()
   const login = useCoachAuth((state) => state.login)
   const loading = useCoachAuth((state) => state.loading)
   const [email, setEmail] = useState('')
@@ -27,6 +29,11 @@ export function CoachLoginPage() {
 
   return (
     <AuthCard title="Connexion coach">
+      {search === SESSION_EXPIRED ? (
+        <p role="status" className="mb-4 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+          Votre connexion a expiré. Reconnectez-vous pour continuer.
+        </p>
+      ) : null}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>

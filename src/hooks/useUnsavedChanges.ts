@@ -10,6 +10,10 @@ export function discardUnsavedChanges() {
   unsaved = false
 }
 
+export function hasUnsavedChanges(): boolean {
+  return unsaved
+}
+
 /** Demande confirmation s'il reste des modifications. Renvoie `true` si on peut quitter. */
 export function confirmLeave(): boolean {
   if (unsaved && !window.confirm(MESSAGE)) return false

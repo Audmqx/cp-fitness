@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Coach;
 use App\Http\Controllers\Controller;
 use App\Models\Coach;
 use App\Services\PasswordResetLinks;
+use App\Services\SecurityAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +32,7 @@ class PasswordController extends Controller
             $coach->tokens()->whereKeyNot($coach->currentAccessToken()->getKey())->delete();
             PasswordResetLinks::forCoach()->forget($coach);
         });
+        SecurityAlerts::passwordChanged($coach);
 
         return response()->json(null, 204);
     }
@@ -68,7 +70,8 @@ class PasswordController extends Controller
         if (! $coach) {
             throw ValidationException::withMessages(['token' => ['Lien expiré ou déjà utilisé.']]);
         }
+        SecurityAlerts::passwordChanged($coach);
 
-        return response()->json(['token' => $coach->createToken('coach-app', ['coach'])->plainTextToken]);
+        return response()->json(['token' => $coach->openSession('coach-app', 'coach')]);
     }
 }

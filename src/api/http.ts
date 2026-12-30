@@ -20,6 +20,9 @@ export function removeStoredToken(tokenKey: string): void {
   sessionStorage.removeItem(tokenKey)
 }
 
+/** Ajouté à l'adresse de la page de connexion pour expliquer pourquoi on y arrive. */
+export const SESSION_EXPIRED = '?expiree'
+
 export function createApi(tokenKey: string, onUnauthorized: () => void) {
   const instance = axios.create({ baseURL })
 
@@ -35,7 +38,9 @@ export function createApi(tokenKey: string, onUnauthorized: () => void) {
     (response) => response,
     (error) => {
       if (error.response?.status === 401) {
-        removeStoredToken(tokenKey)
+        // Une réponse tardive ne doit pas effacer une connexion rouverte entre-temps (autre onglet).
+        const refused = String(error.config?.headers?.Authorization ?? '').replace('Bearer ', '')
+        if (refused === (getStoredToken(tokenKey) ?? '')) removeStoredToken(tokenKey)
         onUnauthorized()
       }
       return Promise.reject(error)

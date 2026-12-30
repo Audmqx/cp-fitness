@@ -1,10 +1,10 @@
-import { createApi, CLIENT_TOKEN_KEY } from './http'
+import { createApi, CLIENT_TOKEN_KEY, SESSION_EXPIRED } from './http'
 import type { ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { LastPerformance } from '@/lib/workout'
 
 export const clientApi = createApi(CLIENT_TOKEN_KEY, () => {
-  window.location.href = '/login'
+  window.location.href = `/login${SESSION_EXPIRED}`
 })
 
 export interface ClientProgramView {

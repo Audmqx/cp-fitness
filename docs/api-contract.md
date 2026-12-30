@@ -91,6 +91,8 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
 ## Endpoints
 
 Auth coach (guard `sanctum`, ability `coach`):
+- Connexion fermée (401) après 30 jours sans utilisation pour le coach, 90 pour un client ; chaque requête repousse la limite.
+- Un e-mail prévient le titulaire quand son mot de passe change ; pour un changement d'adresse du coach, il part à l'ancienne adresse.
 - `POST /api/coach/login` `{email,password}` → `{token}`
   - Les deux connexions (coach et client) sont limitées à 5 essais par minute et 20 par heure pour une même adresse
     e-mail depuis une même adresse IP, et à 20 essais par minute par adresse IP ; au-delà : 429 avec `Retry-After` (secondes)
@@ -98,14 +100,14 @@ Auth coach (guard `sanctum`, ability `coach`):
 - `GET /api/coach/me`
 - `PUT /api/coach/account` `{name,email,phone,currentPassword}` ; `currentPassword` obligatoire pour changer l'e-mail (422 sinon), ce qui annule un lien « mot de passe oublié » en attente ; 5 demandes par minute et 20 par heure
 - `PUT /api/coach/account/password` `{currentPassword,password}` → 204 ; 12 caractères minimum, 5 demandes par minute et 20 par heure (communes avec `PUT /account`), déconnecte les autres appareils et annule un lien « mot de passe oublié » en attente
-- `POST /api/coach/forgot-password` `{email}` → 204 dans tous les cas (5 demandes par minute) ; envoie un lien `/admin/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
+- `POST /api/coach/forgot-password` `{email}` → 204 dans tous les cas (par adresse IP : 5 demandes par minute, 20 par heure ; 5 e-mails par heure et par compte, au-delà rien n'est envoyé) ; envoie un lien `/admin/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
 - `POST /api/coach/reset-password` `{token,password}` → `{token}` ; 12 caractères minimum, 422 si le lien est expiré ou déjà utilisé ; déconnecte tous les appareils
 - `POST /api/coach/account/logo` (multipart) → `{logoUrl}`
 
 Auth client (guard `sanctum`, ability `client`):
 - `POST /api/client/activate` `{token,password}` → `{token}` (première connexion via lien d'invitation) ; 422 si le lien a plus de 14 jours ou a déjà servi ; déconnecte les autres appareils
 - `POST /api/client/login` `{email,password}` → `{token}`
-- `POST /api/client/forgot-password` `{email}` → 204 dans tous les cas (5 demandes par minute) ; envoie un lien `/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
+- `POST /api/client/forgot-password` `{email}` → 204 dans tous les cas (par adresse IP : 5 demandes par minute, 20 par heure ; 5 e-mails par heure et par compte, au-delà rien n'est envoyé) ; envoie un lien `/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
 - `POST /api/client/reset-password` `{token,password}` → `{token}` ; 422 si le lien est expiré ou déjà utilisé ; déconnecte les autres appareils
 - `POST /api/client/logout`
 - `GET /api/client/me`
