@@ -273,18 +273,20 @@ export function ProfileTab({
           </div>
         </div>
 
+        {targets ? (
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-sky-500/40 bg-sky-500/5 p-3">
-            <p className="text-xs text-sky-500">Déficit{targets?.deficitLimited ? '' : ' −500 kcal'}</p>
-            <p className="text-xl font-bold text-sky-500">{targets?.deficit ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">{targets?.deficitLimited ? 'Limité au métabolisme de base' : 'Le résultat varie selon la personne'}</p>
+            <p className="text-xs text-sky-500">Déficit{targets.deficitLimited ? '' : ' −500 kcal'}</p>
+            <p className="text-xl font-bold text-sky-500">{targets.deficit} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">{targets.deficitLimited ? 'Limité au métabolisme de base' : 'Le résultat varie selon la personne'}</p>
           </div>
           <div className="rounded-lg border border-purple-500/40 bg-purple-500/5 p-3">
             <p className="text-xs text-purple-500">Surplus +300 kcal</p>
-            <p className="text-xl font-bold text-purple-500">{targets?.surplus ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
+            <p className="text-xl font-bold text-purple-500">{targets.surplus} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
             <p className="mt-1 text-xs text-muted-foreground">Prise de masse progressive</p>
           </div>
         </div>
+        ) : null}
       </section>
 
       <section className="rounded-lg border p-4">

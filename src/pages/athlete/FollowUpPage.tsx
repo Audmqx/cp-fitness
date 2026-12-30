@@ -138,7 +138,7 @@ function NutritionView({ program }: ViewProps) {
         </Section>
       ) : null}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {NUTRITION_NOTICE}
       </p>
 

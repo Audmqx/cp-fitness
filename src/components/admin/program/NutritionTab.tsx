@@ -79,24 +79,31 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
   )
 
+  const filled = MACROS.some(({ key }) => nutrition.macros[key] > 0)
+
   function handleFillMacros() {
     if (!targets) return
-    const filled = MACROS.some(({ key }) => nutrition.macros[key] > 0)
     if (filled && !window.confirm('Remplacer les objectifs du jour déjà notés ?')) return
     update({ macros: calculateMacros(targets[goal], weightKg) })
-    toast.success('Objectifs du jour remplis. Pensez à enregistrer.')
+    toast.success('Objectifs remplis. Ils seront visibles par le client si vous enregistrez.')
   }
 
   return (
     <div className="flex flex-col gap-6">
       <section className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
         <p className="font-medium">Des repères, pas un régime</p>
-        <p className="mt-1 text-muted-foreground">
-          N’envoyez ni repas personnalisé, ni objectif chiffré, ni dose de complément avant l’avis d’un juriste : le conseil
-          nutritionnel habituel peut relever du métier de diététicien. Allergie, maladie (des reins par exemple), traitement,
-          grossesse, allaitement ou trouble alimentaire : orientez le client vers son médecin ou un diététicien. Le site ne
-          vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.
-        </p>
+        <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+          <li>
+            Dès que vous cliquez sur Enregistrer, le client voit cette page. Avant l’avis d’un juriste, n’enregistrez et
+            n’envoyez (PDF compris) ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
+            habituel peut relever du métier de diététicien.
+          </li>
+          <li>
+            Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
+            client vers son médecin ou un diététicien.
+          </li>
+          <li>Le site ne vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.</li>
+        </ul>
       </section>
 
       <section className="rounded-lg border border-dashed p-3">
@@ -133,6 +140,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         ) : (
           <p className="text-sm text-muted-foreground">
             {blocker} Ce calcul utilise le profil enregistré.
+            {filled ? ' Des objectifs sont déjà notés plus bas : à retirer ou à faire valider.' : ''}
           </p>
         )}
       </section>
