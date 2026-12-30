@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowUpRight, ChevronDown, Dumbbell, History, MessageCircle, Phone, Timer } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, History, MessageCircle, Phone, Timer } from 'lucide-react'
+import { BarbellIcon } from '@/components/BarbellIcon'
+import { BrandMark } from '@/components/BrandMark'
 import { SiteFooter } from '@/components/SiteFooter'
 import charlesHeroVideo from '@/assets/charles-hero.mp4'
 
@@ -126,7 +128,7 @@ const ABOUT = [
 
 const CLIENT_AREA = [
   {
-    icon: Dumbbell,
+    icon: BarbellIcon,
     title: 'Votre programme sur votre téléphone',
     text: 'Exercices, séries, répétitions et temps de repos : tout est prêt avant de commencer.',
   },
@@ -174,17 +176,20 @@ export function HomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-8 sm:px-10">
-        <span className="text-sm font-medium tracking-[0.2em] text-muted-foreground uppercase">Charles Pennone</span>
-        <div className="flex items-center gap-6">
-          <Link to="/recettes" className="text-sm text-muted-foreground transition-colors hover:text-primary">
+        <span className="flex items-center gap-3 text-xs leading-snug font-medium tracking-[0.2em] text-muted-foreground uppercase sm:text-sm">
+          <BrandMark className="size-9" />
+          Charles Pennone
+        </span>
+        <div className="flex shrink-0 items-center gap-4 sm:gap-6">
+          <Link to="/recettes" className="text-xs text-muted-foreground transition-colors hover:text-primary">
             Mes recettes
           </Link>
           <Link
             to="/login"
-            className="group flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+            className="group flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-primary"
           >
             Espace client
-            <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="hidden size-3.5 sm:block transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>
       </header>
@@ -299,7 +304,9 @@ export function HomePage() {
           <ul className="grid gap-10 sm:grid-cols-3 sm:gap-8">
             {CLIENT_AREA.map((item) => (
               <motion.li key={item.title} {...fadeUp}>
-                <item.icon className="size-6 text-primary" aria-hidden />
+                <span className="flex size-12 items-center justify-center rounded-xl border border-primary/30 bg-primary/5 text-primary">
+                  <item.icon className="size-6" aria-hidden />
+                </span>
                 <h3 className="mt-4 text-lg leading-snug font-semibold text-balance">{item.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
               </motion.li>

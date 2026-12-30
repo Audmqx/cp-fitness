@@ -80,6 +80,12 @@ export async function setSavedProgress(progress: Omit<SavedSessionProgress, 'key
   await db.put('progress', { key: 'current', savedAt: new Date().toISOString(), ...progress })
 }
 
+/** Efface tout ce qui appartient au client : l'appareil peut servir ensuite à un autre. */
+export async function clearLocalData(): Promise<void> {
+  const db = await dbPromise
+  await Promise.all([db.clear('program'), db.clear('outbox'), db.clear('progress')])
+}
+
 export async function clearSavedProgress(): Promise<void> {
   const db = await dbPromise
   await db.delete('progress', 'current')

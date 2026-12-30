@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Utensils, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -108,7 +109,8 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
             </div>
           )}
           <Button type="button" onClick={handleGenerate}>
-            ⚡ Générer / Adapter le plan de repas
+            <Utensils />
+            Générer / Adapter le plan de repas
           </Button>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
@@ -192,11 +194,12 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                       onChange={(event) => updateMealItem(mealIndex, itemIndex, { fiber: Number(event.target.value) })}
                     />
                     <Button
+                      aria-label="Supprimer"
                       variant="destructive"
                       size="icon-sm"
                       onClick={() => updateMeal(mealIndex, { items: meal.items.filter((_, i) => i !== itemIndex) })}
                     >
-                      ✕
+                      <X />
                     </Button>
                   </div>
                 ))}
@@ -232,11 +235,12 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                 className="min-h-9"
               />
               <Button
+                aria-label="Supprimer"
                 variant="destructive"
                 size="icon-sm"
                 onClick={() => update({ rules: nutrition.rules.filter((_, i) => i !== index) })}
               >
-                ✕
+                <X />
               </Button>
             </div>
           ))}
@@ -276,11 +280,12 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                 onChange={(event) => updateSupplement(index, { note: event.target.value })}
               />
               <Button
+                aria-label="Supprimer"
                 variant="destructive"
                 size="icon-sm"
                 onClick={() => update({ supplements: nutrition.supplements.filter((_, i) => i !== index) })}
               >
-                ✕
+                <X />
               </Button>
             </div>
           ))}

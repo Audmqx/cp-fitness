@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Frown, Meh, PartyPopper, Send, Smile } from 'lucide-react'
+import { Send, Signal, SignalHigh, SignalLow, SignalMedium } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,10 +20,10 @@ interface SummaryFormProps {
 }
 
 const RATINGS = [
-  { label: 'Difficile', Icon: Frown },
-  { label: 'Correcte', Icon: Meh },
-  { label: 'Bien', Icon: Smile },
-  { label: 'Excellent', Icon: PartyPopper },
+  { label: 'Difficile', Icon: SignalLow },
+  { label: 'Correcte', Icon: SignalMedium },
+  { label: 'Bien', Icon: SignalHigh },
+  { label: 'Excellent', Icon: Signal },
 ]
 
 export function SummaryForm({

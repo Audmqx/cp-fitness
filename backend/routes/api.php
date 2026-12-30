@@ -6,6 +6,7 @@ use App\Http\Controllers\Coach\ClientController as CoachClientController;
 use App\Http\Controllers\Coach\LibraryController as CoachLibraryController;
 use App\Http\Controllers\ClientPortal\AuthController as ClientAuthController;
 use App\Http\Controllers\ClientPortal\HealthConsentController as ClientHealthConsentController;
+use App\Http\Controllers\ClientPortal\PasswordResetController as ClientPasswordResetController;
 use App\Http\Controllers\ClientPortal\ProgramController as ClientProgramController;
 use App\Http\Controllers\ClientPortal\WorkoutLogController as ClientWorkoutLogController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,8 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
 
 Route::post('/client/activate', [ClientAuthController::class, 'activate']);
 Route::post('/client/login', [ClientAuthController::class, 'login']);
+Route::post('/client/forgot-password', [ClientPasswordResetController::class, 'send'])->middleware('throttle:5,1');
+Route::post('/client/reset-password', [ClientPasswordResetController::class, 'reset']);
 
 Route::middleware(['auth:sanctum', 'client'])->prefix('client')->group(function () {
     Route::post('/logout', [ClientAuthController::class, 'logout']);

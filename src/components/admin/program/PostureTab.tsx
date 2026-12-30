@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -194,11 +195,12 @@ export function PostureTab({ client, program, onChange }: PostureTabProps) {
                   </TableCell>
                   <TableCell>
                     <Button
+                      aria-label="Supprimer"
                       variant="destructive"
                       size="icon-sm"
                       onClick={() => update({ mobility: posture.mobility.filter((_, i) => i !== index) })}
                     >
-                      ✕
+                      <X />
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -255,11 +257,12 @@ export function PostureTab({ client, program, onChange }: PostureTabProps) {
                 </SelectContent>
               </Select>
               <Button
+                aria-label="Supprimer"
                 variant="destructive"
                 size="icon-sm"
                 onClick={() => update({ muscle: posture.muscle.filter((_, i) => i !== index) })}
               >
-                ✕
+                <X />
               </Button>
             </div>
           ))}
@@ -300,11 +303,12 @@ export function PostureTab({ client, program, onChange }: PostureTabProps) {
                 onChange={(event) => updatePainPoint(index, { trigger: event.target.value })}
               />
               <Button
+                aria-label="Supprimer"
                 variant="destructive"
                 size="icon-sm"
                 onClick={() => onChange({ painPoints: painPoints.filter((_, i) => i !== index) })}
               >
-                ✕
+                <X />
               </Button>
             </div>
           ))}

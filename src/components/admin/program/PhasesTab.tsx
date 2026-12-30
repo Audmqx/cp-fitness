@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -78,11 +79,11 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
             <Textarea value={phase.description} onChange={(event) => update(index, { description: event.target.value })} />
           </div>
           <div className="mt-3 flex justify-end gap-2">
-            <Button variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
-              ↑
+            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
+              <ArrowUp />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === phases.length - 1}>
-              ↓
+            <Button aria-label="Descendre" variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === phases.length - 1}>
+              <ArrowDown />
             </Button>
             <Button variant="destructive" size="sm" onClick={() => remove(index)}>
               Supprimer

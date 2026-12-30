@@ -1,3 +1,4 @@
+import { TrendingDown, TrendingUp, X } from 'lucide-react'
 import { Chart as ChartJS, Filler, Legend, LineElement, PointElement, RadialLinearScale, Tooltip } from 'chart.js'
 import { Radar } from 'react-chartjs-2'
 import { Badge } from '@/components/ui/badge'
@@ -149,9 +150,11 @@ export function MonthlyBilanTab({ program, onChange }: MonthlyBilanTabProps) {
                     <Button
                       variant="outline"
                       size="icon-sm"
+                      aria-label={metric.direction === 'up' ? 'Objectif : augmenter' : 'Objectif : diminuer'}
+                      title={metric.direction === 'up' ? 'Objectif : augmenter' : 'Objectif : diminuer'}
                       onClick={() => updateMetric(index, { direction: metric.direction === 'up' ? 'down' : 'up' })}
                     >
-                      {metric.direction === 'up' ? '📈' : '📉'}
+                      {metric.direction === 'up' ? <TrendingUp /> : <TrendingDown />}
                     </Button>
                   </TableCell>
                   <TableCell>
@@ -179,8 +182,8 @@ export function MonthlyBilanTab({ program, onChange }: MonthlyBilanTabProps) {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Button variant="destructive" size="icon-sm" onClick={() => removeMetric(index)}>
-                      ✕
+                    <Button aria-label="Supprimer" variant="destructive" size="icon-sm" onClick={() => removeMetric(index)}>
+                      <X />
                     </Button>
                   </TableCell>
                 </TableRow>

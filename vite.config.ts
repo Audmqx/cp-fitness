@@ -10,10 +10,10 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Coach Fitness — Workout',
-        short_name: 'Workout',
+        name: 'CP Coaching — Charles Pennone',
+        short_name: 'CP Coaching',
         description: "Suivi d'entraînement du sportif",
         theme_color: '#0B0D12',
         background_color: '#0B0D12',
@@ -22,6 +22,7 @@ export default defineConfig({
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

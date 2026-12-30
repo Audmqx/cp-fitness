@@ -21,7 +21,7 @@ export function PrivacyPage() {
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, taille, poids, niveau, objectifs,
             programmes, séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
-            construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
+            vous en rendre l’accès en cas de mot de passe oublié, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
             <strong>Facturation</strong> : identité, prestations et montants. Base légale : obligations comptables et
@@ -96,7 +96,7 @@ export function PrivacyPage() {
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
             pour les clients connectés, un identifiant de connexion, votre réponse sur les données de santé, le programme et les séances en cours,
-            gardés sur l’appareil pour un usage sans réseau ;
+            gardés sur l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez ;
           </li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
         </ul>

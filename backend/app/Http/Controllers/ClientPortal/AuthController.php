@@ -44,7 +44,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $client = Client::where('email', $credentials['email'])->first();
+        $client = Client::findByEmail($credentials['email']);
 
         if (! $client || ! $client->password || ! Hash::check($credentials['password'], $client->password)) {
             throw ValidationException::withMessages([

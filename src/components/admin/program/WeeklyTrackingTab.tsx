@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react'
 import {
   BarElement,
   CategoryScale,
@@ -104,8 +105,8 @@ export function WeeklyTrackingTab({ program, onChange }: WeeklyTrackingTabProps)
                     onChange={(event) => updateDayLabel(dayIndex, event.target.value)}
                   />
                   {tracking.dayLabels.length > 1 && (
-                    <Button variant="destructive" size="icon-xs" onClick={() => removeDay(dayIndex)}>
-                      ✕
+                    <Button aria-label="Supprimer" variant="destructive" size="icon-xs" onClick={() => removeDay(dayIndex)}>
+                      <X />
                     </Button>
                   )}
                 </div>
@@ -127,7 +128,7 @@ export function WeeklyTrackingTab({ program, onChange }: WeeklyTrackingTabProps)
               {week.daysDone.map((done, dayIndex) => (
                 <TableCell key={dayIndex}>
                   <Button variant={done ? 'default' : 'outline'} size="sm" onClick={() => toggleDay(weekIndex, dayIndex)}>
-                    {done ? '✓' : ''}
+                    {done ? <Check className="size-4" /> : null}
                   </Button>
                 </TableCell>
               ))}

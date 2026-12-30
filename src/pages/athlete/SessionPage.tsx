@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Clock, PartyPopper, Play, RotateCcw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, Flag, Play, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -407,7 +407,7 @@ export function SessionPage() {
                 transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                 className="flex size-7 items-center justify-center rounded-full bg-primary/15 text-primary"
               >
-                <PartyPopper className="size-4" />
+                <Flag className="size-4" />
               </motion.span>
               Terminer la séance ?
             </DialogTitle>

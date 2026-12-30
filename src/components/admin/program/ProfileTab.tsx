@@ -219,7 +219,7 @@ export function ProfileTab({
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <Label className="mb-1 block text-xs">💼 Activité professionnelle</Label>
+            <Label className="mb-1 block text-xs">Activité professionnelle</Label>
             <Select value={program.metabolism.activityPro} onValueChange={(value) => updateMetabolism('activityPro', value)}>
               <SelectTrigger>
                 <SelectValue />
@@ -234,7 +234,7 @@ export function ProfileTab({
             </Select>
           </div>
           <div>
-            <Label className="mb-1 block text-xs">🏋️ Sport / entraînement</Label>
+            <Label className="mb-1 block text-xs">Sport / entraînement</Label>
             <Select value={program.metabolism.activitySport} onValueChange={(value) => updateMetabolism('activitySport', value)}>
               <SelectTrigger>
                 <SelectValue />
@@ -249,7 +249,7 @@ export function ProfileTab({
             </Select>
           </div>
           <div>
-            <Label className="mb-1 block text-xs">🚶 NEAT — Activité hors sport</Label>
+            <Label className="mb-1 block text-xs">NEAT — Activité hors sport</Label>
             <Select value={program.metabolism.activityNeat} onValueChange={(value) => updateMetabolism('activityNeat', value)}>
               <SelectTrigger>
                 <SelectValue />

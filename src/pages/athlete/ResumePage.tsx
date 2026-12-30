@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trophy } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchClientWorkoutLogs } from '@/api/clientApi'
@@ -62,7 +63,9 @@ export function ResumePage() {
     <div className="flex flex-col gap-3 pb-4">
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-6 text-center">
-          <span className="text-4xl">🏆</span>
+          <span className="flex size-14 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
+            <Trophy className="size-6" aria-hidden />
+          </span>
           <CardTitle>Séance terminée !</CardTitle>
           {log.sessionLabel ? <p className="font-medium">{log.sessionLabel}</p> : null}
           <p className="text-sm text-muted-foreground">{new Date(log.performedAt).toLocaleString()}</p>

@@ -1,4 +1,5 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { BrandMark } from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { confirmLeave } from '@/hooks/useUnsavedChanges'
 import { useCoachAuth } from '@/stores/useCoachAuth'
@@ -12,6 +13,7 @@ export function AdminLayout() {
       <header className="border-b">
         <div className="container flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
           <nav className="flex items-center gap-4 text-sm">
+            <BrandMark />
             <Link to="/admin" className="font-semibold">
               Clients
             </Link>

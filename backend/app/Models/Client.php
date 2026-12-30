@@ -43,6 +43,12 @@ class Client extends Authenticatable
         ];
     }
 
+    /** Sans tenir compte des majuscules : PostgreSQL les distingue, pas les personnes. */
+    public static function findByEmail(string $email): ?self
+    {
+        return static::whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first();
+    }
+
     public function coach()
     {
         return $this->belongsTo(Coach::class);

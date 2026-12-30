@@ -81,9 +81,9 @@ const FORCE_ALL: (Omit<StrengthTestRow, 'test'> & { test: string; lvls: number[]
 ]
 
 export const PROTOCOL_LEVELS: { key: 'express' | 'standard' | 'complet'; label: string; level: number }[] = [
-  { key: 'express', label: '⚡ Express', level: 1 },
-  { key: 'standard', label: '📋 Standard', level: 2 },
-  { key: 'complet', label: '🔍 Complet', level: 3 },
+  { key: 'express', label: 'Express', level: 1 },
+  { key: 'standard', label: 'Standard', level: 2 },
+  { key: 'complet', label: 'Complet', level: 3 },
 ]
 
 export function protocolMobility(level: number): MobilityRow[] {
@@ -179,11 +179,11 @@ export const DIET_OPTIONS: { value: string; label: string }[] = [
 export const SMOKING_OPTIONS = ['Non', 'Occasionnel', 'Quotidien', 'Sevré']
 
 export const HEALTH_TAGS: { id: string; label: string }[] = [
-  { id: 'cardio', label: 'Cardiovasculaire ❤️' },
-  { id: 'respi', label: 'Respiratoire 🫁' },
-  { id: 'ortho', label: 'Orthopédique / articulaire 🦴' },
-  { id: 'metabo', label: 'Métabolique / diabète 🩸' },
-  { id: 'neuro', label: 'Neurologique 🧠' },
+  { id: 'cardio', label: 'Cardiovasculaire' },
+  { id: 'respi', label: 'Respiratoire' },
+  { id: 'ortho', label: 'Orthopédique / articulaire' },
+  { id: 'metabo', label: 'Métabolique / diabète' },
+  { id: 'neuro', label: 'Neurologique' },
   { id: 'autre', label: 'Autre' },
 ]
 

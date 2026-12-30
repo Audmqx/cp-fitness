@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { BookmarkPlus, Copy, Library } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, Library, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { FieldCard, type CardField } from '@/components/admin/FieldCard'
 import { CopySessionsDialog, type CopyRequest } from '@/components/admin/program/CopySessionsDialog'
 import { ExerciseLibraryPicker } from '@/components/admin/program/ExerciseLibraryPicker'
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,6 @@ import type { ProgramBlock, ProgramData, ProgramExerciseRow, ProgramSession } fr
 import { useExerciseLibrary, type ExerciseLibrary } from '@/hooks/useExerciseLibrary'
 import { addRows, hasExercise, rowFromLibrary } from '@/lib/library'
 import { appendSessions, nextSessionId } from '@/lib/sessions'
-import { cn } from '@/lib/utils'
 
 interface SessionsTabProps {
   clientId: number
@@ -141,16 +141,17 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
                 onChange={(event) => updateSession(clampedIndex, { subtitle: event.target.value })}
               />
             </div>
-            <Button variant="outline" size="icon-sm" onClick={() => moveSession(clampedIndex, -1)} disabled={clampedIndex === 0}>
-              ↑
+            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => moveSession(clampedIndex, -1)} disabled={clampedIndex === 0}>
+              <ArrowUp />
             </Button>
             <Button
+              aria-label="Descendre"
               variant="outline"
               size="icon-sm"
               onClick={() => moveSession(clampedIndex, 1)}
               disabled={clampedIndex === sessions.length - 1}
             >
-              ↓
+              <ArrowDown />
             </Button>
             <Button variant="outline" size="sm" onClick={() => duplicateSession(active)}>
               Dupliquer
@@ -203,11 +204,11 @@ function BlocksEditor({ blocks, library, onChange }: BlocksEditorProps) {
               <Label>Titre du bloc</Label>
               <Input value={block.title} onChange={(event) => update(index, { title: event.target.value })} />
             </div>
-            <Button variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
-              ↑
+            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
+              <ArrowUp />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === blocks.length - 1}>
-              ↓
+            <Button aria-label="Descendre" variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === blocks.length - 1}>
+              <ArrowDown />
             </Button>
             <Button variant="destructive" size="sm" onClick={() => remove(index)}>
               Supprimer le bloc
@@ -248,8 +249,8 @@ function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (line
       {lines.map((line, index) => (
         <div key={index} className="flex items-center gap-2">
           <Input value={line} onChange={(event) => update(index, event.target.value)} />
-          <Button variant="destructive" size="icon-sm" onClick={() => remove(index)}>
-            ✕
+          <Button aria-label="Supprimer" variant="destructive" size="icon-sm" onClick={() => remove(index)}>
+            <X />
           </Button>
         </div>
       ))}
@@ -260,8 +261,7 @@ function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (line
   )
 }
 
-/** `span` : largeur de la case dans la fiche affichée sur téléphone et tablette (grille de 6 colonnes). */
-const ROW_FIELDS: { key: keyof ProgramExerciseRow; label: string; span: string }[] = [
+const ROW_FIELDS: CardField<keyof ProgramExerciseRow>[] = [
   { key: 'exercise', label: 'Exercice', span: 'col-span-6' },
   { key: 'sets', label: 'Séries', span: 'col-span-2' },
   { key: 'reps', label: 'Reps', span: 'col-span-2' },
@@ -306,7 +306,7 @@ function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps
           aria-label="Supprimer l'exercice"
           onClick={() => remove(index)}
         >
-          ✕
+          <X />
         </Button>
         {library.exercises && row.exercise.trim() && !hasExercise(library.exercises, row.exercise) ? (
           <Button
@@ -328,24 +328,14 @@ function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps
     <div className="mt-3">
       <ul className="flex flex-col gap-3 lg:hidden">
         {rows.map((row, index) => (
-          <li key={index} className="rounded-lg border bg-muted/30 p-3">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-primary">Exercice {index + 1}</span>
-              {rowActions(row, index)}
-            </div>
-            <div className="grid grid-cols-6 gap-3">
-              {ROW_FIELDS.map((field) => (
-                <label key={field.key} className={cn('flex min-w-0 flex-col gap-1 text-xs text-muted-foreground', field.span)}>
-                  {field.label}
-                  <Input
-                    className="text-foreground"
-                    value={row[field.key]}
-                    onChange={(event) => update(index, { [field.key]: event.target.value })}
-                  />
-                </label>
-              ))}
-            </div>
-          </li>
+          <FieldCard
+            key={index}
+            title={`Exercice ${index + 1}`}
+            actions={rowActions(row, index)}
+            fields={ROW_FIELDS}
+            values={row}
+            onChange={(key, value) => update(index, { [key]: value })}
+          />
         ))}
       </ul>
       <div className="hidden overflow-x-auto lg:block">

@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -199,11 +200,12 @@ export function InvoiceTab({ client, program, onChange }: InvoiceTabProps) {
                 onChange={(event) => updateLine(index, { unitPrice: Number(event.target.value) })}
               />
               <Button
+                aria-label="Supprimer"
                 variant="destructive"
                 size="icon-sm"
                 onClick={() => update({ lines: invoice.lines.filter((_, i) => i !== index) })}
               >
-                ✕
+                <X />
               </Button>
             </div>
           ))}

@@ -11,6 +11,8 @@ import { LegalNoticePage } from '@/pages/LegalNoticePage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
+import { ForgotPasswordPage } from '@/pages/athlete/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/pages/athlete/ResetPasswordPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
 import { ResumePage } from '@/pages/athlete/ResumePage'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
@@ -37,6 +39,8 @@ function AppRoutes() {
         <Route path="/confidentialite" element={<PrivacyPage />} />
         <Route path="/activer/:token" element={<ActivatePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+        <Route path="/nouveau-mot-de-passe/:token" element={<ResetPasswordPage />} />
         <Route element={<ProtectedClientRoute />}>
           <Route element={<AthleteLayout />}>
             <Route path="/entrainement" element={<SessionPage />} />

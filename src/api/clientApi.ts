@@ -44,6 +44,15 @@ export async function clientLogin(email: string, password: string) {
   return data.token
 }
 
+export async function requestPasswordReset(email: string) {
+  await clientApi.post('/client/forgot-password', { email })
+}
+
+export async function resetClientPassword(token: string, password: string) {
+  const { data } = await clientApi.post<{ token: string }>('/client/reset-password', { token, password })
+  return data.token
+}
+
 export async function clientLogout() {
   await clientApi.post('/client/logout')
 }

@@ -1,20 +1,25 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ClipboardCheck, Dumbbell, History, ShieldCheck } from 'lucide-react'
+import { ClipboardCheck, History, LogOut, ShieldCheck } from 'lucide-react'
+import { BarbellIcon } from '@/components/BarbellIcon'
+import { BrandMark } from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
+import { clearLocalData, getQueuedLogs, getSavedProgress } from '@/db/local'
 import { cn } from '@/lib/utils'
+import { useClientAuth } from '@/stores/useClientAuth'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const NAV_ITEMS = [
-  { to: '/entrainement', label: 'Séance', Icon: Dumbbell },
+  { to: '/entrainement', label: 'Séance', Icon: BarbellIcon },
   { to: '/entrainement/resume', label: 'Résumé', Icon: ClipboardCheck },
   { to: '/entrainement/historique', label: 'Historique', Icon: History },
 ]
 
 export function AthleteLayout() {
-  const { pendingCount } = useOfflineSync()
+  const { pendingCount, syncNow } = useOfflineSync()
+  const logout = useClientAuth((state) => state.logout)
   const location = useLocation()
   const consent = useHealthConsent((state) => state.consent)
   const loadConsent = useHealthConsent((state) => state.load)
@@ -24,11 +29,29 @@ export function AthleteLayout() {
     loadConsent().catch(() => undefined)
   }, [loadConsent])
 
+  async function handleLogout() {
+    await syncNow()
+    const waiting = (await getQueuedLogs()).length
+    let message = 'Se déconnecter de votre espace ?'
+    if (waiting > 0) {
+      message = 'Des séances n’ont pas encore pu être envoyées à votre coach : elles seront perdues. Se déconnecter quand même ?'
+    } else if (await getSavedProgress()) {
+      message = 'Votre séance en cours sera effacée. Se déconnecter quand même ?'
+    }
+    if (!window.confirm(message)) return
+    await clearLocalData()
+    // Sans réseau, le serveur ne répond pas, mais l'appareil est bien déconnecté.
+    await logout().catch(() => undefined)
+  }
+
   return (
     <div className="min-h-screen bg-background pb-20">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-md">
-        <span className="text-sm font-medium tracking-[0.2em] text-foreground uppercase">Charles Pennone</span>
-        <div className="flex items-center gap-2">
+        <span className="flex items-center gap-3 text-xs font-medium tracking-[0.18em] text-foreground uppercase sm:text-sm">
+          <BrandMark />
+          Charles Pennone
+        </span>
+        <div className="flex items-center">
           {pendingCount > 0 ? <Badge variant="outline">{pendingCount} en attente</Badge> : null}
           <Link
             to="/entrainement/sante"
@@ -41,6 +64,15 @@ export function AthleteLayout() {
           >
             <ShieldCheck className="size-5" />
           </Link>
+          <button
+            type="button"
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
+            onClick={() => void handleLogout()}
+            className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary"
+          >
+            <LogOut className="size-5" />
+          </button>
         </div>
       </header>
 

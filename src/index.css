@@ -120,3 +120,8 @@
     @apply font-sans;
   }
 }
+
+/* Trait plus fin que celui de lucide par défaut (2), pour des icônes plus sobres. */
+.lucide {
+  stroke-width: 1.6;
+}
