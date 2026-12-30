@@ -17,6 +17,8 @@ Applique la grille `.claude/skills/grille-notation/SKILL.md` (normalement déjà
 - Calcul complet : temps réel par client (déplacements et suivi compris), cotisations, frais, revenu restant.
 - Hypothèses visibles. Un chiffre que Charles n'a pas donné est demandé, jamais supposé en silence.
 - Seuils, taux et obligations de facturation vérifiés à la date du jour sur une source officielle, avec le lien.
+- Devis, factures et facturation électronique : Charles utilise Abby. Ne pas proposer de doublon ni de changement sans raison
+  sérieuse. Vérifier sur abby.fr ce que comprend sa formule, sans supposer laquelle il a.
 - Charge de travail tenable pour une personne seule ; scénario prudent si peu de clients.
 - Outil payant : besoin actuel, prix total sur un an, solution gratuite déjà en place.
 
