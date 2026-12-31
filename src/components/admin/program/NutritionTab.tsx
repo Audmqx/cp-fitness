@@ -46,6 +46,8 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
 
   return (
     <div className="flex flex-col gap-6">
+      <DailyNeeds key={client.id} client={client} program={program} />
+
       <section className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
         <p className="font-medium">Des repères, pas un régime</p>
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
@@ -61,8 +63,6 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           <li>Le site ne vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.</li>
         </ul>
       </section>
-
-      <DailyNeeds key={client.id} client={client} program={program} />
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Repas</h3>

@@ -57,11 +57,11 @@ export function DailyNeeds({ client, program }: { client: ClientProfile; program
     <section className="rounded-lg border p-4" aria-labelledby="daily-needs">
       <h3 id="daily-needs" className="text-sm font-semibold">Besoins journaliers</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        À montrer et à expliquer pendant un bilan. Rien n’est enregistré ni envoyé au client.
+        À montrer et à expliquer pendant un bilan. Rien n’est enregistré ni envoyé : les réponses s’effacent en changeant d’onglet.
       </p>
 
       {blocker ? (
-        <p className="mt-3 text-sm">{blocker} Ce calcul utilise le profil enregistré.</p>
+        <p className="mt-3 text-sm">{blocker}</p>
       ) : (
         <div className="mt-4 flex flex-col gap-5">
           <fieldset>
@@ -127,6 +127,10 @@ export function DailyNeeds({ client, program }: { client: ClientProfile; program
           {estimates ? (
             <div role="status">
               <p className="text-sm font-medium">3. Estimation par jour</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Calculée pour {profile.weightKg.toLocaleString('fr-FR')} kg, {profile.heightCm} cm, {profile.age} ans (profil
+                enregistré).
+              </p>
               <dl className="mt-2 grid gap-2 sm:grid-cols-3">
                 <Estimate label="Maintien" value={`environ ${kcal(estimates.maintenance)}`} />
                 <Estimate label="Sèche (perte de poids)" value={estimates.deficit ? range(estimates.deficit) : null} />
@@ -158,16 +162,21 @@ export function DailyNeeds({ client, program }: { client: ClientProfile; program
                     </SelectContent>
                   </Select>
                 </div>
-                <p className="text-sm">
+                <p className="text-sm sm:pb-2">
                   Protéines : environ{' '}
                   <strong className="text-lg text-primary">
                     {proteinGramsPerDay(profile.weightKg, profile.heightCm, proteinPerKg)} g
                   </strong>{' '}
                   par jour
-                  <br />
-                  Eau : environ {water?.toLocaleString('fr-FR')} L par jour
                 </p>
               </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                1,6 g/kg suffit souvent ; 2 à 2,2 g/kg surtout en sèche avec musculation.
+              </p>
+              <p className="mt-3 text-sm">
+                Eau : environ {water?.toLocaleString('fr-FR')} L par jour, boissons et aliments compris. À répartir selon la
+                soif, la chaleur et le sport.
+              </p>
 
               <p className="mt-4 text-sm text-muted-foreground">
                 Estimation théorique pour un adulte en bonne santé, ni prescription ni régime. Pour un objectif personnel,

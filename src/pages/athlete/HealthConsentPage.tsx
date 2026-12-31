@@ -7,12 +7,12 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, objectifs de calories, protéines, glucides et lipides, tests cardio, sommeil, énergie, fatigue, ressenti) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
+  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, tests cardio, sommeil, énergie, fatigue, ressenti) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
 
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, tours de taille et de hanches, masse grasse, tests cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Vos objectifs de calories, protéines, glucides et lipides, calculés avec votre poids.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, tours de taille et de hanches, masse grasse, tests cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Avant une estimation de vos besoins en calories, votre coach vous demande aussi si une grossesse, un allaitement ou un trouble alimentaire s’y oppose : ni cette réponse, ni l’estimation ne sont enregistrées.',
   },
   {
     title: 'À quoi ça sert',
