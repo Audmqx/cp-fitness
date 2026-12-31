@@ -22,7 +22,7 @@ class MailSenderTest extends TestCase
             $sent = Mail::to('client@example.com')->send($mail)->getOriginalMessage();
 
             $this->assertSame('CP-Coaching', $sent->getFrom()[0]->getName());
-            $this->assertStringContainsString('© '.date('Y').' CP-Coaching', $sent->getHtmlBody());
+            $this->assertStringContainsString('© '.date('Y').' CP-Coaching. Tous droits réservés.', $sent->getHtmlBody());
             $this->assertStringNotContainsString('Charles Pennone Coaching', $sent->getHtmlBody());
         }
     }
