@@ -101,7 +101,8 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         <p className="font-medium">Des repères, pas un régime</p>
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
-            Dès que vous cliquez sur Enregistrer, le client voit cette page. Avant l’avis d’un juriste, n’enregistrez et
+            Dès que vous cliquez sur Enregistrer, le client voit les objectifs, les règles et les compléments. Pour les repas
+            nouveaux ou modifiés, le site vous demande d’abord. Avant l’avis d’un juriste, n’enregistrez et
             n’envoyez (PDF compris) ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
             habituel peut relever du métier de diététicien.
           </li>

@@ -12,6 +12,12 @@ export function showsNewMeals(program: ProgramData, saved: ProgramData | null): 
   return program.nutrition.meals.some((meal) => hasContent(meal) && !known.has(JSON.stringify(meal)))
 }
 
+/** Repas déjà montrés au client et inchangés à l'écran : un repas retiré ou modifié disparaît de son espace. */
+export function unchangedMeals(program: ProgramData, saved: ProgramData | null): Meal[] {
+  const current = new Set(program.nutrition.meals.map((meal) => JSON.stringify(meal)))
+  return (saved?.nutrition.meals ?? []).filter((meal) => current.has(JSON.stringify(meal)))
+}
+
 export function withMeals(program: ProgramData, meals: Meal[]): ProgramData {
   return { ...program, nutrition: { ...program.nutrition, meals } }
 }

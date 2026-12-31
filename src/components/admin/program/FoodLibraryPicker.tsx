@@ -124,7 +124,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
                   Quantité ({unit})
                   <Input className="h-11 text-foreground" inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
                 </label>
-                <p className="flex-1 pb-3 text-sm font-medium">{item ? `environ ${Math.round(energyKcal(item))} kcal` : 'Quantité à indiquer'}</p>
+                <p className="flex-1 pb-3 text-sm font-medium">{item ? `≈ ${Math.round(energyKcal(item))} kcal` : 'Quantité à indiquer'}</p>
                 <Button type="submit" className="h-11" disabled={!item}>
                   Ajouter
                 </Button>

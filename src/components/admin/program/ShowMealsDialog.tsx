@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,27 +11,35 @@ import {
 
 interface ShowMealsDialogProps {
   onClose: () => void
-  /** `showMeals` : le client verra les repas modifiés. Sinon ils restent un brouillon, non enregistré. */
+  /** `showMeals` : le client verra les repas modifiés. Sinon ils restent à l'écran, non enregistrés. */
   onSave: (showMeals: boolean) => void
 }
 
 export function ShowMealsDialog({ onClose, onSave }: ShowMealsDialogProps) {
+  const safeChoice = useRef<HTMLButtonElement>(null)
+
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          // La touche Entrée doit déclencher le choix prudent.
+          event.preventDefault()
+          safeChoice.current?.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Montrer ces repas au client ?</DialogTitle>
           <DialogDescription>
-            Vous avez ajouté ou modifié des repas. Avant l’avis d’un juriste, ne montrez pas de repas personnalisé : ce conseil
-            peut relever du métier de diététicien. Sans les repas, tout le reste est enregistré, et vos repas restent à l’écran
-            jusqu’à la fermeture de la page.
+            Avant l’avis d’un juriste, ne montrez pas de repas personnalisé : ce conseil peut relever du métier de diététicien.
+            Sans les repas nouveaux ou modifiés, tout le reste est enregistré, mais ces repas seront perdus si vous fermez la
+            page.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" className="h-11" onClick={() => onSave(true)}>
-            Montrer les repas
+            Enregistrer et montrer les repas
           </Button>
-          <Button className="h-11" onClick={() => onSave(false)}>
+          <Button ref={safeChoice} className="h-11" onClick={() => onSave(false)}>
             Enregistrer sans les repas
           </Button>
         </DialogFooter>

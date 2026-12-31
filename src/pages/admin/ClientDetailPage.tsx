@@ -14,7 +14,7 @@ import {
   type ProgramData,
 } from '@/api/coachApi'
 import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
-import { showsNewMeals, withMeals } from '@/lib/meals-visibility'
+import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
 import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
@@ -106,7 +106,7 @@ export function ClientDetailPage() {
     try {
       const { program: data, healthConsent } = await saveProgram(
         clientId,
-        showMeals ? program : withMeals(program, savedProgram?.nutrition.meals ?? []),
+        showMeals ? program : withMeals(program, unchangedMeals(program, savedProgram)),
       )
       const saved = normalizeProgram(data)
       setSavedProgram(saved)
@@ -117,7 +117,7 @@ export function ClientDetailPage() {
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
       setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
-      notifySaved(showMeals ? 'Programme enregistré.' : 'Enregistré, sans les repas : le client ne les voit pas.', healthConsent)
+      notifySaved(showMeals ? 'Programme enregistré.' : 'Enregistré. Le client ne voit pas les repas nouveaux ou modifiés.', healthConsent)
     } catch {
       toast.error("Échec de l'enregistrement du programme.")
     } finally {

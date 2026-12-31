@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ProgramData } from '../src/api/coachApi.ts'
-import { showsNewMeals, withMeals } from '../src/lib/meals-visibility.ts'
+import { showsNewMeals, unchangedMeals, withMeals } from '../src/lib/meals-visibility.ts'
 
 const lunch = { name: 'Déjeuner', recipe: '', items: [] }
 const dinner = { name: 'Dîner', recipe: '', items: [] }
@@ -14,4 +14,12 @@ test('demande avant de montrer un repas nouveau ou modifié, pas pour un retrait
   assert.equal(showsNewMeals(withMeals(base, []), base), false)
   assert.equal(showsNewMeals(withMeals(base, [lunch, { name: '', recipe: '', items: [] }]), base), false)
   assert.equal(showsNewMeals(base, null), true)
+})
+
+test('sans les nouveaux repas, applique les retraits et masque les repas modifiés', () => {
+  const saved = withMeals(base, [lunch, dinner])
+  const snack = { name: 'Collation', recipe: '', items: [] }
+  assert.deepEqual(unchangedMeals(withMeals(base, [lunch, snack]), saved), [lunch])
+  assert.deepEqual(unchangedMeals(withMeals(base, [{ ...lunch, recipe: 'Bowl' }, dinner]), saved), [dinner])
+  assert.deepEqual(unchangedMeals(base, null), [])
 })
