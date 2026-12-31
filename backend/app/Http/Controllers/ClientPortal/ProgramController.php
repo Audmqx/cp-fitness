@@ -11,6 +11,8 @@ class ProgramController extends Controller
 {
     private const RECENT_LOGS = 60;
 
+    private const WEIGHT_DRIFT_KG = 3;
+
     public function show(Request $request)
     {
         $client = $request->user();
@@ -49,7 +51,7 @@ class ProgramController extends Controller
 
         $height = (float) $client->height_cm / 100;
         $weight = (float) $client->weight_kg;
-        $lowWeight = $height > 0 && $weight > 0 && $weight / $height ** 2 < 18.5;
+        $lowWeight = $height > 0 && $weight > 0 && $weight / $height ** 2 < ($goal === 'perte' ? 20 : 18.5);
         $metabolic = in_array('metabo', $data['healthAnamnesis']['tags'] ?? [], true);
 
         return (int) $client->age >= 18 && ! $lowWeight && ! $metabolic && in_array($goal, ['perte', 'masse'], true) ? $goal : null;
@@ -57,16 +59,20 @@ class ProgramController extends Controller
 
     /**
      * Calories et protéines visées par les quantités adaptées, sans le poids ni les réglages. Null : quantités générales.
-     * Jamais sans accord santé, ni avec un problème de santé noté autre qu'une gêne articulaire.
+     * Jamais sans accord santé, ni avec un problème de santé noté autre qu'une gêne articulaire, ni si le poids s'est
+     * éloigné de celui du calcul : le coach met alors à jour.
      */
     private function exampleDayNeeds(Client $client, array $data): ?array
     {
-        $kcal = (int) ($data['nutrition']['exampleDayNeeds']['kcal'] ?? 0);
-        $protein = (int) ($data['nutrition']['exampleDayNeeds']['protein'] ?? 0);
+        $needs = $data['nutrition']['exampleDayNeeds'] ?? [];
+        $kcal = (int) ($needs['kcal'] ?? 0);
+        $protein = (int) ($needs['protein'] ?? 0);
+        $sameBody = (float) ($needs['heightCm'] ?? 0) === (float) $client->height_cm
+            && abs((float) ($needs['weightKg'] ?? 0) - (float) $client->weight_kg) <= self::WEIGHT_DRIFT_KG;
         $issues = array_diff($data['healthAnamnesis']['tags'] ?? [], ['ortho']);
         $plausible = $kcal >= 1000 && $kcal <= 7000 && $protein >= 30 && $protein <= 500;
 
-        return $plausible && $issues === [] && $client->hasHealthConsent() ? ['kcal' => $kcal, 'protein' => $protein] : null;
+        return $plausible && $sameBody && $issues === [] && $client->hasHealthConsent() ? ['kcal' => $kcal, 'protein' => $protein] : null;
     }
 
     /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */

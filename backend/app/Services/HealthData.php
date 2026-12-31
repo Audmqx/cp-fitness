@@ -44,7 +44,11 @@ class HealthData
 
     public static function without(array $program): array
     {
-        return self::replaceWith($program, ProgramDefaults::emptyData());
+        $program = self::replaceWith($program, ProgramDefaults::emptyData());
+        // Sans le poids ni les problèmes notés, une journée type masquée pour cette raison réapparaîtrait : le coach rechoisit.
+        $program['nutrition']['exampleDay'] = null;
+
+        return $program;
     }
 
     /**

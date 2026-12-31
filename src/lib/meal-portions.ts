@@ -3,7 +3,8 @@ import { allergensOf, recipeView, type MealGoal, type Recipe } from './meals.ts'
 
 /**
  * Quantités de la journée type adaptées à un client : mêmes recettes, mais viande, poisson, légumes secs et laitages suivent
- * les protéines visées, et les féculents suivent les calories visées. Légumes, fruits, œufs, matières grasses : inchangés.
+ * les protéines visées, et les féculents suivent les calories visées. Si elles restent trop hautes, huile, noix, fromage et chocolat baissent.
+ * Légumes, fruits et œufs : inchangés.
  */
 
 /**
@@ -110,6 +111,12 @@ const STARCHES: Record<string, number> = {
   'Patates douces': 550, 'Pâtes complètes (poids sec)': 160, 'Pommes de terre': 550, 'Quinoa (poids sec)': 160,
   'Riz basmati (poids sec)': 160, 'Riz complet (poids sec)': 160, 'Semoule complète (poids sec)': 160,
 }
+/** Réduits de moitié au plus, jamais augmentés. */
+const FATS = [
+  'Amandes', 'Beurre de cacahuète', 'Chocolat noir', 'Feta', 'Fromage râpé', 'Huile de colza', 'Huile d’olive', 'Lait de coco', 'Mozzarella',
+  'Noix', 'Ricotta',
+]
+const MIN_STARCH = 25
 const MIN_FACTOR = 0.5
 const MAX_FACTOR = 3
 
@@ -135,6 +142,9 @@ export interface ExampleDaySettings {
   proteinPerKg: number
 }
 
+/** Poids retenu pour les protéines : plafonné au-delà d'un IMC de 30, comme dans proteinGramsPerDay. */
+export const proteinReferenceKg = (weightKg: number, heightCm: number) => Math.round(Math.min(weightKg, 30 * (heightCm / 100) ** 2))
+
 /** Milieu des fourchettes de l'outil « Besoins journaliers ». Null : aucune quantité adaptée possible pour cet objectif. */
 export function dayNeeds(profile: EnergyProfile, goal: MealGoal, { activity, proteinPerKg }: ExampleDaySettings): DayNeeds | null {
   if (energyBlocker(profile) || !activity.pro || !activity.sport || !activity.neat) return null
@@ -150,6 +160,7 @@ export function dayNeeds(profile: EnergyProfile, goal: MealGoal, { activity, pro
 /** Ce qui est enregistré dans le dossier ; le client ne reçoit que kcal et protein. */
 export interface SavedDayNeeds extends DayNeeds, ExampleDaySettings {
   weightKg: number
+  heightCm: number
 }
 
 interface Item {
@@ -160,10 +171,18 @@ interface Item {
 
 const roundPortion = (grams: number) => (grams < 100 ? Math.round(grams / 5) * 5 : Math.round(grams / 10) * 10)
 
-function scaled({ name, quantity, grams }: Item, proteinFactor: number, starchFactor: number): number {
+interface Factors {
+  protein: number
+  starch: number
+  fat: number
+}
+
+function scaled({ name, quantity, grams }: Item, { protein, starch, fat }: Factors): number {
+  if (FATS.includes(name)) return grams * fat
   const max = PROTEIN_FOODS[name] ?? STARCHES[name]
   if (!max || !/ g$/.test(quantity)) return grams
-  return Math.min(max, grams * (name in PROTEIN_FOODS ? proteinFactor : starchFactor))
+  if (name in PROTEIN_FOODS) return Math.min(max, grams * protein)
+  return Math.min(max, Math.max(MIN_STARCH, grams * starch))
 }
 
 function totals(items: Item[], gramsOf: (item: Item) => number): DayNeeds {
@@ -193,22 +212,32 @@ const EXTRA_POT = 60
 /** Trois pots au plus au déjeuner et au dîner. */
 const EXTRA_MAX = 6
 
-/** Cherche les deux facteurs. Trop de calories : les protéines baissent, jamais sous la portion de base. */
+/** Quantité écrite : en grammes, ou en cuillères pour l'huile et les autres ingrédients mesurés ainsi. */
+function written(item: Item, factors: Factors): { quantity: string; grams: number } {
+  const target = scaled(item, factors)
+  if (target === item.grams) return item
+  if (item.quantity.includes('c. à')) {
+    const spoon = quantityGrams(item.name, '1 c. à café')
+    const count = Math.max(1, Math.round(target / spoon))
+    return count * spoon >= item.grams ? item : { quantity: `${count} c. à café`, grams: count * spoon }
+  }
+  const grams = roundPortion(target)
+  return { quantity: `${grams} ${item.quantity.endsWith('ml') ? 'ml' : 'g'}`, grams }
+}
+
+/** Cherche les facteurs. Trop de calories : les matières grasses baissent, puis les protéines, jamais sous la portion de base. */
 function balance(items: Item[], needs: DayNeeds) {
-  let protein = 1
-  let starch = 1
+  const factors: Factors = { protein: 1, starch: 1, fat: 1 }
+  const totalWith = (change: Partial<Factors>) => totals(items, (item) => scaled(item, { ...factors, ...change }))
   for (let round = 0; round < 5; round++) {
-    protein = solve(needs.protein, (factor) => totals(items, (item) => scaled(item, factor, starch)).protein)
-    starch = solve(needs.kcal, (factor) => totals(items, (item) => scaled(item, protein, factor)).kcal)
+    factors.protein = solve(needs.protein, (protein) => totalWith({ protein }).protein)
+    factors.starch = solve(needs.kcal, (starch) => totalWith({ starch }).kcal)
+    if (totalWith({ fat: 1 }).kcal > needs.kcal * 1.02) factors.fat = Math.min(1, solve(needs.kcal, (fat) => totalWith({ fat }).kcal))
   }
-  if (totals(items, (item) => scaled(item, protein, starch)).kcal > needs.kcal * 1.08) {
-    protein = Math.min(protein, Math.max(1, solve(needs.kcal * 1.08, (factor) => totals(items, (item) => scaled(item, factor, starch)).kcal)))
+  if (totalWith({}).kcal > needs.kcal * 1.08) {
+    factors.protein = Math.min(factors.protein, Math.max(1, solve(needs.kcal * 1.08, (protein) => totalWith({ protein }).kcal)))
   }
-  const portion = (item: Item) => {
-    const grams = scaled(item, protein, starch)
-    return grams === item.grams ? grams : roundPortion(grams)
-  }
-  return { portion, total: totals(items, portion) }
+  return { factors, total: totals(items, (item) => written(item, factors).grams) }
 }
 
 /**
@@ -242,11 +271,10 @@ export function adaptedDay(recipes: readonly Recipe[], needs: DayNeeds) {
   return {
     total: best.total,
     views: best.meals.map(({ view, items }) => {
-      const ingredients = items.map((item) => ({
-        name: item.name,
-        quantity: best.portion(item) === item.grams ? item.quantity : `${best.portion(item)} g`,
-      }))
-      return { ...view, ingredients, allergens: allergensOf(ingredients.map(({ name }) => name)) }
+      const ingredients = items.map((item) => ({ name: item.name, quantity: written(item, best.factors).quantity }))
+      const drier = items.some((item) => item.name === 'Flocons d’avoine' && scaled(item, best.factors) > item.grams * 1.2)
+      const steps = drier ? [...view.steps, 'Si c’est trop épais, ajoutez un peu d’eau.'] : view.steps
+      return { ...view, steps, ingredients, allergens: allergensOf(ingredients.map(({ name }) => name)) }
     }),
   }
 }

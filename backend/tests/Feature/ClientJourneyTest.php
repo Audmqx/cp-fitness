@@ -247,7 +247,7 @@ class ClientJourneyTest extends TestCase
         $program = $this->api('GET', $url, [], $coach)->json('program');
         $program['nutrition']['exampleDay'] = 'masse';
         $program['nutrition']['exampleDayNeeds'] = [
-            'kcal' => 2550, 'protein' => 135, 'weightKg' => 75, 'proteinPerKg' => 1.8,
+            'kcal' => 2550, 'protein' => 135, 'weightKg' => 75, 'heightCm' => 178, 'proteinPerKg' => 1.8,
             'activity' => ['pro' => 'bureau', 'sport' => 's34', 'neat' => 'n0'],
         ];
         $save = fn (array $data) => $this->api('PUT', $url.'/program', $data, $coach)->assertOk();
@@ -257,6 +257,8 @@ class ClientJourneyTest extends TestCase
         $this->assertNull($stored(), 'Rien n’est enregistré sans accord santé.');
 
         $consent(true);
+        $body = fn (float $weight, int $age = 30) => $this->api('PUT', $url, ['name' => 'Client Test', 'age' => $age, 'heightCm' => 178, 'weightKg' => $weight], $coach)->assertOk();
+        $body(75);
         $save($program);
         $this->assertSame(['kcal' => 2550, 'protein' => 135], $shown());
         $this->assertSame(75, $stored()['weightKg']);
@@ -266,12 +268,25 @@ class ClientJourneyTest extends TestCase
             $this->assertSame($expected, $shown());
         }
 
-        $this->api('PUT', $url, ['name' => 'Client Test', 'age' => 17], $coach)->assertOk();
         $save($program);
+        foreach ([[77, true], [79, false], [75, true]] as [$weight, $adapted]) {
+            $body($weight);
+            $this->assertSame($adapted, $shown() !== null, "$weight kg");
+        }
+
+        // IMC sous 20 : plus de journée « perte de poids ».
+        $save(array_replace_recursive($program, ['nutrition' => ['exampleDay' => 'perte']]));
+        $goal = fn () => $this->api('GET', '/client/program', [], $token)->json('nutrition.exampleDay');
+        $this->assertSame('perte', $goal());
+        $body(62);
+        $this->assertNull($goal());
+
+        $body(75, 17);
         $this->assertNull($shown());
 
         $consent(false);
         $this->assertNull($stored(), 'Le retrait de l’accord efface le calcul.');
+        $this->assertNull($this->api('GET', $url, [], $coach)->json('program.nutrition.exampleDay'));
     }
 
     public function test_deleting_a_client_deletes_their_data(): void

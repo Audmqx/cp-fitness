@@ -5,7 +5,7 @@ import { ExampleDay } from '@/components/athlete/ExampleDay'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { adaptedDay, dayNeeds, type ExampleDaySettings, type SavedDayNeeds } from '@/lib/meal-portions'
+import { adaptedDay, dayNeeds, proteinReferenceKg, type ExampleDaySettings, type SavedDayNeeds } from '@/lib/meal-portions'
 import { exampleDay, exampleDayBlocker, MEAL_GOALS, type MealGoal } from '@/lib/meals'
 import { energyBlocker, HEALTH_TAGS, NAP_NEAT, NAP_PRO, NAP_SPORT, PROTEIN_PER_KG } from '@/lib/protocols'
 import { cn } from '@/lib/utils'
@@ -55,26 +55,28 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
       : (energyBlocker(profile) ??
         (notedIssue ? `Problème de santé noté dans le profil (${notedIssue.label}) : pas de quantités adaptées.` : null))
 
+  const [refused, setRefused] = useState(false)
+  const complete = Object.values(settings.activity).every(Boolean)
+
   const calculate = (nextGoal: MealGoal, next: ExampleDaySettings): SavedDayNeeds | null => {
     const result = adaptedBlocker ? null : dayNeeds(profile, nextGoal, next)
-    return result && { ...result, ...next, weightKg: profile.weightKg }
+    return result && { ...result, ...next, weightKg: profile.weightKg, heightCm: profile.heightCm }
   }
 
-  function chooseGoal(next: MealGoal | null) {
-    onChange(next, next && adapted ? calculate(next, settings) : null)
-  }
-  function chooseAdapted(next: boolean) {
-    setAdapted(next)
-    if (goal) onChange(goal, next ? calculate(goal, settings) : null)
-  }
-  function changeSettings(next: ExampleDaySettings) {
+  /** Une perte de poids impossible à adapter repasse à « Aucune », pour ne pas montrer les quantités générales à la place. */
+  function apply(nextGoal: MealGoal | null, nextAdapted: boolean, next: ExampleDaySettings) {
+    const result = nextGoal && nextAdapted ? calculate(nextGoal, next) : null
+    const impossible = nextGoal !== null && nextAdapted && !adaptedBlocker && Object.values(next.activity).every(Boolean) && !result
+    setRefused(impossible)
+    setAdapted(nextAdapted)
     setSettings(next)
-    if (goal) onChange(goal, calculate(goal, next))
+    onChange(impossible ? null : nextGoal, result)
   }
 
-  const complete = Object.values(settings.activity).every(Boolean)
+  const shownGoal = goal ?? (refused ? 'perte' : null)
   const current = goal && adapted ? calculate(goal, settings) : null
   const outdated = needs !== null && (current?.kcal !== needs.kcal || current?.protein !== needs.protein)
+  const goalBlocker = blocker ?? exampleDayBlocker(profile, 'perte')
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-3">
@@ -88,22 +90,33 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
       </p>
       <Choices
         label="Journée type du client"
-        options={GOALS.map(({ id, label }) => ({ label, pressed: goal === id, disabled: id !== null && blocker !== null, onClick: () => chooseGoal(id) }))}
+        options={GOALS.map(({ id, label }) => ({
+          label,
+          pressed: goal === id,
+          disabled: id !== null && exampleDayBlocker(profile, id) !== null,
+          onClick: () => apply(id, adapted, settings),
+        }))}
       />
-      {blocker ? (
+      {goalBlocker ? (
         <p className="text-sm text-muted-foreground">
-          {blocker} {goal ? 'Choisissez « Aucune », puis enregistrez.' : ''}
+          {goalBlocker} {goal && (blocker || goal === 'perte') ? 'Rien n’est montré au client. Choisissez « Aucune », puis enregistrez.' : ''}
         </p>
       ) : null}
 
-      {goal && !blocker ? (
+      {refused ? (
+        <p className="text-sm font-medium" role="status">
+          Pas de perte de poids adaptée avec ces réglages : les calories passeraient trop bas. Le choix est repassé à « Aucune ».
+        </p>
+      ) : null}
+
+      {shownGoal && !blocker ? (
         <div className="flex flex-col gap-3 border-t border-border/70 pt-3">
           <p className="text-sm font-medium">Quantités</p>
           <Choices
             label="Quantités"
             options={[
-              { label: 'Générales, les mêmes pour tous', pressed: !adapted, onClick: () => chooseAdapted(false) },
-              { label: 'Adaptées à ce client', pressed: adapted, disabled: adaptedBlocker !== null && !adapted, onClick: () => chooseAdapted(true) },
+              { label: 'Générales, les mêmes pour tous', pressed: !adapted, onClick: () => apply(shownGoal, false, settings) },
+              { label: 'Adaptées à ce client', pressed: adapted, disabled: adaptedBlocker !== null && !adapted, onClick: () => apply(shownGoal, true, settings) },
             ]}
           />
           {adaptedBlocker ? (
@@ -120,10 +133,12 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
                     <Label htmlFor={`day-${key}`}>{label}</Label>
                     <Select
                       value={settings.activity[key]}
-                      onValueChange={(value) => changeSettings({ ...settings, activity: { ...settings.activity, [key]: value } })}
+                      onValueChange={(value) => apply(shownGoal, true, { ...settings, activity: { ...settings.activity, [key]: value } })}
                     >
                       <SelectTrigger id={`day-${key}`} className="min-h-11 w-full">
-                        <SelectValue placeholder="À choisir" />
+                        <SelectValue placeholder="À choisir">
+                          {options.find(({ id }) => id === settings.activity[key])?.label}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {options.map((option) => (
@@ -139,7 +154,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
                   <Label htmlFor="day-protein">Protéines par kg de poids</Label>
                   <Select
                     value={String(settings.proteinPerKg)}
-                    onValueChange={(value) => changeSettings({ ...settings, proteinPerKg: Number(value) })}
+                    onValueChange={(value) => apply(shownGoal, true, { ...settings, proteinPerKg: Number(value) })}
                   >
                     <SelectTrigger id="day-protein" className="min-h-11 w-full">
                       <SelectValue />
@@ -154,24 +169,23 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
                   </Select>
                 </div>
               </div>
+              <p className="text-sm text-muted-foreground">
+                1,6 g/kg suffit souvent. Plus haut : surtout pour un pratiquant entraîné. Après 65 ans, conseillez un avis médical
+                avant une perte de poids.
+              </p>
               {!complete ? (
                 <p className="text-sm" role="status">
                   Choisissez les trois niveaux d’activité. En attendant, le client voit les quantités générales.
-                </p>
-              ) : null}
-              {complete && !current ? (
-                <p className="text-sm" role="status">
-                  Pas de perte de poids adaptée pour ce client : les calories passeraient trop bas, ou le poids est déjà proche du
-                  minimum conseillé. Choisissez « Aucune » ou un autre objectif.
                 </p>
               ) : null}
               {needs && !outdated ? <Result needs={needs} /> : null}
               {outdated ? (
                 <div className="flex flex-wrap items-center gap-3" role="status">
                   <p className="text-sm">
-                    Le profil a changé depuis le réglage (fait pour {needs.weightKg.toLocaleString('fr-FR')} kg).
+                    Le profil a changé depuis le réglage (fait pour {needs.weightKg.toLocaleString('fr-FR')} kg). Au-delà de 3 kg d’écart, le
+                    client voit les quantités générales.
                   </p>
-                  <Button type="button" className="min-h-11" variant="outline" onClick={() => onChange(goal, current)}>
+                  <Button type="button" className="min-h-11" variant="outline" onClick={() => apply(shownGoal, true, settings)}>
                     Mettre à jour les quantités
                   </Button>
                 </div>
@@ -187,7 +201,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
             Ce que le client voit aujourd’hui, après « Enregistrer »
             <ChevronDown aria-hidden className="size-4 transition-transform group-open/day:rotate-180" />
           </summary>
-          <ExampleDay goal={goal} needs={adaptedBlocker ? null : needs} />
+          <ExampleDay goal={goal} needs={adaptedBlocker ? null : needs} open />
         </details>
       ) : null}
     </section>
@@ -196,32 +210,37 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
 
 /** Ce que les 14 journées apportent vraiment : les recettes ne permettent pas toujours d'atteindre la cible. */
 function Result({ needs }: { needs: SavedDayNeeds }) {
-  const { kcal, protein, weightKg } = needs
+  const { kcal, protein, weightKg, heightCm } = needs
+  const referenceKg = proteinReferenceKg(weightKg, heightCm)
   const days = useMemo(
     () => Array.from({ length: DAYS }, (_, day) => adaptedDay(exampleDay(day).map(({ recipe }) => recipe), { kcal, protein }).total),
     [kcal, protein],
   )
   const range = (key: 'kcal' | 'protein', step: number) => {
     const values = days.map((day) => Math.round(day[key] / step) * step)
-    return `${Math.min(...values).toLocaleString('fr-FR')} à ${Math.max(...values).toLocaleString('fr-FR')}`
+    const [low, high] = [Math.min(...values), Math.max(...values)].map((value) => value.toLocaleString('fr-FR'))
+    return low === high ? `environ ${low}` : `${low} à ${high}`
   }
   const short = days.filter((day) => day.protein < protein * 0.9).length
+  const rich = days.filter((day) => day.kcal > kcal * 1.08).length
 
   return (
     <div className="rounded-lg bg-muted p-3 text-sm" role="status">
       <p>
         Visé pour {weightKg.toLocaleString('fr-FR')} kg : environ <strong>{kcal.toLocaleString('fr-FR')} kcal</strong> et{' '}
-        <strong>{protein} g de protéines</strong> par jour.
+        <strong>{protein} g de protéines</strong> par jour
+        {referenceKg < Math.round(weightKg) ? ` (protéines calculées sur ${referenceKg} kg, car l’IMC dépasse 30)` : ''}.
       </p>
       <p className="mt-1">
         Apporté selon les jours : {range('kcal', 50)} kcal, {range('protein', 5)} g de protéines.
       </p>
       {short > 0 ? (
         <p className="mt-1">
-          {short} jour{short > 1 ? 's' : ''} sur {DAYS} reste{short > 1 ? 'nt' : ''} nettement sous les protéines visées, pour garder
-          des portions et des calories raisonnables.
+          Jours nettement sous les protéines visées : {short} sur {DAYS}.
+          {short > DAYS / 2 ? ' Ces plats ne permettent pas d’y arriver avec si peu de calories : choisissez moins de g/kg.' : ''}
         </p>
       ) : null}
+      {rich > 0 ? <p className="mt-1">Jours au-dessus des calories visées de plus de 8 % : {rich} sur {DAYS}.</p> : null}
       <p className="mt-1 text-muted-foreground">
         Estimation, à ajuster selon le poids sur 2 à 4 semaines. Le client voit les quantités, pas ces chiffres.
       </p>

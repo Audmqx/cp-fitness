@@ -70,3 +70,10 @@ test('les petits-suisses ajoutés signalent le lait', () => {
   assert.ok(added.length > 0)
   for (const { title, allergens } of added) assert.ok((allergens as string[]).includes('lait'), title)
 })
+
+test('perte de poids avec peu de calories : jamais plus de 15 % au-dessus de la cible', () => {
+  for (const day of days) {
+    const { total } = adaptedDay(day, { kcal: 1450, protein: 110 })
+    assert.ok(total.kcal < 1450 * 1.15, `${total.kcal}`)
+  }
+})

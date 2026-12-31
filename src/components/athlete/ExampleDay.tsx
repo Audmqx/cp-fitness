@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { adaptedDay, type DayNeeds } from '@/lib/meal-portions'
 import { dayNumber, exampleDay, MEAL_GOALS, recipeView, type MealGoal } from '@/lib/meals'
 
-/** Journée type du jour, en lecture seule. Le coach choisit l'objectif et, s'il le veut, des quantités adaptées (`needs`). */
-export function ExampleDay({ goal, needs }: { goal: MealGoal; needs?: DayNeeds | null }) {
+/** Journée type du jour, en lecture seule. Le coach choisit l'objectif et, s'il le veut, des quantités adaptées (`needs`). `open` déplie les ingrédients. */
+export function ExampleDay({ goal, needs, open }: { goal: MealGoal; needs?: DayNeeds | null; open?: boolean }) {
   const day = exampleDay(dayNumber(new Date()))
   const recipes = day.map(({ recipe }) => recipe)
   const meals = needs ? adaptedDay(recipes, needs).views : recipes.map((recipe) => recipeView(recipe, goal))
@@ -52,7 +52,7 @@ export function ExampleDay({ goal, needs }: { goal: MealGoal; needs?: DayNeeds |
                 <p className="text-sm font-medium">
                   {allergens.length > 0 ? `Allergènes repérés : ${allergens.join(', ')}.` : 'Aucun allergène repéré dans notre liste.'}
                 </p>
-                <details className="group border-t border-border/70">
+                <details open={open} className="group border-t border-border/70">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium [&::-webkit-details-marker]:hidden">
                     Ingrédients et préparation
                     <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
@@ -61,7 +61,7 @@ export function ExampleDay({ goal, needs }: { goal: MealGoal; needs?: DayNeeds |
                     {ingredients.map(({ name, quantity }) => (
                       <li key={name} className="flex justify-between gap-4">
                         <span>{name}</span>
-                        <span className="shrink-0 text-muted-foreground">{quantity}</span>
+                        <span className="shrink-0 text-right font-medium">{quantity}</span>
                       </li>
                     ))}
                   </ul>

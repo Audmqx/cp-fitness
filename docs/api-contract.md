@@ -77,7 +77,7 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
     "rules": ["..."],
     "supplements": [{ "name": "", "dose": "", "timing": "", "note": "" }],
     "exampleDay": "perte|masse|null",
-    "exampleDayNeeds": { "kcal": 2550, "protein": 135, "weightKg": 75, "proteinPerKg": 1.8, "activity": { "pro": "", "sport": "", "neat": "" } }
+    "exampleDayNeeds": { "kcal": 2550, "protein": 135, "weightKg": 75, "heightCm": 178, "proteinPerKg": 1.8, "activity": { "pro": "", "sport": "", "neat": "" } }
   },
   "weeklyTracking": [{ "weekIndex": 0, "daysDone": [false], "fatigueScore": 0, "comment": "" }],
   "loadProgress": [{ "label": "", "values": [null], "color": "" }],
@@ -134,15 +134,15 @@ Coach — bibliothèque perso:
 - `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements,exampleDay,exampleDayNeeds:{kcal,protein}|null},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; `nutrition.macros` est toujours `null` ; `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5) ; `exampleDayNeeds` = cibles qui servent à adapter les quantités, sans le poids ni les réglages : `null` (quantités générales) sans accord santé ou avec un problème de santé noté autre que `ortho` ; `measureLog` est `null` sans accord santé et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements,exampleDay,exampleDayNeeds:{kcal,protein}|null},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; `nutrition.macros` est toujours `null` ; `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5, ou sous 20 pour `perte`) ; `exampleDayNeeds` = cibles qui servent à adapter les quantités, sans le poids ni les réglages : `null` (quantités générales) sans accord santé avec un problème de santé noté autre que `ortho`, ou si le poids s'écarte de plus de 3 kg de celui du calcul ; `measureLog` est `null` sans accord santé et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
 Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
-- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé, ainsi que les commentaires et les notes des séances
+- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé et le choix `nutrition.exampleDay`, ainsi que les commentaires et les notes des séances
 - Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`,
-  `physicalTests`, `nutrition.macros`, `measurements`, `wellbeing`, `monthlyMetrics`, `measureLog`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
+  `physicalTests`, `nutrition.macros`, `nutrition.exampleDayNeeds` (`null` ou absent : quantités générales), `measurements`, `wellbeing`, `monthlyMetrics`, `measureLog`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
   `painPresent`/`painZone` des séances. Sans accord, le serveur ignore ces champs (programme, import, synchro) et garde
   ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord, sauf pour une séance
   faite avant un refus et envoyée après : ils sont alors retirés.

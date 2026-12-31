@@ -477,12 +477,12 @@ export function exampleDay(day: number): { slot: string; recipe: Recipe }[] {
 }
 
 /** Raison de ne pas proposer de journée type, ou null. Mêmes refus côté serveur (ProgramController). */
-export function exampleDayBlocker({ age, weightKg, heightCm, healthTags }: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>): string | null {
+export function exampleDayBlocker({ age, weightKg, heightCm, healthTags }: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>, goal?: MealGoal): string | null {
   if (!age) return 'Renseignez l’âge dans le profil : la journée type est réservée aux adultes.'
   if (age < 18) return 'Client mineur : pas de journée type.'
   if (healthTags.includes('metabo')) return 'Trouble métabolique noté : l’alimentation se règle avec le médecin ou un diététicien.'
-  if (weightKg > 0 && heightCm > 0 && weightKg / (heightCm / 100) ** 2 < 18.5) {
-    return 'Poids bas pour la taille : à voir d’abord avec un médecin ou un diététicien.'
-  }
+  const bmi = weightKg > 0 && heightCm > 0 ? weightKg / (heightCm / 100) ** 2 : null
+  if (bmi !== null && bmi < 18.5) return 'Poids bas pour la taille : à voir d’abord avec un médecin ou un diététicien.'
+  if (goal === 'perte' && bmi !== null && bmi < 20) return 'Pas de perte de poids : le poids est déjà proche du minimum conseillé.'
   return null
 }
