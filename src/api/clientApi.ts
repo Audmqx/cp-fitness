@@ -1,5 +1,5 @@
 import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, SESSION_EXPIRED } from './http'
-import type { ProgramData, ProgramSession } from './coachApi'
+import type { MeasureLog, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { LastPerformance } from '@/lib/workout'
 
@@ -18,6 +18,8 @@ export interface ClientProgramView {
   weeklySchedule?: ProgramData['weeklySchedule']
   nutrition?: Omit<ProgramData['nutrition'], 'macros'> & { macros: Partial<ProgramData['nutrition']['macros']> | null }
   loadProgress?: ProgramData['loadProgress']
+  /** null : pas d'accord santé en cours. */
+  measureLog?: MeasureLog | null
   lastPerformances?: LastPerformance[]
 }
 

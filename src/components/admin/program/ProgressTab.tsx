@@ -11,18 +11,21 @@ import { Line } from 'react-chartjs-2'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { ProgramData } from '@/api/coachApi'
+import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
+import { MeasuresSection } from '@/components/admin/program/MeasuresSection'
+import type { ClientProfile, ProgramData } from '@/api/coachApi'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend)
 
 type LoadLine = ProgramData['loadProgress'][number]
 
 interface ProgressTabProps {
+  client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
 }
 
-export function ProgressTab({ program, onChange }: ProgressTabProps) {
+export function ProgressTab({ client, program, onChange }: ProgressTabProps) {
   const lines = program.loadProgress
 
   function update(index: number, patch: Partial<LoadLine>) {
@@ -36,6 +39,17 @@ export function ProgressTab({ program, onChange }: ProgressTabProps) {
 
   return (
     <div className="flex flex-col gap-6">
+      <section className="rounded-lg border p-4">
+        <h3 className="mb-3 text-sm font-semibold">Mesures et tests</h3>
+        <HealthConsentGate consent={client.healthConsent}>
+          <MeasuresSection client={client} program={program} onChange={(measureLog) => onChange({ measureLog })} />
+        </HealthConsentGate>
+      </section>
+
+      <div>
+        <h3 className="text-sm font-semibold">Charges par semaine</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Le client voit aussi ces courbes dans « Mon suivi ».</p>
+      </div>
       {lines.map((line, index) => (
         <div key={index} className="rounded-lg border p-4">
           <div className="flex flex-wrap items-end gap-3">

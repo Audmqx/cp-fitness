@@ -52,6 +52,7 @@ class ProgramDefaults
                 'weeks' => [],
             ],
             'loadProgress' => [],
+            'measureLog' => ['metrics' => [], 'records' => []],
             'wellbeing' => [
                 'energie' => ['initial' => 5, 'current' => 5],
                 'sommeil' => ['initial' => 5, 'current' => 5],

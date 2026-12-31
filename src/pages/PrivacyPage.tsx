@@ -22,7 +22,7 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
-            programmes (séances, planning, phases, idées de repas), séances réalisées, charges, tests de force, notes et commentaires. Ces données servent à créer votre compte, à
+            programmes (séances, planning, phases, idées de repas), séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
@@ -42,9 +42,9 @@ export function PrivacyPage() {
 
       <LegalSection title="Données de santé">
         <p>
-          Pour adapter les séances et les repères alimentaires, et limiter les risques, il peut vous être demandé vos antécédents, blessures,
+          Pour adapter les séances et les repères alimentaires, limiter les risques et vous montrer votre progression, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, et des observations sur votre
-          posture. Il peut aussi vous être demandé votre poids, votre taille, vos tours de taille et de hanches, votre masse grasse, des tests cardio, des mesures de suivi,
+          posture. Il peut aussi vous être demandé votre poids, votre taille, vos mensurations (taille, hanches, poitrine, bras, cuisses…), votre masse grasse, des tests physiques et cardio, des mesures de suivi,
           votre sommeil, votre énergie, votre fatigue ou votre ressenti. Vos objectifs de calories, protéines, glucides et lipides sont calculés à partir de ces informations et protégés de la même façon. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
@@ -112,7 +112,7 @@ export function PrivacyPage() {
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
             pour les clients connectés, un identifiant de connexion (la connexion se ferme après 90 jours sans visite), votre numéro de client, votre réponse sur les données de santé, le programme (séances,
-            planning, phases, nutrition, progression), la séance en cours et les séances pas encore envoyées, avec le
+            planning, phases, nutrition, progression avec vos mesures et vos tests), la séance en cours et les séances pas encore envoyées, avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
             sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur

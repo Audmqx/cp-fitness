@@ -50,6 +50,16 @@ class HealthConsentTest extends TestCase
         $program['nutritionAnamnesis']['allergies'] = ['nuts'];
         $program['measurements'] = ['waist' => 80, 'hips' => 95, 'bodyFat' => 18];
         $program['monthlyMetrics'] = [['label' => 'mesure de test', 'start' => 1, 'current' => 2]];
+        $program['measureLog'] = [
+            'metrics' => [
+                ['id' => 'weight', 'label' => 'Poids', 'unit' => 'kg', 'group' => 'body'],
+                ['id' => 'bodyFat', 'label' => 'Masse grasse', 'unit' => '%', 'group' => 'body', 'hidden' => true],
+            ],
+            'records' => [
+                ['date' => '2026-02-15', 'values' => ['bodyFat' => 17]],
+                ['date' => '2026-01-15', 'values' => ['weight' => 80.5, 'bodyFat' => 18]],
+            ],
+        ];
         $program['physicalTests'] = ['cardio' => [['test' => 'cardio de test']], 'strength' => [['test' => 'force de test']]];
         $program['wellbeing']['sommeil'] = ['initial' => 3, 'current' => 4];
         $program['nutrition']['macros'] = ['kcal' => 2200, 'protein' => 144, 'carbs' => 226, 'fat' => 80, 'fiber' => 31];
@@ -96,13 +106,13 @@ class HealthConsentTest extends TestCase
         $this->assertSame([], $program['nutritionAnamnesis']['allergies']);
         $this->assertSame(['waist' => null, 'hips' => null, 'bodyFat' => null], $program['measurements']);
         $this->assertSame([], $program['monthlyMetrics']);
-        $this->assertSame([], $program['physicalTests']['cardio']);
+        $this->assertSame(['metrics' => [], 'records' => []], $program['measureLog']);
+        $this->assertSame(['cardio' => [], 'strength' => []], $program['physicalTests']);
         $this->assertSame(['initial' => 5, 'current' => 5], $program['wellbeing']['sommeil']);
         $this->assertSame(['kcal' => 0, 'protein' => 0, 'carbs' => 0, 'fat' => 0], $program['nutrition']['macros']);
         // Le reste du suivi est gardé.
         $this->assertSame(['regle de test'], $program['nutrition']['rules']);
         $this->assertArrayNotHasKey('healthConsent', $program);
-        $this->assertSame([['test' => 'force de test']], $program['physicalTests']['strength']);
         $this->assertSame(['daysDone' => [true, false, true], 'fatigueScore' => 0, 'comment' => ''], $program['weeklyTracking']['weeks'][0]);
     }
 
@@ -130,6 +140,8 @@ class HealthConsentTest extends TestCase
             ->assertJsonPath('client.healthConsent.status', 'granted')
             ->assertJsonPath('program.painPoints.0.zone', 'zone de test')
             ->assertJsonPath('program.measurements.bodyFat', 18)
+            ->assertJsonPath('program.measureLog', $this->programWithHealthData()['measureLog'])
+            ->assertJsonPath('program.physicalTests.strength.0.test', 'force de test')
             ->assertJsonPath('program.wellbeing.sommeil.current', 4)
             ->assertJsonPath('program.weeklyTracking.weeks.0.fatigueScore', 4);
     }
@@ -217,6 +229,34 @@ class HealthConsentTest extends TestCase
         $this->travelBack();
         $this->syncPain('apres-refus');
         $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'apres-refus', 'comment' => 'commentaire de test']);
+    }
+
+    public function test_client_sees_only_the_measures_shared_by_the_coach_and_only_with_an_agreement(): void
+    {
+        $seen = function () {
+            Sanctum::actingAs($this->client, ['client']);
+
+            return $this->getJson('/api/client/program')->assertOk()->json('measureLog');
+        };
+
+        $this->client->program()->first()->update(['data' => $this->programWithHealthData()]);
+        $this->assertNull($seen());
+
+        $this->answer(true);
+        $shared = [
+            'metrics' => [['id' => 'weight', 'label' => 'Poids', 'unit' => 'kg', 'group' => 'body']],
+            'records' => [['date' => '2026-01-15', 'values' => ['weight' => 80.5]]],
+        ];
+        $this->assertSame($shared, $seen());
+
+        // Une page coach ouverte avant cette nouveauté n'envoie pas les mesures : elles sont gardées.
+        Sanctum::actingAs($this->coach, ['coach']);
+        $old = $this->programWithHealthData();
+        unset($old['measureLog']);
+        $this->putJson("/api/coach/clients/{$this->client->id}/program", $old)->assertOk()->assertJsonPath('measureLog.records.1.values.bodyFat', 18);
+
+        $this->answer(false);
+        $this->assertNull($seen());
     }
 
     public function test_coach_can_erase_health_data_of_their_own_clients_only(): void
