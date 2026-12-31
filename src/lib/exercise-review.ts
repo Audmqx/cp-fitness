@@ -30,7 +30,7 @@ export function exerciseFixes(library: LibraryExercise[]): ExerciseFix[] {
     if (!entry) return []
     const previous: Partial<LibraryExercise> = PREVIOUS_VALUES[entry.name] ?? {}
     const changes = (Object.keys(previous) as ExerciseField[])
-      .filter((field) => (exercise[field] ?? '').trim() === previous[field])
+      .filter((field) => String(exercise[field] ?? '').trim() === previous[field])
       // Ne pas créer un doublon si le nouveau nom est déjà pris.
       .filter((field) => field !== 'name' || !hasExercise(library, entry.name))
       .map((field) => ({ field, before: exercise[field] ?? '', after: entry[field] ?? '' }))
@@ -50,5 +50,5 @@ export function applyFixes(library: LibraryExercise[], fixes: ExerciseFix[]): Li
 
 /** Exercices propres au coach, que le catalogue ne connaît pas et n'a donc pas pu vérifier. */
 export function unknownExercises(library: LibraryExercise[]): LibraryExercise[] {
-  return library.filter((exercise) => exercise.name.trim() !== '' && !catalogEntry(exercise.name))
+  return library.filter((exercise) => (exercise.name ?? '').trim() !== '' && !catalogEntry(exercise.name))
 }

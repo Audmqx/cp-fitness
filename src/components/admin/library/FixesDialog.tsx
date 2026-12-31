@@ -37,14 +37,14 @@ export function FixesDialog({ fixes, unknownNames, onClose, onApply }: FixesDial
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Corrections proposées</DialogTitle>
           <DialogDescription>
             Les cases que vous avez modifiées vous-même ne changent pas. Décochez un exercice pour le laisser tel quel.
           </DialogDescription>
         </DialogHeader>
-        <ul className="-mx-1 flex max-h-[50vh] flex-col gap-2 overflow-y-auto px-1">
+        <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
           {fixes.map((fix) => (
             <li key={fix.index}>
               <label className="flex cursor-pointer gap-3 rounded-lg border border-border/70 p-3">
@@ -63,13 +63,19 @@ export function FixesDialog({ fixes, unknownNames, onClose, onApply }: FixesDial
                       {before ? <del className="text-muted-foreground">{before}</del> : null} {after || '(vide)'}
                     </span>
                   ))}
+                  {fix.changes.some(({ field }) => field === 'name') ? (
+                    <span className="mt-1 block text-xs text-primary">
+                      Le nom change : sous ce nouveau nom, le client ne verra plus sa charge de la dernière fois. Vérifiez
+                      aussi la vidéo, s’il y en a une.
+                    </span>
+                  ) : null}
                 </span>
               </label>
             </li>
           ))}
         </ul>
         {unknownNames.length > 0 ? (
-          <p className="max-h-24 overflow-y-auto text-xs text-muted-foreground">
+          <p className="max-h-16 shrink-0 overflow-y-auto text-xs text-muted-foreground">
             Non vérifiés, car ajoutés par vous : {unknownNames.join(', ')}.
           </p>
         ) : null}

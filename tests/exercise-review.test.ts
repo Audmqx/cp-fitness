@@ -30,6 +30,19 @@ test('corrige toute la bibliothèque de départ, sans rien reproposer ensuite', 
   assert.equal(missingExercises(oldLibrary).length, EXERCISE_CATALOG.length - oldLibrary.length)
 })
 
+test("reconnaît les fiches telles que l'ancien outil les enregistrait", () => {
+  const rest = { equipment: '', videoUrl: '' }
+  const library = [
+    { ...rest, name: 'Tirage nuque câble', muscleGroup: 'Dos', sets: '3', reps: '10–12', rir: '2', rest: '75 s', note: 'Grip large, coudes vers le bas' },
+    { ...rest, name: 'HIIT vélo / rameur', muscleGroup: 'Cardio HIIT', sets: '6 rds', reps: '30 s effort', rir: '', rest: '90 s', note: 'Effort maximal' },
+  ]
+  const [pulldown, hiit] = applyFixes(library, exerciseFixes(library))
+  assert.equal(pulldown.name, 'Tirage vertical poitrine')
+  assert.equal(pulldown.sets, '3')
+  assert.equal(hiit.sets, '6')
+  assert.doesNotMatch(hiit.note, /maximal/)
+})
+
 test('ne touche jamais une case modifiée par le coach', () => {
   const mine = oldLibrary.map((item) => ({ ...item, note: 'Ma consigne', equipment: 'Mon matériel' }))
   const fixed = applyFixes(mine, exerciseFixes(mine))

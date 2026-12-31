@@ -104,7 +104,7 @@ export function LibraryPage() {
         </div>
       </div>
 
-      <ExercisesCard exercises={library.exercises} onChange={(exercises) => setLibrary({ ...library, exercises })} />
+      <ExercisesCard exercises={library.exercises} onChange={(exercises) => setLibrary((current) => current && { ...current, exercises })} />
 
       <Card>
         <CardHeader>

@@ -19,11 +19,11 @@ export function ExerciseFilters({ query, onQuery, equipment, onEquipment, option
         type="search"
         className="h-11 sm:flex-1"
         aria-label="Rechercher un exercice"
-        placeholder="Nom ou groupe musculaire"
+        placeholder="Nom, muscle ou matériel"
         value={query}
         onChange={(event) => onQuery(event.target.value)}
       />
-      {options.length > 0 ? (
+      {options.length > 0 || equipment !== '' ? (
         <Select value={equipment || ALL} onValueChange={(value) => onEquipment(value === ALL ? '' : value)}>
           <SelectTrigger aria-label="Filtrer par matériel" className="w-full data-[size=default]:h-11 sm:w-52">
             <SelectValue />

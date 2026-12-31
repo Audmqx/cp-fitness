@@ -21,7 +21,7 @@ interface CatalogDialogProps {
 export function CatalogDialog({ exercises, onClose, onAdd }: CatalogDialogProps) {
   const [query, setQuery] = useState('')
   const [equipment, setEquipment] = useState('')
-  const [selected, setSelected] = useState(() => new Set(exercises))
+  const [selected, setSelected] = useState(() => new Set<LibraryExercise>())
   const results = searchExercises(exercises, query, equipment)
   const allActive = results.every((exercise) => selected.has(exercise))
 
@@ -38,12 +38,12 @@ export function CatalogDialog({ exercises, onClose, onAdd }: CatalogDialogProps)
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Exercices proposés</DialogTitle>
           <DialogDescription>
-            Ils ne sont pas encore dans votre bibliothèque. Touchez un exercice pour le retirer du choix. Les séries et
-            répétitions sont des repères pour un adulte en bonne santé, à ajuster à chaque client.
+            Touchez les exercices à ajouter. Repères pour un adulte en bonne santé, à ajuster à chaque client, après un
+            échauffement. En cas de douleur ou de malaise : arrêter et orienter vers un médecin.
           </DialogDescription>
         </DialogHeader>
         <ExerciseFilters
@@ -54,11 +54,11 @@ export function CatalogDialog({ exercises, onClose, onAdd }: CatalogDialogProps)
           options={equipmentOptions(exercises)}
         />
         {results.length > 0 ? (
-          <Button variant="outline" className="h-11 self-start" onClick={() => setActive(results, !allActive)}>
+          <Button variant="outline" className="h-11 shrink-0 self-start" onClick={() => setActive(results, !allActive)}>
             {allActive ? 'Tout retirer du choix' : 'Tout choisir'} ({results.length})
           </Button>
         ) : null}
-        <ul className="-mx-1 flex max-h-[40vh] flex-col gap-1 overflow-y-auto px-1">
+        <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
           {results.map((exercise) => (
             <li key={exercise.name}>
               <ExerciseOption

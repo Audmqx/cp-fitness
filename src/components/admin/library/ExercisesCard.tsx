@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { LibraryData } from '@/api/coachApi'
 import { FieldCard, type CardField } from '@/components/admin/FieldCard'
@@ -23,7 +23,7 @@ const FIELDS: CardField<keyof Exercise>[] = [
   { key: 'reps', label: 'Reps', span: 'col-span-3' },
   { key: 'rir', label: 'RIR', span: 'col-span-3' },
   { key: 'rest', label: 'Repos', span: 'col-span-3' },
-  { key: 'note', label: 'Note', span: 'col-span-6' },
+  { key: 'note', label: 'Note', span: 'col-span-6', multiline: true },
   { key: 'videoUrl', label: 'Vidéo', span: 'col-span-6' },
 ]
 
@@ -51,6 +51,12 @@ export function ExercisesCard({ exercises, onChange }: ExercisesCardProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [dialog, setDialog] = useState<'catalog' | 'fixes' | null>(null)
 
+  // L'annulation d'une suppression peut arriver après d'autres modifications : repartir de la liste actuelle.
+  const latest = useRef(exercises)
+  useEffect(() => {
+    latest.current = exercises
+  }, [exercises])
+
   const missing = useMemo(() => missingExercises(exercises), [exercises])
   const fixes = useMemo(() => exerciseFixes(exercises), [exercises])
 
@@ -58,7 +64,7 @@ export function ExercisesCard({ exercises, onChange }: ExercisesCardProps) {
   const matches = exercises
     .map((exercise, index) => ({ exercise, index }))
     .filter(({ exercise, index }) => index === openIndex || matchesExercise(exercise, query, equipment))
-  const visible = matches.slice(0, limit)
+  const visible = matches.filter(({ index }, position) => position < limit || index === openIndex)
 
   function resetView() {
     setQuery('')
@@ -73,8 +79,18 @@ export function ExercisesCard({ exercises, onChange }: ExercisesCardProps) {
   }
 
   function remove(index: number) {
+    const removed = exercises[index]
     onChange(exercises.filter((_, i) => i !== index))
     setOpenIndex(null)
+    toast.success(`« ${removed.name || 'Exercice sans nom'} » supprimé.`, {
+      action: {
+        label: 'Annuler',
+        onClick: () => {
+          setOpenIndex(null)
+          onChange(latest.current.toSpliced(index, 0, removed))
+        },
+      },
+    })
   }
 
   function addFromCatalog(added: Exercise[]) {
@@ -95,14 +111,14 @@ export function ExercisesCard({ exercises, onChange }: ExercisesCardProps) {
           <Button variant="outline" className="h-11" onClick={addEmpty}>
             + Exercice
           </Button>
-          {missing.length > 0 ? (
-            <Button variant="outline" className="h-11" onClick={() => setDialog('catalog')}>
-              Ajouter les exercices proposés ({missing.length})
-            </Button>
-          ) : null}
           {fixes.length > 0 ? (
             <Button variant="outline" className="h-11" onClick={() => setDialog('fixes')}>
               Voir les corrections proposées ({fixes.length})
+            </Button>
+          ) : null}
+          {missing.length > 0 ? (
+            <Button variant="outline" className="h-11" onClick={() => setDialog('catalog')}>
+              Voir les exercices proposés ({missing.length})
             </Button>
           ) : null}
         </div>
@@ -130,19 +146,14 @@ export function ExercisesCard({ exercises, onChange }: ExercisesCardProps) {
                 key={index}
                 title={exercise.name || 'Nouvel exercice'}
                 actions={
-                  <div className="flex gap-2">
-                    <Button variant="outline" className="h-11" onClick={() => setOpenIndex(null)}>
-                      Fermer
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      className="size-11"
-                      aria-label="Supprimer l'exercice"
-                      onClick={() => remove(index)}
-                    >
-                      <X />
-                    </Button>
-                  </div>
+                  <Button variant="outline" className="h-11" onClick={() => setOpenIndex(null)}>
+                    Fermer
+                  </Button>
+                }
+                footer={
+                  <Button variant="destructive" className="mt-3 h-11" onClick={() => remove(index)}>
+                    <Trash2 /> Supprimer cet exercice
+                  </Button>
                 }
                 fields={FIELDS}
                 values={{ ...exercise, equipment: exercise.equipment ?? '' }}
