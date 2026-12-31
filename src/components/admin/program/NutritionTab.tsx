@@ -53,7 +53,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
             Dès que vous cliquez sur Enregistrer, le client voit les repas, les règles et les compléments. Avant l’avis d’un
-            juriste, n’enregistrez et n’envoyez (PDF compris) ni repas personnalisé, ni dose de complément : le conseil
+            juriste, n’enregistrez et n’envoyez ni repas personnalisé, ni dose de complément : le conseil
             nutritionnel habituel peut relever du métier de diététicien.
           </li>
           <li>
