@@ -246,20 +246,39 @@ export function calculateBmr(profile: EnergyProfile): number | null {
   return Math.round(profile.sex === 'Homme' ? base + 5 : base - 161)
 }
 
-export interface EnergyTargets {
+export interface EnergyEstimates {
   maintenance: number
-  deficit: number
-  surplus: number
-  /** Vrai quand la limite basse remplace le « −500 ». */
-  deficitLimited: boolean
+  /** Null quand une sèche ferait passer sous le métabolisme de base, ou si le poids est déjà proche du minimum. */
+  deficit: [number, number] | null
+  surplus: [number, number]
+  /** Marge d'erreur minimale, à appliquer à chaque chiffre. */
+  margin: number
 }
 
-/** Repères de calories par jour. Le déficit ne descend jamais sous le métabolisme de base. */
-export function energyTargets(bmr: number | null, activity: number): EnergyTargets | null {
+const MIN_BMI_FOR_DEFICIT = 20
+
+/** Estimations à expliquer pendant un bilan, arrondies à 50 kcal. */
+export function energyEstimates(profile: EnergyProfile, activity: number): EnergyEstimates | null {
+  const bmr = calculateBmr(profile)
   if (bmr === null) return null
-  const maintenance = Math.round(bmr * activity)
-  const deficit = Math.max(maintenance - 500, bmr)
-  return { maintenance, deficit, surplus: maintenance + 300, deficitLimited: deficit > maintenance - 500 }
+  const maintenance = Math.round((bmr * activity) / 50) * 50
+  const floor = Math.ceil(bmr / 50) * 50
+  const tooLight = profile.weightKg / (profile.heightCm / 100) ** 2 < MIN_BMI_FOR_DEFICIT
+  const noDeficit = tooLight || maintenance - 300 < floor
+  return {
+    maintenance,
+    deficit: noDeficit ? null : [Math.max(maintenance - 500, floor), maintenance - 300],
+    surplus: [maintenance + 200, maintenance + 300],
+    margin: Math.round(maintenance / 100) * 10,
+  }
+}
+
+export const PROTEIN_PER_KG = [1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2]
+
+/** Protéines par jour, à 5 g près. Au-delà d'un IMC de 30, le poids retenu est plafonné pour ne pas gonfler le chiffre. */
+export function proteinGramsPerDay(weightKg: number, heightCm: number, perKg: number): number {
+  const referenceKg = Math.min(weightKg, 30 * (heightCm / 100) ** 2)
+  return Math.round((referenceKg * perKg) / 5) * 5
 }
 
 export function napMultiplier(proId: string, sportId: string, neatId: string): number {
@@ -275,26 +294,6 @@ export function hydrationLitersPerDay(weightKg: number, sportId: string): number
   return Math.min(4, Math.round((weightKg * 35 + sportMl) / 100) / 10)
 }
 
-export interface MacroTargets {
-  kcal: number
-  protein: number
-  carbs: number
-  fat: number
-  fiber: number
-}
-
-const MAX_PROTEIN_SHARE = 0.3
-const MAX_FAT_SHARE = 0.35
-
-/** Avertissement joint aux repères de nutrition, dans l'espace client et dans le PDF. */
+/** Avertissement joint aux conseils de nutrition, dans l'espace client. */
 export const NUTRITION_NOTICE =
-  'Repères estimés à partir de votre profil ou notés par votre coach. Ils ne remplacent pas l’avis d’un médecin ou d’un diététicien. En cas d’allergie, de maladie, de traitement, de grossesse, d’allaitement ou de trouble alimentaire, ne les suivez pas sans leur accord.'
-
-/** Répartit les calories. Les parts plafonnées gardent un total égal aux calories demandées. */
-export function calculateMacros(kcal: number, weightKg: number): MacroTargets {
-  const protein = Math.round(Math.min(weightKg * 1.8, (kcal * MAX_PROTEIN_SHARE) / 4))
-  const fat = Math.round(Math.min(weightKg, (kcal * MAX_FAT_SHARE) / 9))
-  const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4)
-  const fiber = Math.max(25, Math.min(45, Math.round((kcal / 1000) * 14)))
-  return { kcal: Math.round(kcal), protein, carbs, fat, fiber }
-}
+  'Repères notés par votre coach. Ils ne remplacent pas l’avis d’un médecin ou d’un diététicien. En cas d’allergie, de maladie, de traitement, de grossesse, d’allaitement ou de trouble alimentaire, ne les suivez pas sans leur accord.'

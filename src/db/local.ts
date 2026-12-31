@@ -28,7 +28,8 @@ export interface SavedSessionProgress {
 
 export interface SessionSummary {
   rating: number | null
-  painPresent: boolean
+  /** null : pas encore répondu. */
+  painPresent: boolean | null
   painZone: string
   comment: string
 }
@@ -134,12 +135,16 @@ export async function clearSavedProgress(owner: string): Promise<void> {
   await db.delete('progress', owner)
 }
 
-/** Les objectifs de calories sont calculés avec le poids : ils partent aussi du programme gardé hors connexion. */
-async function forgetLocalMacros(owner: string): Promise<void> {
+/** Mesures et, au moment du refus, calories calculées avec le poids : elles partent aussi du programme gardé hors connexion. */
+async function forgetLocalMeasures(owner: string, macrosToo: boolean): Promise<void> {
   const db = await openLocal()
   const entry = await db.get('program', owner)
-  if (!entry?.data.nutrition) return
-  await db.put('program', { ...entry, data: { ...entry.data, nutrition: { ...entry.data.nutrition, macros: null } } })
+  if (!entry) return
+  const { nutrition } = entry.data
+  await db.put('program', {
+    ...entry,
+    data: { ...entry.data, measureLog: null, ...(macrosToo && nutrition ? { nutrition: { ...nutrition, macros: null } } : {}) },
+  })
 }
 
 const withoutNotes = <T extends { note: string } | null>(sets: T[]): T[] => sets.map((set) => (set ? { ...set, note: '' } : set))
@@ -151,12 +156,12 @@ const withoutNotes = <T extends { note: string } | null>(sets: T[]): T[] => sets
 export async function forgetLocalHealth({ texts }: { texts: boolean }): Promise<void> {
   const owner = currentOwner()
   const db = await openLocal()
-  if (texts) await forgetLocalMacros(owner)
+  await forgetLocalMeasures(owner, texts)
   const progress = await db.get('progress', owner)
   if (progress) {
     await db.put('progress', {
       ...progress,
-      summary: { ...progress.summary, painPresent: false, painZone: '', ...(texts ? { comment: '' } : {}) },
+      summary: { ...progress.summary, painPresent: null, painZone: '', ...(texts ? { comment: '' } : {}) },
       ...(texts
         ? {
             slots: mapValues(progress.slots, withoutNotes),

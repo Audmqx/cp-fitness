@@ -11,8 +11,8 @@ Bearer (pas de mode cookie SPA). Les chemins ci-dessous sont relatifs à `routes
 ```
 coach
   id, name, email (unique), password, phone, logo_path (nullable),
-  library JSON  -- { exercises: [{name,muscleGroup,sets,reps,rir,rest,note,videoUrl}],
-                --   foods: [{name,protein,carbs,fat,kcal}] }
+  library JSON  -- { exercises: [{name,muscleGroup,equipment?,sets,reps,rir,rest,note,videoUrl}],
+                --   foods: [{name,category,protein,carbs,fat,fiber,kcal}] }
   timestamps
 
 clients
@@ -80,6 +80,10 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
   },
   "weeklyTracking": [{ "weekIndex": 0, "daysDone": [false], "fatigueScore": 0, "comment": "" }],
   "loadProgress": [{ "label": "", "values": [null], "color": "" }],
+  "measureLog": { // facultatif à l'enregistrement ; donnée de santé
+    "metrics": [{ "id": "weight", "label": "Poids", "unit": "kg", "group": "body" /* ou "test" */, "hidden": false }],
+    "records": [{ "date": "2026-12-31", "values": { "weight": 80.5 } }]
+  },
   "wellbeing": {
     "energy": { "initial": 0, "current": 0 }, "sleep": { "initial": 0, "current": 0 },
     "recovery": { "initial": 0, "current": 0 }, "motivation": { "initial": 0, "current": 0 },
@@ -129,7 +133,7 @@ Coach — bibliothèque perso:
 - `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements,exampleDay},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements,exampleDay},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; `nutrition.macros` est toujours `null` ; `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5) ; `measureLog` est `null` sans accord santé et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
@@ -137,7 +141,7 @@ Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
 - `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé, ainsi que les commentaires et les notes des séances
 - Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`,
-  `physicalTests.cardio`, `nutrition.macros`, `measurements`, `wellbeing`, `monthlyMetrics`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
+  `physicalTests`, `nutrition.macros`, `measurements`, `wellbeing`, `monthlyMetrics`, `measureLog`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
   `painPresent`/`painZone` des séances. Sans accord, le serveur ignore ces champs (programme, import, synchro) et garde
   ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord, sauf pour une séance
   faite avant un refus et envoyée après : ils sont alors retirés.

@@ -120,7 +120,9 @@ export function ClientsListPage() {
                   {invitedByEmail
                     ? 'Un email d\u2019invitation a été envoyé au client. Vous pouvez aussi partager ce lien directement.'
                     : "Partagez ce lien avec le client pour qu'il active son compte."}{' '}
-                  Il est valable 14 jours.
+                  Il est valable 14 jours. Le client choisit son mot de passe, puis répond sur ses données de santé : ne notez
+                  rien sur sa santé avant son accord. Pas de suite après le bilan ? Supprimez sa fiche, au plus tard 3 mois après
+                  l’appel.
                 </p>
                 <Input readOnly value={inviteLink} onFocus={(event) => event.target.select()} />
                 <DialogFooter>

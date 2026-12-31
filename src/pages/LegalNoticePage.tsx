@@ -21,7 +21,7 @@ export function LegalNoticePage() {
             TVA : <LegalValue value={LEGAL_INFO.vat} label="numéro de TVA ou mention de franchise" />
           </li>
           <li>
-            Téléphone : <a href="tel:+33633570615">06 33 57 06 15</a>
+            Téléphone : {LEGAL_INFO.phone}. Pour un rendez-vous, merci d’écrire d’abord sur WhatsApp ou par e-mail.
           </li>
           <li>
             E-mail : <a href="mailto:contact@cp-coaching.fr">contact@cp-coaching.fr</a>

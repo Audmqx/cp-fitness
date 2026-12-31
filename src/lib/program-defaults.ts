@@ -1,4 +1,5 @@
 import type { ProgramData } from '@/api/coachApi'
+import { normalizeMeasureLog } from '@/lib/measures'
 
 export function normalizeProgram(program: ProgramData): ProgramData {
   return {
@@ -35,15 +36,11 @@ export function normalizeProgram(program: ProgramData): ProgramData {
     },
     wellbeing: program.wellbeing ?? {},
     monthlyMetrics: program.monthlyMetrics ?? [],
+    measureLog: normalizeMeasureLog(program.measureLog),
     nutrition: {
       ...program.nutrition,
-      macros: {
-        kcal: program.nutrition?.macros?.kcal ?? 0,
-        protein: program.nutrition?.macros?.protein ?? 0,
-        carbs: program.nutrition?.macros?.carbs ?? 0,
-        fat: program.nutrition?.macros?.fat ?? 0,
-        fiber: program.nutrition?.macros?.fiber ?? 0,
-      },
+      // Plus d'objectif chiffré dans le dossier : les anciens s'effacent au prochain enregistrement.
+      macros: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
       meals: program.nutrition?.meals ?? [],
       rules: program.nutrition?.rules ?? [],
       supplements: program.nutrition?.supplements ?? [],

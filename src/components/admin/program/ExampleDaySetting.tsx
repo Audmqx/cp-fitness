@@ -5,7 +5,7 @@ import type { EnergyProfile } from '@/lib/protocols'
 import { cn } from '@/lib/utils'
 
 interface ExampleDaySettingProps {
-  profile: EnergyProfile
+  profile: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>
   value: MealGoal | null
   onChange: (value: MealGoal | null) => void
 }

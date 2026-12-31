@@ -14,13 +14,15 @@ export function PrivacyPage() {
       <LegalSection title="Quelles données, et pourquoi ?">
         <ul>
           <li>
-            <strong>Vous prenez contact</strong> (WhatsApp, téléphone, e-mail) : vos coordonnées et votre message
-            servent à vous répondre et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
-            demande avant un contrat.
+            <strong>Vous prenez contact</strong> (WhatsApp, message Instagram ou e-mail, puis appel pour le bilan) : vos coordonnées et votre
+            message (objectif, niveau, rythme, date de début souhaitée, ville, disponibilités) servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
+            demande avant un contrat. Pour parler de votre santé pendant cet appel, Charles vous envoie d’abord un lien :
+            vous créez votre espace client et vous acceptez ou refusez l’utilisation de vos données de santé. Rien n’est
+            noté sur votre santé avant votre accord explicite. Ouvrir cet espace ne vous engage pas à devenir client.
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
-            programmes (séances, planning, phases, idées de repas), séances réalisées, charges, tests de force, notes et commentaires. Ces données servent à créer votre compte, à
+            programmes (séances, planning, phases, idées de repas), séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
@@ -40,10 +42,10 @@ export function PrivacyPage() {
 
       <LegalSection title="Données de santé">
         <p>
-          Pour adapter les séances et les repères alimentaires, et limiter les risques, il peut vous être demandé vos antécédents, blessures,
+          Pour adapter les séances et les repères alimentaires, limiter les risques et vous montrer votre progression, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, et des observations sur votre
-          posture. Il peut aussi vous être demandé votre poids, votre taille, vos tours de taille et de hanches, votre masse grasse, des tests cardio, des mesures de suivi,
-          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Vos objectifs de calories, protéines, glucides et lipides sont calculés à partir de ces informations et protégés de la même façon. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
+          posture. Il peut aussi vous être demandé votre poids, votre taille, vos mensurations (taille, hanches, poitrine, bras, cuisses…), votre masse grasse, des tests physiques et cardio, des mesures de suivi,
+          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Pendant un bilan, votre coach peut vous montrer une estimation de vos besoins en calories, protéines et eau, calculée avec votre poids, votre taille, votre âge, votre sexe et votre activité. Il vous demande d’abord si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose. Cette réponse et cette estimation ne sont pas enregistrées. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>
@@ -58,7 +60,11 @@ export function PrivacyPage() {
 
       <LegalSection title="Combien de temps sont-elles conservées ?">
         <ul>
-          <li>Demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>Messages et e-mails d’une demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>
+            Espace ouvert pour le bilan, sans suite de votre part : supprimé en entier, données de santé comprises, au
+            plus tard 3 mois après l’appel, ou dès que vous le demandez.
+          </li>
           <li>Compte client, programmes et suivi : pendant l’accompagnement, puis 1 an.</li>
           <li>
             Données de santé : pendant l’accompagnement, puis 3 mois, ou jusqu’au retrait de votre consentement.
@@ -75,7 +81,15 @@ export function PrivacyPage() {
           <li>le prestataire technique chargé de la maintenance du site ;</li>
           <li>Abby, le logiciel de facturation, et l’administration, pour les obligations légales ;</li>
           <li>
-            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
+            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Le bouton du site ouvre
+            WhatsApp avec un message à compléter : rien n’est transmis à WhatsApp avant votre clic. À ce moment-là,
+            WhatsApp reçoit votre adresse IP et le modèle de message ; Charles, lui, ne reçoit rien tant que vous
+            n’avez pas envoyé le message. Il voit ensuite votre numéro et votre nom de profil. WhatsApp traite aussi
+            des données pour son propre compte, selon ses règles. Évitez d’y envoyer des informations de santé. Vous
+            pouvez écrire par e-mail à la place.
+          </li>
+          <li>
+            Instagram (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
             informations de santé.
           </li>
         </ul>
@@ -98,7 +112,7 @@ export function PrivacyPage() {
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
             pour les clients connectés, un identifiant de connexion (la connexion se ferme après 90 jours sans visite), votre numéro de client, votre réponse sur les données de santé, le programme (séances,
-            planning, phases, nutrition, progression), la séance en cours et les séances pas encore envoyées, avec le
+            planning, phases, nutrition, progression avec vos mesures et vos tests), la séance en cours et les séances pas encore envoyées, avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
             sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur

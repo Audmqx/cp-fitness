@@ -115,6 +115,9 @@ export function MonthlyBilanTab({ client, program, onChange }: MonthlyBilanTabPr
 
       <section>
         <h3 className="text-sm font-medium text-foreground">Métriques personnalisées</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Visibles par vous seul. Pour une mesure que le client suit en graphique, utilisez l’onglet « Progression ».
+        </p>
         <Table className="mt-3">
           <TableHeader>
             <TableRow>

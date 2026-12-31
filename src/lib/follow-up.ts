@@ -27,22 +27,41 @@ export function phaseWeeks(phases: Phases): string[] {
   })
 }
 
-export interface ProgressLine {
+/** Une courbe : `x` place le point (jour ou semaine), `label` le nomme. */
+export interface ChartLine {
   label: string
-  points: { week: number; value: number }[]
+  unit: string
+  points: { x: number; label: string; value: number }[]
 }
 
-/** Lignes de progression ayant au moins une valeur, sans les semaines vides. */
-export function progressLines(lines: LoadProgress): ProgressLine[] {
+/** Lignes de charges ayant au moins une valeur, sans les semaines vides. */
+export function progressLines(lines: LoadProgress): ChartLine[] {
   return lines
     .map((line) => ({
       label: line.label,
+      unit: '',
       points: (line.values ?? []).flatMap((raw, index) => {
         const value = toNumber(raw)
-        return value === null ? [] : [{ week: index + 1, value }]
+        return value === null ? [] : [{ x: index + 1, label: `Semaine ${index + 1}`, value }]
       }),
     }))
     .filter((line) => line.points.length > 0)
+}
+
+/**
+ * Graduations rondes autour des valeurs. L'échelle couvre au moins 5 % de la valeur : 200 g de différence
+ * sur la balance ne doivent pas ressembler à une chute.
+ */
+export function chartTicks(values: number[]): number[] {
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = Math.max(max - min, Math.max(Math.abs(min), Math.abs(max)) * 0.05) || 1
+  const low = (min + max - span) / 2
+  const power = 10 ** Math.floor(Math.log10(span / 2))
+  const step = power * ([1, 2, 5, 10].find((size) => size * power >= span / 2) ?? 10)
+  const first = Math.floor(low / step)
+  const last = Math.ceil((low + span) / step)
+  return Array.from({ length: last - first + 1 }, (_, index) => Number(((first + index) * step).toFixed(6)))
 }
 
 const MACROS = [
