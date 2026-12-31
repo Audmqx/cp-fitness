@@ -177,7 +177,7 @@ export function HomePage() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-8 sm:px-10">
         <span className="flex items-center gap-3 text-xs leading-snug font-medium tracking-[0.2em] text-muted-foreground uppercase sm:text-sm">
-          <BrandMark className="size-9" />
+          <BrandMark className="size-11" />
           Charles Pennone
         </span>
         <div className="flex shrink-0 items-center gap-4 sm:gap-6">
