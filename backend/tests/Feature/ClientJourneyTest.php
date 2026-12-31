@@ -252,6 +252,7 @@ class ClientJourneyTest extends TestCase
             ->assertJsonPath('program.healthAnamnesis.medications', '')
             ->assertJsonPath('program.measurements.waist', null);
         $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', null);
+    }
 
     public function test_the_example_day_is_chosen_by_the_coach_and_only_shown_to_adults(): void
     {
