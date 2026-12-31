@@ -167,7 +167,6 @@ class ClientJourneyTest extends TestCase
             ->assertJsonPath('phases', [])
             ->assertJsonPath('nutrition.meals', []);
 
-        // Les objectifs de calories demandent l'accord santé.
         $this->api('POST', '/client/health-consent', ['granted' => true, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
 
         $shown = [
@@ -187,7 +186,8 @@ class ClientJourneyTest extends TestCase
         $response = $this->api('GET', '/client/program', [], $token)->assertOk();
 
         foreach ($shown as $key => $value) {
-            $response->assertJsonPath($key, $value);
+            // Les calories restent chez le coach.
+            $response->assertJsonPath($key, $key === 'nutrition' ? [...$value, 'macros' => null] : $value);
         }
         $this->assertEqualsCanonicalizing(
             ['client', 'coach', 'sessions', 'measureLog', 'lastPerformances', ...array_keys($shown)],

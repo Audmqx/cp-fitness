@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,18 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
-import {
-  HEALTH_TAGS,
-  NAP_NEAT,
-  NAP_PRO,
-  NAP_SPORT,
-  SMOKING_OPTIONS,
-  calculateBmr,
-  energyBlocker,
-  energyTargets,
-  hydrationLitersPerDay,
-  napMultiplier,
-} from '@/lib/protocols'
+import { HEALTH_TAGS, SMOKING_OPTIONS } from '@/lib/protocols'
 
 interface ProfileTabProps {
   client: ClientProfile
@@ -101,10 +90,6 @@ export function ProfileTab({
     onChange({ objectives: { ...program.objectives, [key]: value } })
   }
 
-  function updateMetabolism(key: keyof ProgramData['metabolism'], value: string) {
-    onChange({ metabolism: { ...program.metabolism, [key]: value } })
-  }
-
   function updateHealthAnamnesis(patch: Partial<ProgramData['healthAnamnesis']>) {
     onChange({ healthAnamnesis: { ...program.healthAnamnesis, ...patch } })
   }
@@ -115,23 +100,6 @@ export function ProfileTab({
       : [...program.healthAnamnesis.tags, tagId]
     updateHealthAnamnesis({ tags })
   }
-
-  const weightKg = Number(form.weightKg) || 0
-  const heightCm = Number(form.heightCm) || 0
-  const age = Number(form.age) || 0
-
-  const energyProfile = { weightKg, heightCm, age, sex: form.sex, healthTags: program.healthAnamnesis.tags }
-  const blocker = locked ? 'Disponible après l’accord santé du client, car le poids et la taille sont nécessaires.' : energyBlocker(energyProfile)
-  const bmr = locked ? null : calculateBmr(energyProfile)
-  const napX = useMemo(
-    () => napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
-    [program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat],
-  )
-  const targets = energyTargets(bmr, napX)
-  const hydration =
-    blocker || program.healthAnamnesis.tags.includes('cardio')
-      ? null
-      : hydrationLitersPerDay(weightKg, program.metabolism.activitySport)
 
   return (
     <div className="flex flex-col gap-6">
@@ -203,100 +171,6 @@ export function ProfileTab({
         <Button className="mt-3" onClick={handleSaveClient} disabled={savingClient}>
           {savingClient ? 'Enregistrement…' : 'Enregistrer le profil'}
         </Button>
-      </section>
-
-      <section className="rounded-lg border p-4">
-        <h3 className="mb-3 text-sm font-semibold">Métabolisme de base — Mifflin-St Jeor</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-lg bg-muted p-3">
-            <p className="text-xs text-muted-foreground">Métabolisme de base (MB)</p>
-            <p className="text-2xl font-bold text-primary">{bmr ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {bmr !== null
-                ? form.sex === 'Homme'
-                  ? `10×${weightKg}+6.25×${heightCm}−5×${age}+5`
-                  : `10×${weightKg}+6.25×${heightCm}−5×${age}−161`
-                : 'Pas de calcul'}
-            </p>
-          </div>
-          <div className="rounded-lg bg-muted p-3">
-            <p className="text-xs text-muted-foreground">DET — Entretien</p>
-            <p className="text-2xl font-bold text-emerald-500">{targets?.maintenance ?? '—'} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">NAP ×{napX.toFixed(2)} — Pro+Sport+NEAT</p>
-          </div>
-          <div className="rounded-lg bg-muted p-3">
-            <p className="text-xs text-muted-foreground">Repère d’hydratation</p>
-            <p className="text-2xl font-bold text-sky-500">{hydration ?? '—'} <span className="text-sm font-normal text-muted-foreground">L/j</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">35 ml/kg + bonus sport</p>
-          </div>
-        </div>
-
-        <p className="mt-3 text-xs text-muted-foreground">
-          {blocker ?? 'Estimations pour un adulte en bonne santé, à ajuster selon ce que vous observez.'}
-        </p>
-
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <Label className="mb-1 block text-xs">Activité professionnelle</Label>
-            <Select value={program.metabolism.activityPro} onValueChange={(value) => updateMetabolism('activityPro', value)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {NAP_PRO.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.label} — {option.sub}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="mb-1 block text-xs">Sport / entraînement</Label>
-            <Select value={program.metabolism.activitySport} onValueChange={(value) => updateMetabolism('activitySport', value)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {NAP_SPORT.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="mb-1 block text-xs">NEAT — Activité hors sport</Label>
-            <Select value={program.metabolism.activityNeat} onValueChange={(value) => updateMetabolism('activityNeat', value)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {NAP_NEAT.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.label} — {option.sub}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {targets ? (
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-sky-500/40 bg-sky-500/5 p-3">
-            <p className="text-xs text-sky-500">Déficit{targets.deficitLimited ? '' : ' −500 kcal'}</p>
-            <p className="text-xl font-bold text-sky-500">{targets.deficit} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">{targets.deficitLimited ? 'Limité au métabolisme de base' : 'Le résultat varie selon la personne'}</p>
-          </div>
-          <div className="rounded-lg border border-purple-500/40 bg-purple-500/5 p-3">
-            <p className="text-xs text-purple-500">Surplus +300 kcal</p>
-            <p className="text-xl font-bold text-purple-500">{targets.surplus} <span className="text-sm font-normal text-muted-foreground">kcal/j</span></p>
-            <p className="mt-1 text-xs text-muted-foreground">Prise de masse progressive</p>
-          </div>
-        </div>
-        ) : null}
       </section>
 
       <section className="rounded-lg border p-4">

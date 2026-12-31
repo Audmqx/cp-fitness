@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class HealthConsent extends Model
 {
     /** Version du texte affiché au client. À changer avec `src/lib/health-consent.ts`. */
-    public const TEXT_VERSION = '2026-12-31-5';
+    public const TEXT_VERSION = '2026-12-31-6';
 
     public const UPDATED_AT = null;
 
