@@ -128,9 +128,6 @@ export function ExportTab({ client, program }: ExportTabProps) {
     heading('Nutrition')
     paragraph(NUTRITION_NOTICE)
     y += 4
-    const macros = program.nutrition.macros
-    paragraph(`Kcal : ${macros.kcal} · Protéines : ${macros.protein} g · Glucides : ${macros.carbs} g · Lipides : ${macros.fat} g`)
-    y += 2
     for (const meal of program.nutrition.meals) {
       subheading(meal.name)
       if (meal.recipe) paragraph(meal.recipe)

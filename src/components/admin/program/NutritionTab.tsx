@@ -1,14 +1,10 @@
-import { useState } from 'react'
 import { X } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
-import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
-import { calculateBmr, calculateMacros, energyBlocker, energyTargets, napMultiplier } from '@/lib/protocols'
+import { DailyNeeds } from '@/components/admin/program/DailyNeeds'
 
 type Nutrition = ProgramData['nutrition']
 type Meal = Nutrition['meals'][number]
@@ -21,28 +17,12 @@ interface NutritionTabProps {
   onChange: (patch: Partial<ProgramData>) => void
 }
 
-const MACROS = [
-  { key: 'kcal', label: 'Calories (kcal)' },
-  { key: 'protein', label: 'Protéines (g)' },
-  { key: 'carbs', label: 'Glucides (g)' },
-  { key: 'fat', label: 'Lipides (g)' },
-  { key: 'fiber', label: 'Fibres (g)' },
-] as const
-
 const ITEM_MACROS = [
   { key: 'protein', label: 'Prot. (g)' },
   { key: 'carbs', label: 'Gluc. (g)' },
   { key: 'fat', label: 'Lip. (g)' },
   { key: 'fiber', label: 'Fibres (g)' },
 ] as const
-
-const GOALS = [
-  { id: 'maintenance', label: 'Maintien' },
-  { id: 'deficit', label: 'Perte de poids' },
-  { id: 'surplus', label: 'Prise de masse' },
-] as const
-
-type Goal = (typeof GOALS)[number]['id']
 
 export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
   const nutrition = program.nutrition
@@ -64,41 +44,15 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     update({ supplements: nutrition.supplements.map((supplement, i) => (i === index ? { ...supplement, ...patch } : supplement)) })
   }
 
-  const [goal, setGoal] = useState<Goal>('maintenance')
-
-  const weightKg = client.weightKg ?? 0
-  const profile = {
-    weightKg,
-    heightCm: client.heightCm ?? 0,
-    age: client.age ?? 0,
-    sex: client.sex ?? '',
-    healthTags: program.healthAnamnesis.tags,
-  }
-  const locked = client.healthConsent.status !== 'granted'
-  const blocker = locked ? 'Disponible après l’accord santé du client, car le poids et la taille sont nécessaires.' : energyBlocker(profile)
-  const targets = energyTargets(
-    locked ? null : calculateBmr(profile),
-    napMultiplier(program.metabolism.activityPro, program.metabolism.activitySport, program.metabolism.activityNeat),
-  )
-
-  const filled = MACROS.some(({ key }) => nutrition.macros[key] > 0)
-
-  function handleFillMacros() {
-    if (!targets) return
-    if (filled && !window.confirm('Remplacer les objectifs du jour déjà notés ?')) return
-    update({ macros: calculateMacros(targets[goal], weightKg) })
-    toast.success('Objectifs remplis. Ils seront visibles par le client si vous enregistrez.')
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <section className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
         <p className="font-medium">Des repères, pas un régime</p>
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
-            Dès que vous cliquez sur Enregistrer, le client voit cette page. Avant l’avis d’un juriste, n’enregistrez et
-            n’envoyez (PDF compris) ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
-            habituel peut relever du métier de diététicien.
+            Dès que vous cliquez sur Enregistrer, le client voit les repas, les règles et les compléments. Avant l’avis d’un
+            juriste, n’enregistrez et n’envoyez (PDF compris) ni repas personnalisé, ni dose de complément : le conseil
+            nutritionnel habituel peut relever du métier de diététicien.
           </li>
           <li>
             Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
@@ -108,67 +62,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         </ul>
       </section>
 
-      <section className="rounded-lg border border-dashed p-3">
-        <h3 className="mb-2 text-sm font-semibold">Repères de calories</h3>
-        {targets ? (
-          <>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="flex w-full flex-col gap-1.5 sm:w-72">
-                <Label htmlFor="calorie-goal">Objectif</Label>
-                <Select value={goal} onValueChange={(value) => setGoal(value as Goal)}>
-                  <SelectTrigger id="calorie-goal" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GOALS.map(({ id, label }) => (
-                      <SelectItem key={id} value={id}>
-                        {label} : {targets[id]} kcal
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button type="button" onClick={handleFillMacros}>
-                Remplir les objectifs du jour
-              </Button>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Estimation pour un adulte en bonne santé, à ajuster.
-              {goal === 'deficit' && targets.deficitLimited
-                ? ' Le déficit est réduit pour ne pas descendre sous le métabolisme de base.'
-                : ''}
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {blocker} Ce calcul utilise le profil enregistré.
-            {filled ? ' Des objectifs sont déjà notés plus bas : à retirer ou à faire valider.' : ''}
-          </p>
-        )}
-      </section>
-
-      <section>
-        <h3 className="mb-2 text-sm font-semibold">Objectifs du jour</h3>
-        <HealthConsentGate
-          consent={client.healthConsent}
-          lockedText="Les calories et macros se calculent avec le poids : saisie possible après l’accord du client dans son espace."
-        >
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {MACROS.map(({ key, label }) => (
-            <div key={key} className="flex flex-col gap-1.5">
-              <Label htmlFor={`macro-${key}`}>{label}</Label>
-              <Input
-                id={`macro-${key}`}
-                min={0}
-                type="number"
-                value={nutrition.macros[key]}
-                onChange={(event) => update({ macros: { ...nutrition.macros, [key]: Number(event.target.value) } })}
-              />
-            </div>
-          ))}
-        </div>
-        </HealthConsentGate>
-      </section>
+      <DailyNeeds key={client.id} client={client} program={program} />
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Repas</h3>

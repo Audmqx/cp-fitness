@@ -128,7 +128,7 @@ Coach — bibliothèque perso:
 - `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; `nutrition.macros` est toujours `null` et le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 

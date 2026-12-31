@@ -23,7 +23,8 @@ class ProgramController extends Controller
             'phases' => $data['phases'] ?? [],
             'weeklySchedule' => $data['weeklySchedule'] ?? [],
             'nutrition' => [
-                'macros' => $data['nutrition']['macros'] ?? null,
+                // Les calories se montrent pendant un bilan : jamais envoyées au client.
+                'macros' => null,
                 'meals' => $data['nutrition']['meals'] ?? [],
                 'rules' => $data['nutrition']['rules'] ?? [],
                 'supplements' => $data['nutrition']['supplements'] ?? [],
