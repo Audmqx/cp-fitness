@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { DailyNeeds } from '@/components/admin/program/DailyNeeds'
+import { ExampleDaySetting } from '@/components/admin/program/ExampleDaySetting'
 import { FoodLibraryPicker } from '@/components/admin/program/FoodLibraryPicker'
 import { mealKcal } from '@/lib/foods'
 import { isMinor } from '@/lib/minors'
@@ -59,7 +60,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         <p className="font-medium">Des repères, pas un régime</p>
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
-            Dès que vous cliquez sur Enregistrer, le client voit les règles et les compléments. Pour les repas nouveaux ou
+            Dès que vous cliquez sur Enregistrer, le client voit les règles, les compléments et la journée type. Pour les repas nouveaux ou
             modifiés, le site vous demande d’abord. Avant l’avis d’un juriste, n’enregistrez et n’envoyez ni repas
             personnalisé, ni dose de complément : le conseil nutritionnel habituel peut relever du métier de diététicien.
           </li>
@@ -70,6 +71,17 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           <li>Le site ne vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.</li>
         </ul>
       </section>
+
+      <ExampleDaySetting
+        profile={{
+          weightKg: client.weightKg ?? 0,
+          heightCm: client.heightCm ?? 0,
+          age: client.age ?? 0,
+          healthTags: program.healthAnamnesis.tags,
+        }}
+        value={nutrition.exampleDay ?? null}
+        onChange={(exampleDay) => update({ exampleDay })}
+      />
 
       <section>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">

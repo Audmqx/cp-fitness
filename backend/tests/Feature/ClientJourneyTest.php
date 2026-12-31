@@ -178,6 +178,7 @@ class ClientJourneyTest extends TestCase
                 'meals' => [['name' => 'Déjeuner', 'recipe' => '', 'items' => []]],
                 'rules' => ['Boire régulièrement'],
                 'supplements' => [],
+                'exampleDay' => null,
             ],
         ];
         $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
@@ -251,6 +252,44 @@ class ClientJourneyTest extends TestCase
             ->assertJsonPath('program.healthAnamnesis.medications', '')
             ->assertJsonPath('program.measurements.waist', null);
         $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', null);
+
+    public function test_the_example_day_is_chosen_by_the_coach_and_only_shown_to_adults(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $token = $this->activate($client['invite'])->json('token');
+        $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
+        $shown = fn () => $this->api('GET', '/client/program', [], $token)->assertOk()->json('nutrition.exampleDay');
+
+        $this->assertNull($shown());
+
+        // Ancienne fiche, créée avant que l'âge soit obligatoire.
+        Client::whereKey($client['id'])->update(['age' => null]);
+        $program['nutrition']['exampleDay'] = 'masse';
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+        $this->assertNull($shown(), 'Sans âge, rien n’est montré.');
+
+        foreach ([17 => null, 18 => 'masse'] as $age => $expected) {
+            $this->api('PUT', '/coach/clients/'.$client['id'], ['name' => 'Client Test', 'age' => $age, 'parentalConsent' => true], $coach)->assertOk();
+            $this->assertSame($expected, $shown());
+        }
+
+        $this->assertSame('masse', $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program.nutrition.exampleDay'));
+
+        // Un souci de santé noté après le choix masque la journée, sans attendre que le coach la retire.
+        $this->api('POST', '/client/health-consent', ['granted' => true, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+        foreach ([[50, null], [75, 'masse']] as [$weight, $expected]) {
+            $this->api('PUT', '/coach/clients/'.$client['id'], ['name' => 'Client Test', 'age' => 18, 'heightCm' => 180, 'weightKg' => $weight], $coach)->assertOk();
+            $this->assertSame($expected, $shown());
+        }
+        $program['healthAnamnesis']['tags'] = ['metabo'];
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+        $this->assertNull($shown());
+        $program['healthAnamnesis']['tags'] = [];
+
+        $program['nutrition']['exampleDay'] = 'autre';
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+        $this->assertNull($shown());
     }
 
     public function test_deleting_a_client_deletes_their_data(): void
