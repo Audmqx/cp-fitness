@@ -14,8 +14,8 @@ export function PrivacyPage() {
       <LegalSection title="Quelles données, et pourquoi ?">
         <ul>
           <li>
-            <strong>Vous prenez contact</strong> (WhatsApp ou e-mail, puis appel pour le bilan) : vos coordonnées, votre
-            message, vos objectifs et vos disponibilités servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
+            <strong>Vous prenez contact</strong> (WhatsApp ou e-mail, puis appel pour le bilan) : vos coordonnées et votre
+            message (objectif, niveau, rythme, date de début souhaitée, ville, disponibilités) servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
             demande avant un contrat. Pendant cet appel, aucune information de santé n’est notée : elle n’est recueillie
             qu’ensuite, avec votre accord explicite.
           </li>

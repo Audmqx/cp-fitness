@@ -8,7 +8,15 @@ import { LEGAL_INFO } from '@/lib/legal-info'
 import charlesHeroVideo from '@/assets/charles-hero.mp4'
 
 const CONTACT_GREETING = 'Bonjour Charles, je souhaite réserver mon bilan offert par téléphone.'
-const CONTACT_FIELDS = ['Mon objectif : ', 'Ma ville : ', 'Mes disponibilités : ']
+// De quoi trier les demandes et préparer le bilan. Aucune question de santé : elle se pose plus tard, avec accord explicite.
+const CONTACT_FIELDS = [
+  'Mon objectif : ',
+  'Mon niveau (débutant, intermédiaire, confirmé) : ',
+  'Séances possibles par semaine : ',
+  'Je voudrais commencer (maintenant, dans le mois, plus tard) : ',
+  'Ma ville : ',
+  'Mes disponibilités pour l’appel : ',
+]
 const WHATSAPP_HREF = `https://wa.me/${LEGAL_INFO.phone.replace(/\s/g, '').replace(/^0/, '33')}?text=${encodeURIComponent(
   [CONTACT_GREETING, '', ...CONTACT_FIELDS].join('\n'),
 )}`
@@ -28,19 +36,19 @@ function ContactButtons() {
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           <MessageCircle className="size-5" aria-hidden />
-          Réserver sur WhatsApp
+          Mon bilan offert sur WhatsApp
         </a>
         <a
           href={EMAIL_HREF}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border px-6 text-base font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary hover:text-primary"
         >
           <Mail className="size-4" aria-hidden />
-          Écrire un e-mail
+          contact@cp-coaching.fr
         </a>
       </div>
       <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Bilan offert et sans engagement : envoyez un message, puis Charles vous appelle à l’heure convenue ensemble,
-        pour 15 à 30 minutes. Pas d’information de santé dans le message, merci.
+        Bilan offert, sans engagement : complétez le message déjà préparé, même en quelques mots. Charles vous appelle
+        ensuite à l’heure convenue, pour 15 à 30 minutes. Pas d’information de santé dans le message, merci.
       </p>
     </div>
   )
@@ -360,16 +368,8 @@ export function HomePage() {
           <motion.div
             {...fadeUp}
             transition={{ ...fadeUp.transition, delay: 0.2 }}
-            className="relative z-10 mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
+            className="relative z-10 mt-8"
           >
-            <a
-              href="mailto:contact@cp-coaching.fr"
-              className="group inline-flex items-center gap-2 text-base font-medium text-foreground transition-colors hover:text-primary"
-            >
-              contact@cp-coaching.fr
-              <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </a>
-            <span className="hidden text-border sm:inline">/</span>
             <Link
               to="/login"
               className="group inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-primary"
