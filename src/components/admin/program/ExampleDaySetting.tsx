@@ -76,6 +76,8 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
   const shownGoal = goal ?? (refused ? 'perte' : null)
   const current = goal && adapted ? calculate(goal, settings) : null
   const outdated = needs !== null && (current?.kcal !== needs.kcal || current?.protein !== needs.protein)
+  // Même règle que le serveur (ProgramController) : trop d'écart avec le profil du calcul, quantités générales.
+  const drifted = needs !== null && (Math.abs(needs.weightKg - profile.weightKg) > 3 || needs.heightCm !== profile.heightCm)
   const goalBlocker = blocker ?? exampleDayBlocker(profile, 'perte')
 
   return (
@@ -103,19 +105,13 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
         </p>
       ) : null}
 
-      {refused ? (
-        <p className="text-sm font-medium" role="status">
-          Pas de perte de poids adaptée avec ces réglages : les calories passeraient trop bas. Le choix est repassé à « Aucune ».
-        </p>
-      ) : null}
-
       {shownGoal && !blocker ? (
         <div className="flex flex-col gap-3 border-t border-border/70 pt-3">
           <p className="text-sm font-medium">Quantités</p>
           <Choices
             label="Quantités"
             options={[
-              { label: 'Générales, les mêmes pour tous', pressed: !adapted, onClick: () => apply(shownGoal, false, settings) },
+              { label: 'Générales, les mêmes pour tous', pressed: !adapted, disabled: refused, onClick: () => apply(shownGoal, false, settings) },
               { label: 'Adaptées à ce client', pressed: adapted, disabled: adaptedBlocker !== null && !adapted, onClick: () => apply(shownGoal, true, settings) },
             ]}
           />
@@ -173,9 +169,16 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
                 1,6 g/kg suffit souvent. Plus haut : surtout pour un pratiquant entraîné. Après 65 ans, conseillez un avis médical
                 avant une perte de poids.
               </p>
+              {refused ? (
+                <p className="text-sm font-medium" role="status">
+                  Pas de perte de poids avec ces réglages : les calories passeraient trop bas. Le choix est repassé à « Aucune »,
+                  rien n’est montré au client. Ces choix ne sont pas enregistrés : ils s’effacent si vous changez d’onglet.
+                </p>
+              ) : null}
               {!complete ? (
                 <p className="text-sm" role="status">
                   Choisissez les trois niveaux d’activité. En attendant, le client voit les quantités générales.
+                  Ces choix ne sont pas enregistrés : ils s’effacent si vous changez d’onglet.
                 </p>
               ) : null}
               {needs && !outdated ? <Result needs={needs} /> : null}
@@ -201,7 +204,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
             Ce que le client voit aujourd’hui, après « Enregistrer »
             <ChevronDown aria-hidden className="size-4 transition-transform group-open/day:rotate-180" />
           </summary>
-          <ExampleDay goal={goal} needs={adaptedBlocker ? null : needs} open />
+          <ExampleDay goal={goal} needs={adaptedBlocker || drifted ? null : needs} open />
         </details>
       ) : null}
     </section>

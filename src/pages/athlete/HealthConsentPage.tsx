@@ -15,7 +15,7 @@ const REFUSE_WARNING =
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Avant une estimation de vos besoins en calories, votre coach vous demande aussi si une grossesse, un allaitement ou un trouble alimentaire s’y oppose : cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les calories et les protéines utilisés sont alors gardés dans votre dossier.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Avant une estimation de vos besoins en calories, votre coach vous demande aussi si une grossesse, un allaitement ou un trouble alimentaire s’y oppose : cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les protéines par kilo, les calories et les protéines par jour utilisés sont alors gardés dans votre dossier.',
   },
   {
     title: 'À quoi ça sert',

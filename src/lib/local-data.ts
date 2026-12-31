@@ -66,12 +66,12 @@ interface StoredHealth {
   nutrition?: { macros: unknown; exampleDayNeeds?: unknown }
 }
 
-/** Programme gardé hors connexion, sans les mesures ni les cibles de la journée type ; sans les calories si `macrosToo`. */
+/** Programme gardé hors connexion, sans les mesures ni les cibles de la journée type ; sans les calories ni la journée type si `macrosToo` (refus). */
 export function withoutMeasures<T extends StoredHealth>(program: T, macrosToo: boolean): T {
   const { nutrition } = program
   return {
     ...program,
     measureLog: null,
-    ...(nutrition ? { nutrition: { ...nutrition, exampleDayNeeds: null, ...(macrosToo ? { macros: null } : {}) } } : {}),
+    ...(nutrition ? { nutrition: { ...nutrition, exampleDayNeeds: null, ...(macrosToo ? { macros: null, exampleDay: null } : {}) } } : {}),
   }
 }

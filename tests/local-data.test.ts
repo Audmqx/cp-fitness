@@ -76,6 +76,6 @@ test('sans accord santé, ni mesures ni cibles de la journée type sur l’appar
   const program = { measureLog: { metrics: [] }, nutrition: { macros: { kcal: 2000 }, exampleDay: 'masse', exampleDayNeeds: { kcal: 2550, protein: 135 } } }
   const waiting = withoutMeasures(program, false)
   assert.deepEqual(waiting, { measureLog: null, nutrition: { macros: { kcal: 2000 }, exampleDay: 'masse', exampleDayNeeds: null } })
-  assert.equal(withoutMeasures(program, true).nutrition.macros, null)
+  assert.deepEqual(withoutMeasures(program, true).nutrition, { macros: null, exampleDay: null, exampleDayNeeds: null })
   assert.deepEqual(withoutMeasures({}, true), { measureLog: null })
 })

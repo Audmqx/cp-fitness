@@ -116,6 +116,7 @@ const FATS = [
   'Amandes', 'Beurre de cacahuète', 'Chocolat noir', 'Feta', 'Fromage râpé', 'Huile de colza', 'Huile d’olive', 'Lait de coco', 'Mozzarella',
   'Noix', 'Ricotta',
 ]
+const PULSES = /^(Haricots .* en conserve|Lentilles|Pois chiches)/
 const MIN_STARCH = 25
 const MIN_FACTOR = 0.5
 const MAX_FACTOR = 3
@@ -273,7 +274,12 @@ export function adaptedDay(recipes: readonly Recipe[], needs: DayNeeds) {
     views: best.meals.map(({ view, items }) => {
       const ingredients = items.map((item) => ({ name: item.name, quantity: written(item, best.factors).quantity }))
       const drier = items.some((item) => item.name === 'Flocons d’avoine' && scaled(item, best.factors) > item.grams * 1.2)
-      const steps = drier ? [...view.steps, 'Si c’est trop épais, ajoutez un peu d’eau.'] : view.steps
+      const manyPulses = ingredients.some(({ name, quantity }) => PULSES.test(name) && quantityGrams(name, quantity) > 250)
+      const steps = [
+        ...view.steps,
+        ...(drier ? ['Si c’est trop épais, ajoutez un peu d’eau.'] : []),
+        ...(manyPulses ? ['Si vous mangez rarement des légumes secs, commencez par une plus petite portion.'] : []),
+      ]
       return { ...view, steps, ingredients, allergens: allergensOf(ingredients.map(({ name }) => name)) }
     }),
   }
