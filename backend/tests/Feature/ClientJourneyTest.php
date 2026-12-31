@@ -216,6 +216,19 @@ class ClientJourneyTest extends TestCase
             $this->assertSame($expected, $shown());
         }
 
+        $this->assertSame('masse', $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program.nutrition.exampleDay'));
+
+        // Un souci de santé noté après le choix masque la journée, sans attendre que le coach la retire.
+        $this->api('POST', '/client/health-consent', ['granted' => true, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+        foreach ([[50, null], [75, 'masse']] as [$weight, $expected]) {
+            $this->api('PUT', '/coach/clients/'.$client['id'], ['name' => 'Client Test', 'age' => 18, 'heightCm' => 180, 'weightKg' => $weight], $coach)->assertOk();
+            $this->assertSame($expected, $shown());
+        }
+        $program['healthAnamnesis']['tags'] = ['metabo'];
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+        $this->assertNull($shown());
+        $program['healthAnamnesis']['tags'] = [];
+
         $program['nutrition']['exampleDay'] = 'autre';
         $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
         $this->assertNull($shown());

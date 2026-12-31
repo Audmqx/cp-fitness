@@ -23,7 +23,6 @@ export function ExampleDay({ goal }: { goal: MealGoal }) {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Quantités pour un adulte de gabarit moyen, poids crus sauf conserves : servez-vous plus ou moins selon votre faim.
         Allergènes : liste indicative, sans garantie, lisez toujours les étiquettes.
       </p>
 
@@ -69,7 +68,10 @@ export function ExampleDay({ goal }: { goal: MealGoal }) {
         })}
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
+        Quantités pour un adulte de gabarit moyen, poids crus sauf conserves : servez-vous plus ou moins selon votre faim.
+      </p>
+      <p className="text-sm text-muted-foreground">
         En cuisine : lavez mains, fruits et légumes. Une planche et un couteau pour la viande et le poisson crus, d’autres pour le
         reste. Ne rincez pas la volaille. Restes, riz et pâtes compris : au réfrigérateur dans les 2 h, à manger en moins de
         3 jours. Épices et herbes à volonté, sel avec modération.

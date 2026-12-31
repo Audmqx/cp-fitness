@@ -34,12 +34,20 @@ class ProgramController extends Controller
         ]);
     }
 
-    /** Objectif de la journée type choisi par le coach. Jamais pour un mineur, ni sans âge : les quantités sont pour des adultes. */
+    /**
+     * Objectif de la journée type choisi par le coach. Mêmes refus que dans son espace (exampleDayBlocker, src/lib/meals.ts),
+     * pour qu'un changement du dossier après son choix masque aussitôt la journée.
+     */
     private function exampleDay(Client $client, array $data): ?string
     {
         $goal = $data['nutrition']['exampleDay'] ?? null;
 
-        return (int) $client->age >= 18 && in_array($goal, ['perte', 'masse'], true) ? $goal : null;
+        $height = (float) $client->height_cm / 100;
+        $weight = (float) $client->weight_kg;
+        $lowWeight = $height > 0 && $weight > 0 && $weight / $height ** 2 < 18.5;
+        $metabolic = in_array('metabo', $data['healthAnamnesis']['tags'] ?? [], true);
+
+        return (int) $client->age >= 18 && ! $lowWeight && ! $metabolic && in_array($goal, ['perte', 'masse'], true) ? $goal : null;
     }
 
     /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */

@@ -23,7 +23,7 @@ const INGREDIENTS = {
   Cannelle: [],
   Carottes: [],
   'Champignons': [],
-  'Chocolat noir': ['lait', 'soja'],
+  'Chocolat noir': ['lait', 'soja', 'fruits à coque'],
   'Chou-fleur': [],
   Citron: [],
   'Compote sans sucres ajoutés': [],
@@ -473,7 +473,7 @@ export function exampleDay(day: number): { slot: string; recipe: Recipe }[] {
   ]
 }
 
-/** Raison de ne pas proposer de journée type, ou null. Le serveur refuse aussi les mineurs. */
+/** Raison de ne pas proposer de journée type, ou null. Mêmes refus côté serveur (ProgramController). */
 export function exampleDayBlocker({ age, weightKg, heightCm, healthTags }: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>): string | null {
   if (!age) return 'Renseignez l’âge dans le profil : la journée type est réservée aux adultes.'
   if (age < 18) return 'Client mineur : pas de journée type.'

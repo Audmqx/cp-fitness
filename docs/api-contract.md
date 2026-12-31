@@ -76,7 +76,7 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
     "meals": [{ "name": "", "recipe": "", "items": [{ "name": "", "protein": 0, "carbs": 0, "fat": 0 }] }],
     "rules": ["..."],
     "supplements": [{ "name": "", "dose": "", "timing": "", "note": "" }],
-    "exampleDay": null
+    "exampleDay": "perte|masse|null"
   },
   "weeklyTracking": [{ "weekIndex": 0, "daysDone": [false], "fatigueScore": 0, "comment": "" }],
   "loadProgress": [{ "label": "", "values": [null], "color": "" }],
@@ -129,7 +129,7 @@ Coach — bibliothèque perso:
 - `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements,exampleDay},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur ou sans âge). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros,meals,rules,supplements,exampleDay},loadProgress:[...],lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5). Lecture seule ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 

@@ -25,7 +25,11 @@ export function ExampleDaySetting({ profile, value, onChange }: ExampleDaySettin
       <h3 className="text-sm font-semibold">Journée type du client</h3>
       <p className="text-sm text-muted-foreground">
         Un exemple général, le même pour tous ceux qui ont cet objectif, qui change chaque jour. Le client le lit dans
-        « Mon suivi » et ne règle rien. Laissez « Aucune » en cas d’allergie, de maladie, de grossesse ou de trouble alimentaire.
+        « Mon suivi » et ne règle rien.
+      </p>
+      <p className="text-sm font-medium">
+        Posez d’abord la question au client. Laissez « Aucune » en cas d’allergie, maladie, traitement, grossesse, allaitement,
+        trouble alimentaire actuel ou passé, ou poids bas.
       </p>
       <div role="group" aria-label="Journée type du client" className="grid gap-2 sm:grid-cols-3">
         {CHOICES.map(({ id, label }) => (
@@ -52,7 +56,7 @@ export function ExampleDaySetting({ profile, value, onChange }: ExampleDaySettin
       {value ? (
         <details className="group/day border-t border-border/70">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium [&::-webkit-details-marker]:hidden">
-            Voir la journée d’aujourd’hui
+            Ce que le client voit aujourd’hui, après « Enregistrer »
             <ChevronDown aria-hidden className="size-4 transition-transform group-open/day:rotate-180" />
           </summary>
           <ExampleDay goal={value} />
