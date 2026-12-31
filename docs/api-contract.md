@@ -118,7 +118,7 @@ Auth client (guard `sanctum`, ability `client`):
 
 Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients` → liste `[{id,name,email,status,level,updatedAt}]`
-- `POST /api/coach/clients` `{name,email,phone,sex,age,level,programDurationWeeks,parentalConsent?}` (`age` obligatoire ; sous 18 ans, `parentalConsent: true` exigé, non enregistré ; même règle au `PUT` quand la fiche devient celle d'un mineur) → crée + génère `inviteLink`
+- `POST /api/coach/clients` `{name,email,phone,sex,age,level,programDurationWeeks,parentalConsent?}` (`age` obligatoire ; sous 18 ans, `parentalConsent: true` exigé, non enregistré ; même règle au `PUT` quand la fiche devient celle d'un mineur, et un âge connu ne peut plus être vidé ; pour un mineur, seuls blessures, douleurs, allergies et fatigue sont enregistrés parmi les données de santé) → crée + génère `inviteLink`
 - `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`

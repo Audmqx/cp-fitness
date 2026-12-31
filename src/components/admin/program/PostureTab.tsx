@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { isMinor } from '@/lib/minors'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import { PROTOCOL_LEVELS, POSTURE_BACK_OPTIONS, POSTURE_FRONT_OPTIONS, POSTURE_PROFILE_OPTIONS, protocolCardio, protocolMobility, protocolStrength, type MobilityRow, type MuscleRow } from '@/lib/protocols'
 
@@ -26,6 +27,8 @@ const emptyMuscle: MuscleRow = { name: '', side: 'Bi', level: '' }
 const emptyPainPoint: PainPoint = { zone: '', type: '', intensity: '', trigger: '' }
 
 export function PostureTab({ client, program, onChange }: PostureTabProps) {
+  // Pour un mineur, seules les douleurs se notent ici.
+  const minor = isMinor(client.age)
   const posture = program.postureProtocol
   const painPoints = program.painPoints
 
@@ -59,6 +62,8 @@ export function PostureTab({ client, program, onChange }: PostureTabProps) {
   return (
     <HealthConsentGate consent={client.healthConsent}>
     <div className="flex flex-col gap-6">
+      {minor ? null : (
+      <>
       <section>
         <h3 className="mb-2 text-sm font-semibold">Protocole de bilan</h3>
         <div className="flex flex-wrap gap-2">
@@ -272,6 +277,9 @@ export function PostureTab({ client, program, onChange }: PostureTabProps) {
         </div>
       </section>
 
+      </>
+      )}
+
       <section>
         <h3 className="mb-2 text-sm font-semibold">Douleurs / zones sensibles actuelles</h3>
         <div className="flex flex-col gap-2">
@@ -323,10 +331,12 @@ export function PostureTab({ client, program, onChange }: PostureTabProps) {
         </div>
       </section>
 
+      {minor ? null : (
       <section>
         <h3 className="mb-2 text-sm font-semibold">Points d'attention & recommandations</h3>
         <Textarea value={posture.attentionNotes} onChange={(event) => update({ attentionNotes: event.target.value })} />
       </section>
+      )}
     </div>
     </HealthConsentGate>
   )

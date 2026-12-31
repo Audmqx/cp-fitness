@@ -97,6 +97,9 @@ export function ClientsListPage() {
   }
 
   function handleDialogClose() {
+    if (creating) return
+    const started = Object.values(form).some(Boolean)
+    if (!inviteLink && started && !window.confirm('Fermer sans créer le client ? La saisie sera perdue.')) return
     setDialogOpen(false)
     setForm(emptyForm)
     setParentalConsent(false)
@@ -196,16 +199,19 @@ export function ClientsListPage() {
                 </div>
                 {minor ? (
                   <>
-                    <MinorRules />
+                    <MinorRules open />
                     <label className="flex min-h-11 items-center gap-3 text-sm">
                       <Checkbox checked={parentalConsent} onCheckedChange={(checked) => setParentalConsent(checked === true)} />
                       J’ai l’accord parental signé, sur papier.
                     </label>
                   </>
                 ) : null}
+                {minor ? null : (
                 <p className="text-sm text-muted-foreground">
                   Le poids et la taille se notent ensuite dans le profil, avec l’accord santé du client.
                 </p>
+                )}
+                {minor && !parentalConsent ? <p className="text-sm">Cochez l’accord parental pour continuer.</p> : null}
                 <DialogFooter>
                   <Button onClick={handleCreate} disabled={creating || !form.name || !(Number(form.age) >= 1) || (minor && !parentalConsent)}>
                     {creating ? 'Création…' : 'Créer le client'}

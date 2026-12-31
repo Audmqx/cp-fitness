@@ -74,7 +74,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
       <section>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
           <h3 className="text-sm font-semibold">Repas</h3>
-          {dayKcal > 0 ? <p className="text-sm font-medium">Total des repas : environ {dayKcal} kcal</p> : null}
+          {dayKcal > 0 && !isMinor(client.age) ? <p className="text-sm font-medium">Total des repas : environ {dayKcal} kcal</p> : null}
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
           Total calculé avec les macros, pour vous seul : il n’est pas dans l’espace du client. Les aliments et
@@ -143,7 +143,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                   >
                     + Aliment
                   </Button>
-                  {meal.items.length > 0 ? (
+                  {meal.items.length > 0 && !isMinor(client.age) ? (
                     <p className="ml-auto text-sm font-semibold text-primary">Total du plat : environ {mealKcal(meal.items)} kcal</p>
                   ) : null}
                 </div>

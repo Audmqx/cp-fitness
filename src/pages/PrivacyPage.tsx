@@ -67,7 +67,7 @@ export function PrivacyPage() {
         </p>
         <p>
           Les données de santé ne sont notées que si le jeune et son parent sont d’accord tous les deux ; chacun peut
-          changer d’avis à tout moment. L’avis médical est montré puis rendu : il n’est ni copié, ni enregistré. Aucune
+          changer d’avis à tout moment. Pour un mineur, seuls les blessures, les douleurs, les allergies et la fatigue peuvent être notés. L’avis médical est montré puis rendu : il n’est ni copié, ni enregistré. Aucune
           estimation de calories n’est calculée pour un mineur.
         </p>
       </LegalSection>

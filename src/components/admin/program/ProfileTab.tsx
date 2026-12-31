@@ -57,6 +57,7 @@ export function ProfileTab({
     onDirtyChange(dirty)
   }, [dirty, onDirtyChange])
 
+  const minor = isMinor(client.age)
   const locked = client.healthConsent.status !== 'granted'
   const [savingClient, setSavingClient] = useState(false)
 
@@ -65,6 +66,10 @@ export function ProfileTab({
   }
 
   async function handleSaveClient() {
+    if (client.age !== null && !(Number(form.age) >= 1)) {
+      toast.error('L’âge est obligatoire.')
+      return
+    }
     const becomesMinor = isMinor(Number(form.age)) && !isMinor(client.age)
     if (becomesMinor && !window.confirm('Client mineur : avez-vous l’accord parental signé, sur papier ?')) return
     setSavingClient(true)
@@ -136,12 +141,16 @@ export function ProfileTab({
           <Field label="Âge">
             <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
           </Field>
+          {minor ? null : (
+            <>
           <Field label="Taille (cm)">
             <Input type="number" disabled={locked} value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
           </Field>
           <Field label="Poids (kg)">
             <Input type="number" disabled={locked} value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
           </Field>
+            </>
+          )}
           <Field label="Niveau">
             <Select value={form.level || undefined} onValueChange={(value) => set('level', value)}>
               <SelectTrigger>
@@ -164,14 +173,16 @@ export function ProfileTab({
             />
           </Field>
         </div>
-        {locked ? (
+        {locked && !minor ? (
           <p className="mt-3 text-sm text-muted-foreground">
             Taille et poids : saisie possible quand le client aura donné son accord santé dans son espace.
           </p>
         ) : null}
+        {minor ? null : (
         <p className="mt-3 text-sm text-muted-foreground">
           Le poids noté ici sert aux calculs. Pour suivre le poids et les mensurations dans le temps, utilisez l’onglet « Progression ».
         </p>
+        )}
         <Button className="mt-3" onClick={handleSaveClient} disabled={savingClient}>
           {savingClient ? 'Enregistrement…' : 'Enregistrer le profil'}
         </Button>
@@ -219,6 +230,8 @@ export function ProfileTab({
       <section className="rounded-lg border p-4">
         <h3 className="mb-3 text-sm font-semibold">Anamnèse santé</h3>
         <HealthConsentGate consent={client.healthConsent}>
+        {minor ? null : (
+        <>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label className="mb-1 block text-xs">Tabac</Label>
@@ -269,7 +282,10 @@ export function ProfileTab({
           value={program.healthAnamnesis.history}
           onChange={(event) => updateHealthAnamnesis({ history: event.target.value })}
         />
+        </>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {minor ? null : (
           <Field label="Médicaments actuels">
             <Input
               placeholder="Ex : bêta-bloquants, Levothyrox…"
@@ -277,6 +293,7 @@ export function ProfileTab({
               onChange={(event) => updateHealthAnamnesis({ medications: event.target.value })}
             />
           </Field>
+          )}
           <Field label="Blessures sportives antérieures">
             <Input
               placeholder="Ex : entorse cheville droite (2022), tendinite épaule…"

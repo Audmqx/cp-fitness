@@ -22,7 +22,7 @@ class StoreClientRequest extends FormRequest
             'sex' => ['nullable', 'string', 'max:20'],
             'age' => ['required', 'integer', 'min:1', 'max:150'],
             // Mineur : le coach confirme avoir l'accord écrit d'un parent. Rien n'est enregistré, le papier fait foi.
-            'parentalConsent' => [Rule::requiredIf(fn () => Client::isMinorAge($this->input('age'))), 'accepted'],
+            'parentalConsent' => Client::isMinorAge($this->input('age')) ? ['accepted'] : ['exclude'],
             'level' => ['nullable', 'string', 'max:50'],
             'programDurationWeeks' => ['nullable', 'integer', 'min:0', 'max:104'],
         ];

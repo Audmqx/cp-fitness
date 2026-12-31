@@ -32,7 +32,7 @@ class ProgramController extends Controller
                 'supplements' => $client->isMinor() ? [] : ($data['nutrition']['supplements'] ?? []),
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
-            'measureLog' => $client->hasHealthConsent() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,
+            'measureLog' => $client->hasHealthConsent() && ! $client->isMinor() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,
             'lastPerformances' => $this->lastPerformances($client),
         ]);
     }

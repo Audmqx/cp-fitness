@@ -208,7 +208,9 @@ class ClientJourneyTest extends TestCase
 
         // Fiche déjà mineure : pas de nouvelle confirmation. Fiche d'adulte qui devient mineure : confirmation.
         $this->api('PUT', '/coach/clients/'.$created->json('client.id'), $minor, $coach)->assertOk();
+        $this->api('PUT', '/coach/clients/'.$created->json('client.id'), ['age' => null], $coach)->assertJsonValidationErrors('age');
         $adult = $this->inviteClient($coach);
+        $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 31], $coach)->assertOk();
         $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 16], $coach)->assertJsonValidationErrors('parentalConsent');
         $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 16, 'parentalConsent' => true], $coach)->assertOk();
     }
@@ -225,6 +227,30 @@ class ClientJourneyTest extends TestCase
         $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonCount(1, 'nutrition.supplements');
         $this->api('PUT', '/coach/clients/'.$client['id'], ['age' => 16, 'parentalConsent' => true], $coach)->assertOk();
         $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('nutrition.supplements', []);
+    }
+
+    public function test_only_useful_health_data_is_saved_for_a_minor(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $url = '/coach/clients/'.$client['id'];
+        $token = $this->activate($client['invite'])->assertOk()->json('token');
+        $this->api('POST', '/client/health-consent', ['granted' => true, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+        $this->api('PUT', $url, ['age' => 16, 'parentalConsent' => true, 'weightKg' => 60], $coach)->assertOk()->assertJsonPath('weightKg', null);
+
+        $program = $this->api('GET', $url, [], $coach)->json('program');
+        $program['healthAnamnesis'] = [...$program['healthAnamnesis'], 'injuries' => 'entorse de test', 'smoking' => 'Quotidien', 'medications' => 'traitement de test'];
+        $program['nutritionAnamnesis']['allergies'] = ['arachide'];
+        $program['measurements']['waist'] = 70;
+        $this->api('PUT', $url.'/program', $program, $coach)->assertOk();
+
+        $this->api('GET', $url, [], $coach)->assertOk()
+            ->assertJsonPath('program.healthAnamnesis.injuries', 'entorse de test')
+            ->assertJsonPath('program.nutritionAnamnesis.allergies', ['arachide'])
+            ->assertJsonPath('program.healthAnamnesis.smoking', '')
+            ->assertJsonPath('program.healthAnamnesis.medications', '')
+            ->assertJsonPath('program.measurements.waist', null);
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', null);
     }
 
     public function test_deleting_a_client_deletes_their_data(): void
