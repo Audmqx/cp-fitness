@@ -25,9 +25,8 @@ import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
 import { discardUnsavedChanges, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { normalizeProgram } from '@/lib/program-defaults'
 
-// Chargées à la demande : ces onglets embarquent chart.js/jsPDF, inutiles tant que le coach
+// Chargées à la demande : ces onglets embarquent chart.js, inutile tant que le coach
 // n'y clique pas.
-const ExportTab = lazy(() => import('@/components/admin/program/ExportTab').then((m) => ({ default: m.ExportTab })))
 const MonthlyBilanTab = lazy(() =>
   import('@/components/admin/program/MonthlyBilanTab').then((m) => ({ default: m.MonthlyBilanTab })),
 )
@@ -205,7 +204,6 @@ export function ClientDetailPage() {
           <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>
           <TabsTrigger value="onerm">1RM</TabsTrigger>
           <TabsTrigger value="history">Historique</TabsTrigger>
-          <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
         {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}
         <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden">
@@ -256,11 +254,6 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="history">
           <WorkoutHistoryTab clientId={clientId} />
-        </TabsContent>
-        <TabsContent value="export">
-          <Suspense fallback={<TabFallback />}>
-            <ExportTab client={client} program={program} />
-          </Suspense>
         </TabsContent>
       </Tabs>
     </div>
