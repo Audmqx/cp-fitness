@@ -19,8 +19,8 @@ export function PrivacyPage() {
             demande avant un contrat.
           </li>
           <li>
-            <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, taille, poids, niveau, activité au travail, au sport et au quotidien, objectifs,
-            programmes (séances, planning, phases, nutrition), séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
+            <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
+            programmes (séances, planning, phases, idées de repas), séances réalisées, charges, tests de force, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
@@ -41,13 +41,15 @@ export function PrivacyPage() {
       <LegalSection title="Données de santé">
         <p>
           Pour adapter les séances et les repères alimentaires, et limiter les risques, il peut vous être demandé vos antécédents, blessures,
-          douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, ou des observations sur votre
-          posture. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
+          douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, et des observations sur votre
+          posture. Il peut aussi vous être demandé votre poids, votre taille, vos tours de taille et de hanches, votre masse grasse, des tests cardio, des mesures de suivi,
+          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Vos objectifs de calories, protéines, glucides et lipides sont calculés à partir de ces informations et protégés de la même façon. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>
           Vous pouvez refuser ou retirer votre consentement à tout moment dans votre espace client, page « Mes données
-          de santé », ou par simple message. Ces données sont alors effacées. La date de vos réponses est conservée
+          de santé », ou par simple message. Ces données sont alors effacées, ainsi que les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
+          Si le texte de l’accord change, la question vous est posée de nouveau. La date de vos réponses est conservée
           comme preuve, tant que votre compte existe. Selon les
           informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour
           votre sécurité.

@@ -3,10 +3,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import type { ProgramData } from '@/api/coachApi'
+import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
+import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import type { CardioTestRow, StrengthTestRow } from '@/lib/protocols'
 
 interface PhysicalTestsTabProps {
+  client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
 }
@@ -17,7 +19,7 @@ const SIDE_OPTIONS: StrengthTestRow['side'][] = ['Bi', 'Droit', 'Gauche']
 const emptyCardio: CardioTestRow = { test: '', level: 'Débutant', minutes: 8, result: '', interpretation: '' }
 const emptyStrength: StrengthTestRow = { test: '', side: 'Bi', minutes: 2, score: '', alertLimit: '', normal: '' }
 
-export function PhysicalTestsTab({ program, onChange }: PhysicalTestsTabProps) {
+export function PhysicalTestsTab({ client, program, onChange }: PhysicalTestsTabProps) {
   const tests = program.physicalTests
 
   function update(patch: Partial<ProgramData['physicalTests']>) {
@@ -36,6 +38,8 @@ export function PhysicalTestsTab({ program, onChange }: PhysicalTestsTabProps) {
     <div className="flex flex-col gap-6">
       <section>
         <h3 className="mb-2 text-sm font-semibold">Test cardiovasculaire</h3>
+        <HealthConsentGate consent={client.healthConsent}>
+        <div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -106,6 +110,8 @@ export function PhysicalTestsTab({ program, onChange }: PhysicalTestsTabProps) {
         <Button variant="outline" size="sm" onClick={() => update({ cardio: [...tests.cardio, { ...emptyCardio }] })} className="mt-2">
           + Ajouter un test cardio
         </Button>
+        </div>
+        </HealthConsentGate>
       </section>
 
       <section>

@@ -3,7 +3,7 @@ import type { LibraryData, ProgramExerciseRow } from '@/api/coachApi'
 export type LibraryExercise = LibraryData['exercises'][number]
 
 /** Compare sans tenir compte des accents, des majuscules ni des espaces autour. */
-function normalize(text: string | null | undefined): string {
+export function normalize(text: string | null | undefined): string {
   return (text ?? '')
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -11,14 +11,36 @@ function normalize(text: string | null | undefined): string {
     .toLowerCase()
 }
 
-/** Exercices nommés dont le nom ou le groupe musculaire contient tous les mots cherchés, par ordre alphabétique. */
-export function searchExercises(exercises: LibraryExercise[], query: string): LibraryExercise[] {
+function equipmentParts(exercise: LibraryExercise): string[] {
+  return (exercise.equipment ?? '').split('+').map((part) => part.trim()).filter(Boolean)
+}
+
+/** Matériels présents dans la liste, pour le filtre. */
+export function equipmentOptions(exercises: LibraryExercise[]): string[] {
+  return [...new Set(exercises.flatMap(equipmentParts))].sort((a, b) => a.localeCompare(b, 'fr'))
+}
+
+export function exerciseSummary(exercise: LibraryExercise): string {
+  return [
+    exercise.muscleGroup,
+    exercise.equipment,
+    exercise.sets && exercise.reps ? `${exercise.sets} × ${exercise.reps}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** Vrai si le nom, le groupe musculaire ou le matériel contient tous les mots cherchés, et si le matériel choisi est utilisé. */
+export function matchesExercise(exercise: LibraryExercise, query: string, equipment = ''): boolean {
+  const text = normalize(`${exercise.name} ${exercise.muscleGroup} ${exercise.equipment ?? ''}`)
   const words = normalize(query).split(/\s+/).filter(Boolean)
+  return words.every((word) => text.includes(word)) && (equipment === '' || equipmentParts(exercise).includes(equipment))
+}
+
+/** Exercices nommés qui correspondent à la recherche, par ordre alphabétique. */
+export function searchExercises(exercises: LibraryExercise[], query: string, equipment = ''): LibraryExercise[] {
   return exercises
-    .filter((exercise) => {
-      const text = `${normalize(exercise.name)} ${normalize(exercise.muscleGroup)}`
-      return normalize(exercise.name) !== '' && words.every((word) => text.includes(word))
-    })
+    .filter((exercise) => normalize(exercise.name) !== '' && matchesExercise(exercise, query, equipment))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 }
 
@@ -45,6 +67,7 @@ export function libraryFromRow(row: ProgramExerciseRow): LibraryExercise {
   return {
     name: row.exercise.trim(),
     muscleGroup: '',
+    equipment: '',
     sets: row.sets,
     reps: row.reps,
     rir: row.rir,

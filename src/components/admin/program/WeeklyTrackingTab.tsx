@@ -13,7 +13,8 @@ import { Bar, Line } from 'react-chartjs-2'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import type { ProgramData } from '@/api/coachApi'
+import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { HealthConsentNotice } from '@/components/admin/program/HealthConsentGate'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend)
 
@@ -21,6 +22,7 @@ type WeeklyTracking = ProgramData['weeklyTracking']
 type Week = WeeklyTracking['weeks'][number]
 
 interface WeeklyTrackingTabProps {
+  client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
 }
@@ -41,8 +43,10 @@ function attendanceColor(done: number, total: number) {
   return '#E24B4A'
 }
 
-export function WeeklyTrackingTab({ program, onChange }: WeeklyTrackingTabProps) {
+export function WeeklyTrackingTab({ client, program, onChange }: WeeklyTrackingTabProps) {
   const tracking = program.weeklyTracking
+  // Fatigue et commentaire : seulement avec l'accord santé du client.
+  const locked = client.healthConsent.status !== 'granted'
   const dayCount = tracking.dayLabels.length
   const weeks: Week[] = Array.from({ length: Math.max(WEEK_COUNT, tracking.weeks.length) }, (_, index) => {
     const week = tracking.weeks[index] ?? emptyWeek(dayCount)
@@ -92,6 +96,12 @@ export function WeeklyTrackingTab({ program, onChange }: WeeklyTrackingTabProps)
 
   return (
     <div className="flex flex-col gap-6">
+      {locked ? (
+        <HealthConsentNotice
+          consent={client.healthConsent}
+          lockedText="Sans l’accord du client, la fatigue et le commentaire sont bloqués. Vous pouvez toujours cocher les jours."
+        />
+      ) : null}
       <Table>
         <TableHeader>
           <TableRow>
@@ -140,6 +150,7 @@ export function WeeklyTrackingTab({ program, onChange }: WeeklyTrackingTabProps)
                       key={value}
                       variant={week.fatigueScore === value ? 'default' : 'outline'}
                       size="icon-xs"
+                      disabled={locked}
                       onClick={() => setFatigue(weekIndex, value)}
                     >
                       {value}
@@ -150,6 +161,7 @@ export function WeeklyTrackingTab({ program, onChange }: WeeklyTrackingTabProps)
               <TableCell>
                 <Input
                   className="min-w-40"
+                  disabled={locked}
                   value={week.comment}
                   onChange={(event) => updateWeek(weekIndex, { comment: event.target.value })}
                 />

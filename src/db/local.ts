@@ -134,17 +134,49 @@ export async function clearSavedProgress(owner: string): Promise<void> {
   await db.delete('progress', owner)
 }
 
-/** Accord santé retiré : la douleur notée mais pas encore envoyée ne reste pas sur l'appareil. */
-export async function forgetLocalPain(): Promise<void> {
+/** Les objectifs de calories sont calculés avec le poids : ils partent aussi du programme gardé hors connexion. */
+async function forgetLocalMacros(owner: string): Promise<void> {
+  const db = await openLocal()
+  const entry = await db.get('program', owner)
+  if (!entry?.data.nutrition) return
+  await db.put('program', { ...entry, data: { ...entry.data, nutrition: { ...entry.data.nutrition, macros: null } } })
+}
+
+const withoutNotes = <T extends { note: string } | null>(sets: T[]): T[] => sets.map((set) => (set ? { ...set, note: '' } : set))
+
+/**
+ * Sans accord santé, la douleur notée mais pas encore envoyée ne reste pas sur l'appareil. Au moment du refus
+ * (`texts`), les commentaires et les notes partent aussi : ils ont pu parler de santé.
+ */
+export async function forgetLocalHealth({ texts }: { texts: boolean }): Promise<void> {
   const owner = currentOwner()
   const db = await openLocal()
+  if (texts) await forgetLocalMacros(owner)
   const progress = await db.get('progress', owner)
   if (progress) {
-    await db.put('progress', { ...progress, summary: { ...progress.summary, painPresent: false, painZone: '' } })
+    await db.put('progress', {
+      ...progress,
+      summary: { ...progress.summary, painPresent: false, painZone: '', ...(texts ? { comment: '' } : {}) },
+      ...(texts
+        ? {
+            slots: mapValues(progress.slots, withoutNotes),
+            drafts: mapValues(progress.drafts, (draft) => ({ ...draft, note: '' })),
+          }
+        : {}),
+    })
   }
   for (const log of await getQueuedLogs(owner)) {
-    await db.put('outbox', { ...log, painPresent: false, painZone: null })
+    await db.put('outbox', {
+      ...log,
+      painPresent: false,
+      painZone: null,
+      ...(texts ? { comment: null, sets: mapValues(log.sets, withoutNotes) } : {}),
+    })
   }
+}
+
+function mapValues<T, R>(record: Record<string, T>, change: (value: T) => R): Record<string, R> {
+  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, change(value)]))
 }
 
 /** À la déconnexion : efface ce qui appartient au client. */

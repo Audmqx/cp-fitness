@@ -13,6 +13,8 @@ import {
   type ClientProfile,
   type ProgramData,
 } from '@/api/coachApi'
+import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
+import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
 import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
@@ -25,9 +27,8 @@ import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
 import { discardUnsavedChanges, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { normalizeProgram } from '@/lib/program-defaults'
 
-// Chargées à la demande : ces onglets embarquent chart.js/jsPDF, inutiles tant que le coach
+// Chargées à la demande : ces onglets embarquent chart.js, inutile tant que le coach
 // n'y clique pas.
-const ExportTab = lazy(() => import('@/components/admin/program/ExportTab').then((m) => ({ default: m.ExportTab })))
 const MonthlyBilanTab = lazy(() =>
   import('@/components/admin/program/MonthlyBilanTab').then((m) => ({ default: m.MonthlyBilanTab })),
 )
@@ -50,6 +51,7 @@ export function ClientDetailPage() {
   const [profileDirty, setProfileDirty] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [askMeals, setAskMeals] = useState(false)
 
   const programDirty = useMemo(
     () => JSON.stringify(program) !== JSON.stringify(savedProgram),
@@ -80,15 +82,41 @@ export function ClientDetailPage() {
     setProgram((prev) => (prev ? { ...prev, ...patch } : prev))
   }
 
-  async function handleSaveProgram() {
+  /** Dit la vérité si le client a retiré son accord pendant que sa fiche était ouverte. */
+  function notifySaved(message: string, healthConsent: ClientProfile['healthConsent']) {
+    if (client?.healthConsent.status === 'granted' && healthConsent.status !== 'granted') {
+      toast.warning('Le client n’a plus d’accord santé : les données de santé n’ont pas été enregistrées. Le reste l’est.', {
+        duration: 12000,
+      })
+    } else {
+      toast.success(message)
+    }
+  }
+
+  function handleSaveClick() {
+    if (program && showsNewMeals(program, savedProgram)) setAskMeals(true)
+    else void handleSaveProgram(true)
+  }
+
+  async function handleSaveProgram(showMeals: boolean) {
     if (!program) return
+    setAskMeals(false)
     setSaving(true)
     try {
-      const saved = normalizeProgram(await saveProgram(clientId, program))
+      const { program: data, healthConsent } = await saveProgram(
+        clientId,
+        showMeals ? program : withMeals(program, unchangedMeals(program, savedProgram)),
+      )
+      const saved = normalizeProgram(data)
       setSavedProgram(saved)
       // Garder ce qui a été tapé pendant l'enregistrement.
-      setProgram((current) => (current === program ? saved : current))
-      toast.success('Programme enregistré.')
+      // Les repas non montrés restent à l'écran, comme modification non enregistrée.
+      const shown = showMeals ? saved : withMeals(saved, program.nutrition.meals)
+      setProgram((current) => (current === program ? shown : current))
+      // Un refus efface aussi le poids et la taille du profil.
+      const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
+      setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
+      notifySaved(showMeals ? 'Programme enregistré.' : 'Enregistré. Le client ne voit pas les repas nouveaux ou modifiés.', healthConsent)
     } catch {
       toast.error("Échec de l'enregistrement du programme.")
     } finally {
@@ -99,7 +127,7 @@ export function ClientDetailPage() {
   async function handleSaveClient(payload: Partial<ClientProfile>) {
     const updated = await updateClient(clientId, payload)
     setClient(updated)
-    toast.success('Profil enregistré.')
+    notifySaved('Profil enregistré.', updated.healthConsent)
     return updated
   }
 
@@ -121,7 +149,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies) ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, calories et macros du jour, tests cardio, bilan mensuel, fatigue) et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -170,11 +198,15 @@ export function ClientDetailPage() {
           <Button variant="destructive" size="sm" onClick={handleDelete}>
             Supprimer
           </Button>
-          <Button size="sm" onClick={handleSaveProgram} disabled={saving}>
+          <Button size="sm" onClick={handleSaveClick} disabled={saving}>
             {saving ? 'Enregistrement…' : 'Enregistrer'}
           </Button>
         </div>
       </div>
+
+      {askMeals ? (
+        <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram(showMeals)} />
+      ) : null}
 
       <Tabs defaultValue="profile">
         <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
@@ -190,7 +222,6 @@ export function ClientDetailPage() {
           <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>
           <TabsTrigger value="onerm">1RM</TabsTrigger>
           <TabsTrigger value="history">Historique</TabsTrigger>
-          <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
         {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}
         <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden">
@@ -207,7 +238,7 @@ export function ClientDetailPage() {
           <PostureTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="physical">
-          <PhysicalTestsTab program={program} onChange={handleProgramChange} />
+          <PhysicalTestsTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="phases">
           <PhasesTab program={program} onChange={handleProgramChange} />
@@ -228,12 +259,12 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="tracking">
           <Suspense fallback={<TabFallback />}>
-            <WeeklyTrackingTab program={program} onChange={handleProgramChange} />
+            <WeeklyTrackingTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
         <TabsContent value="monthly">
           <Suspense fallback={<TabFallback />}>
-            <MonthlyBilanTab program={program} onChange={handleProgramChange} />
+            <MonthlyBilanTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
         <TabsContent value="onerm">
@@ -241,11 +272,6 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="history">
           <WorkoutHistoryTab clientId={clientId} />
-        </TabsContent>
-        <TabsContent value="export">
-          <Suspense fallback={<TabFallback />}>
-            <ExportTab client={client} program={program} />
-          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

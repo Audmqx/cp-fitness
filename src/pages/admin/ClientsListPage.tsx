@@ -31,8 +31,6 @@ const emptyForm = {
   phone: '',
   sex: '',
   age: '',
-  heightCm: '',
-  weightKg: '',
   level: '',
   programDurationWeeks: '',
 }
@@ -75,8 +73,6 @@ export function ClientsListPage() {
         phone: form.phone || null,
         sex: form.sex || null,
         age: form.age ? Number(form.age) : null,
-        heightCm: form.heightCm ? Number(form.heightCm) : null,
-        weightKg: form.weightKg ? Number(form.weightKg) : null,
         level: form.level || null,
         programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
       }
@@ -166,12 +162,6 @@ export function ClientsListPage() {
                   <Field label="Âge">
                     <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
                   </Field>
-                  <Field label="Taille (cm)">
-                    <Input type="number" value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
-                  </Field>
-                  <Field label="Poids (kg)">
-                    <Input type="number" value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
-                  </Field>
                   <Field label="Niveau">
                     <Select value={form.level || undefined} onValueChange={(value) => set('level', value)}>
                       <SelectTrigger>
@@ -194,6 +184,9 @@ export function ClientsListPage() {
                     />
                   </Field>
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  Le poids et la taille se notent ensuite dans le profil, avec l’accord santé du client.
+                </p>
                 <DialogFooter>
                   <Button onClick={handleCreate} disabled={creating || !form.name}>
                     {creating ? 'Création…' : 'Créer le client'}

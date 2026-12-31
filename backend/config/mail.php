@@ -112,7 +112,8 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        // Fixé ici exprès : le serveur garde un ancien MAIL_FROM_NAME qui ne doit plus servir.
+        'name' => 'CP-Coaching',
     ],
 
 ];

@@ -145,6 +145,8 @@ export interface LibraryData {
   exercises: {
     name: string
     muscleGroup: string
+    /** Matériel, séparé par « + » s'il en faut plusieurs. Absent des exercices enregistrés avant ce champ. */
+    equipment?: string
     sets: string
     reps: string
     rir: string
@@ -230,8 +232,9 @@ export async function eraseHealthData(id: number) {
 }
 
 export async function saveProgram(id: number, program: ProgramData) {
-  const { data } = await coachApi.put<ProgramData>(`/coach/clients/${id}/program`, program)
-  return data
+  const { data } = await coachApi.put<ProgramData & Pick<ClientProfile, 'healthConsent'>>(`/coach/clients/${id}/program`, program)
+  const { healthConsent, ...saved } = data
+  return { program: saved as ProgramData, healthConsent }
 }
 
 export async function resendInvite(id: number) {
