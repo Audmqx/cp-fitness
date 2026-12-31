@@ -33,7 +33,12 @@ class ProgramController extends Controller
                 'exampleDay' => $this->exampleDay($client, $data),
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
-            'measureLog' => $client->hasHealthConsent() && ! $client->isMinor() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,
+            // null = accord santé demandé. Pour un mineur, aucune mesure n'est suivie : toujours vide.
+            'measureLog' => match (true) {
+                $client->isMinor() => MeasureLog::forClient([]),
+                $client->hasHealthConsent() => MeasureLog::forClient($data['measureLog'] ?? []),
+                default => null,
+            },
             'lastPerformances' => $this->lastPerformances($client),
         ]);
     }

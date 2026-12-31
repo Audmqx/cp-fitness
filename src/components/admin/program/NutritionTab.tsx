@@ -89,8 +89,9 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           {dayKcal > 0 && !isMinor(client.age) ? <p className="text-sm font-medium">Total des repas : environ {dayKcal} kcal</p> : null}
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
-          Total calculé avec les macros, pour vous seul : il n’est pas dans l’espace du client. Les aliments et
-          leurs macros, eux, sont visibles par le client si vous choisissez de lui montrer les repas.
+          {isMinor(client.age)
+            ? 'Client mineur : conseils généraux seulement, pas de repas personnalisé.'
+            : 'Total calculé avec les macros, pour vous seul : il n’est pas dans l’espace du client. Les aliments et leurs macros, eux, sont visibles par le client si vous choisissez de lui montrer les repas.'}
         </p>
         <div className="flex flex-col gap-4">
           {nutrition.meals.map((meal, mealIndex) => (
@@ -171,7 +172,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           </Button>
           {pickerMeal !== null && nutrition.meals[pickerMeal] ? (
             <FoodLibraryPicker
-              mealTotal={mealKcal(nutrition.meals[pickerMeal].items)}
+              mealTotal={isMinor(client.age) ? null : mealKcal(nutrition.meals[pickerMeal].items)}
               onAdd={(item) => updateMeal(pickerMeal, { items: [...nutrition.meals[pickerMeal].items, item] })}
               onClose={() => setPickerMeal(null)}
             />

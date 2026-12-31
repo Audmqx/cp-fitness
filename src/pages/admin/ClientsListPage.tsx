@@ -199,11 +199,11 @@ export function ClientsListPage() {
                 </div>
                 {minor ? (
                   <>
-                    <MinorRules open />
                     <label className="flex min-h-11 items-center gap-3 text-sm">
                       <Checkbox checked={parentalConsent} onCheckedChange={(checked) => setParentalConsent(checked === true)} />
                       J’ai l’accord parental signé, sur papier.
                     </label>
+                    <MinorRules open />
                   </>
                 ) : null}
                 {minor ? null : (

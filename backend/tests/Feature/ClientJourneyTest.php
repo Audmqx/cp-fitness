@@ -251,7 +251,11 @@ class ClientJourneyTest extends TestCase
             ->assertJsonPath('program.healthAnamnesis.smoking', '')
             ->assertJsonPath('program.healthAnamnesis.medications', '')
             ->assertJsonPath('program.measurements.waist', null);
-        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', null);
+        // Vide et non null : null ferait redemander l'accord santé pour un poids qui ne sera jamais noté.
+        $empty = ['metrics' => [], 'records' => []];
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', $empty);
+        $this->api('POST', '/client/health-consent', ['granted' => false, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', $empty);
     }
 
     public function test_the_example_day_is_chosen_by_the_coach_and_only_shown_to_adults(): void
