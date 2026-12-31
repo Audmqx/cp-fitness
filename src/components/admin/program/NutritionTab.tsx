@@ -103,7 +103,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           <li>
             Dès que vous cliquez sur Enregistrer, le client voit les objectifs, les règles et les compléments. Pour les repas
             nouveaux ou modifiés, le site vous demande d’abord. Avant l’avis d’un juriste, n’enregistrez et
-            n’envoyez (PDF compris) ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
+            n’envoyez ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
             habituel peut relever du métier de diététicien.
           </li>
           <li>
@@ -182,7 +182,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           {dayKcal > 0 ? <p className="text-sm font-medium">Total des repas : environ {dayKcal} kcal</p> : null}
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
-          Total calculé avec les macros, pour vous seul : il n’est ni dans l’espace du client, ni dans le PDF. Les aliments et
+          Total calculé avec les macros, pour vous seul : il n’est pas dans l’espace du client. Les aliments et
           leurs macros, eux, sont visibles par le client si vous choisissez de lui montrer les repas.
         </p>
         <div className="flex flex-col gap-4">

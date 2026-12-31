@@ -2,7 +2,7 @@ import type { ProgramData } from '@/api/coachApi'
 
 type Meal = ProgramData['nutrition']['meals'][number]
 
-export function hasContent(meal: Meal): boolean {
+function hasContent(meal: Meal): boolean {
   return Boolean(meal.name || meal.recipe || meal.items?.length)
 }
 

@@ -20,7 +20,7 @@ import { FollowUpPage } from '@/pages/athlete/FollowUpPage'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
 import { HealthConsentPage } from '@/pages/athlete/HealthConsentPage'
 
-// Chargées à la demande : le dashboard coach embarque jsPDF/Chart.js, inutiles au bundle
+// Chargées à la demande : le dashboard coach embarque Chart.js, inutile au bundle
 // athlète (PWA offline-first, doit rester léger).
 const CoachLoginPage = lazy(() => import('@/pages/admin/CoachLoginPage').then((m) => ({ default: m.CoachLoginPage })))
 const ClientsListPage = lazy(() => import('@/pages/admin/ClientsListPage').then((m) => ({ default: m.ClientsListPage })))
