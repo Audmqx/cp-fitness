@@ -35,6 +35,9 @@ const WeeklyTrackingTab = lazy(() =>
   import('@/components/admin/program/WeeklyTrackingTab').then((m) => ({ default: m.WeeklyTrackingTab })),
 )
 
+/** Délai entre deux vérifications de l'accord santé, tant que le client n'a pas répondu. */
+const CONSENT_CHECK_MS = 10_000
+
 function TabFallback() {
   return <p className="text-sm text-muted-foreground">Chargement…</p>
 }
@@ -74,6 +77,32 @@ export function ClientDetailPage() {
   useEffect(() => {
     load()
   }, [load])
+
+  // Pendant l'appel du bilan, le coach attend la réponse du client : l'afficher seule, sans toucher à sa saisie.
+  const consentStatus = client?.healthConsent.status
+  useEffect(() => {
+    if (consentStatus !== 'pending') return
+    let stopped = false
+    const timer = window.setInterval(() => {
+      if (document.hidden) return
+      fetchClient(clientId)
+        .then(({ client: fresh }) => {
+          if (stopped || fresh.healthConsent.status === 'pending') return
+          const { healthConsent } = fresh
+          const granted = healthConsent.status === 'granted'
+          setClient((current) =>
+            current ? { ...current, healthConsent, ...(granted ? {} : { heightCm: null, weightKg: null }) } : current,
+          )
+          if (granted) toast.success('Le client a donné son accord santé : vous pouvez remplir ces informations.')
+          else toast.warning('Le client a refusé : aucune information de santé ne peut être notée.')
+        })
+        .catch(() => undefined)
+    }, CONSENT_CHECK_MS)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [clientId, consentStatus])
 
   function handleProgramChange(patch: Partial<ProgramData>) {
     setProgram((prev) => (prev ? { ...prev, ...patch } : prev))

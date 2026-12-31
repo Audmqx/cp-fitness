@@ -168,7 +168,7 @@ const FAQ = [
   {
     question: 'Comment se passe le bilan offert ?',
     answer:
-      'Par téléphone, sur rendez-vous. Vous envoyez un message, vous choisissez une heure ensemble, puis Charles vous appelle. Vous échangez 15 à 30 minutes sur vos objectifs, votre niveau et vos disponibilités. Il vous explique ensuite l’accompagnement qui vous correspond. Vous restez libre de donner suite ou non.',
+      'Par téléphone, sur rendez-vous. Vous envoyez un message, vous choisissez une heure ensemble, puis Charles vous appelle. Vous échangez 15 à 30 minutes sur vos objectifs, votre niveau et vos disponibilités. Pour parler de votre santé, il vous envoie d’abord un lien pour recueillir votre accord. Il vous explique ensuite l’accompagnement qui vous correspond. Vous restez libre de donner suite ou non.',
   },
   {
     question: 'Où se déroulent les séances ?',

@@ -414,6 +414,9 @@ export function ProfileTab({
             Effacer les données de santé
           </Button>
         ) : null}
+        <p className="mt-3 text-xs text-muted-foreground">
+          Pas de suite après le bilan ? Supprimez la fiche entière avec « Supprimer », en haut, au plus tard 3 mois après l’appel.
+        </p>
       </section>
 
       <section className="rounded-lg border p-4">

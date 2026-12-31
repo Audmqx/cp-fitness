@@ -16,8 +16,9 @@ export function PrivacyPage() {
           <li>
             <strong>Vous prenez contact</strong> (WhatsApp ou e-mail, puis appel pour le bilan) : vos coordonnées et votre
             message (objectif, niveau, rythme, date de début souhaitée, ville, disponibilités) servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
-            demande avant un contrat. Pendant cet appel, aucune information de santé n’est notée : elle n’est recueillie
-            qu’ensuite, avec votre accord explicite.
+            demande avant un contrat. Pour parler de votre santé pendant cet appel, Charles vous envoie d’abord un lien :
+            vous créez votre espace client et vous acceptez ou refusez l’utilisation de vos données de santé. Rien n’est
+            noté sur votre santé avant votre accord explicite. Ouvrir cet espace ne vous engage pas à devenir client.
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
@@ -59,7 +60,11 @@ export function PrivacyPage() {
 
       <LegalSection title="Combien de temps sont-elles conservées ?">
         <ul>
-          <li>Demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>Messages et e-mails d’une demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>
+            Espace ouvert pour le bilan, sans suite de votre part : supprimé en entier, données de santé comprises, au
+            plus tard 3 mois après l’appel, ou dès que vous le demandez.
+          </li>
           <li>Compte client, programmes et suivi : pendant l’accompagnement, puis 1 an.</li>
           <li>
             Données de santé : pendant l’accompagnement, puis 3 mois, ou jusqu’au retrait de votre consentement.
