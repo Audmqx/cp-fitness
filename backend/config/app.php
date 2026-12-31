@@ -13,7 +13,9 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // Affiché en haut et en bas des e-mails. Fixé ici exprès : le serveur garde un ancien APP_NAME,
+    // encore utilisé pour le nom du cookie de session et du cache (ne pas le changer).
+    'name' => 'CP-Coaching',
 
     /*
     |--------------------------------------------------------------------------

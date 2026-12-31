@@ -23,7 +23,7 @@ class SecurityAlertMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Votre accès à CP Coaching a changé');
+        return new Envelope(subject: 'Votre accès à CP-Coaching a changé');
     }
 
     public function content(): Content
