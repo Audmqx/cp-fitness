@@ -50,10 +50,10 @@ export function ExampleDaySetting({ profile, value, onChange }: ExampleDaySettin
         </p>
       ) : null}
       {value ? (
-        <details className="group border-t border-border/70">
+        <details className="group/day border-t border-border/70">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium [&::-webkit-details-marker]:hidden">
             Voir la journée d’aujourd’hui
-            <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+            <ChevronDown aria-hidden className="size-4 transition-transform group-open/day:rotate-180" />
           </summary>
           <ExampleDay goal={value} />
         </details>
