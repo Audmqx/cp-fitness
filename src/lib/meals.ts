@@ -1,6 +1,8 @@
+import type { EnergyProfile } from './protocols'
+
 /**
- * Exemples de journée type de « Mon suivi » : les mêmes pour tous les clients, qui choisissent eux-mêmes leur objectif.
- * Tant qu'un juriste n'a pas répondu (métier de diététicien) : aucun choix ni retouche par le coach, aucun calcul sur le
+ * Exemples de journée type de « Mon suivi » : le coach choisit l'objectif, le client lit. Mêmes journées pour tous.
+ * Tant qu'un juriste n'a pas répondu (métier de diététicien) : aucune retouche pour une personne, aucun calcul sur le
  * profil, ni calories, ni macros, ni complément, ni promesse de résultat.
  * Nouvel ingrédient : l'ajouter à INGREDIENTS avec ses allergènes. Ni viande, ni poisson, ni œuf cru.
  */
@@ -97,7 +99,9 @@ type IngredientName = keyof typeof INGREDIENTS
 
 export type MealGoal = 'perte' | 'masse'
 
-/** Sert à varier la journée (déjeuner et dîner différents) et à écarter viande et poisson. */
+export const MEAL_GOALS: Record<MealGoal, string> = { perte: 'Perte de poids', masse: 'Prise de masse' }
+
+/** Sert à varier la journée : déjeuner et dîner de familles différentes. */
 type Family = 'matin' | 'collation' | 'volaille' | 'viande' | 'poisson blanc' | 'poisson gras' | 'œufs' | 'légumes secs' | 'tofu et fromage'
 
 export interface Recipe {
@@ -211,31 +215,6 @@ const BREAKFASTS: readonly Recipe[] = [
     time: '5 min',
     ingredients: [['Yaourt nature', '250 g', '300 g'], ['Compote sans sucres ajoutés', '100 g'], ['Flocons d’avoine', '40 g', '80 g'], ['Amandes', '15 g', '30 g']],
     steps: ['Versez le yaourt et la compote dans un bol.', 'Ajoutez les flocons et les amandes.'],
-  },
-]
-
-/** Sans gluten, ni lait, ni œufs : proposés seulement quand les petits-déjeuners habituels ne conviennent pas. */
-const OTHER_BREAKFASTS: readonly Recipe[] = [
-  {
-    title: 'Riz au lait de coco, pomme et cannelle',
-    family: 'matin',
-    time: '20 min',
-    ingredients: [['Riz basmati (poids sec)', '50 g', '80 g'], ['Lait de coco', '50 ml', '100 ml'], ['Pomme', '1'], ['Cannelle', '1 pincée'], ['Amandes', '15 g', '30 g']],
-    steps: ['Faites cuire le riz à l’eau, égouttez-le, puis ajoutez le lait de coco et la cannelle 3 min à feu doux.', 'Ajoutez la pomme en dés et les amandes.'],
-  },
-  {
-    title: 'Bol de quinoa, banane et noix',
-    family: 'matin',
-    time: '20 min',
-    ingredients: [['Quinoa (poids sec)', '50 g', '80 g'], ['Banane', '1'], ['Compote sans sucres ajoutés', '100 g'], ['Noix', '15 g', '30 g'], ['Cannelle', '1 pincée']],
-    steps: ['Rincez puis faites cuire le quinoa.', 'Mélangez-le avec la compote et la cannelle, puis ajoutez la banane et les noix.'],
-  },
-  {
-    title: 'Patate douce, avocat et tomate',
-    family: 'matin',
-    time: '20 min',
-    ingredients: [['Patates douces', '200 g', '350 g'], ['Avocat', '1/2', '1'], ['Tomates', '1'], ['Pois chiches en conserve, égouttés', '80 g', '120 g'], ['Citron', '1/2'], ['Kiwi', '1', '2']],
-    steps: ['Faites cuire la patate douce en dés 15 min à la vapeur.', 'Ajoutez l’avocat, la tomate, les pois chiches rincés et le citron. Terminez par le kiwi.'],
   },
 ]
 
@@ -456,58 +435,26 @@ const MAINS: readonly Recipe[] = [
   },
 ]
 
-export const RECIPES: readonly Recipe[] = [...BREAKFASTS, ...OTHER_BREAKFASTS, ...MAINS, ...SNACKS]
+export const RECIPES: readonly Recipe[] = [...BREAKFASTS, ...MAINS, ...SNACKS]
 
 /** Allergènes présents dans au moins une recette, dans l'ordre de la liste réglementaire. */
-export const ALLERGENS = [
+const ALLERGENS = [
   'gluten', 'œufs', 'poissons', 'arachides', 'soja', 'lait', 'fruits à coque', 'céleri', 'moutarde', 'sésame', 'sulfites',
 ] as const satisfies readonly (typeof INGREDIENTS)[IngredientName][number][]
 
-export type Allergen = (typeof ALLERGENS)[number]
-
-export interface Avoid {
-  allergens: readonly Allergen[]
-  /** Sans viande ni poisson. */
-  meat: boolean
-  pork: boolean
-}
-
-interface RecipeView {
-  title: string
-  time: string
-  ingredients: { name: IngredientName; quantity: string }[]
-  steps: readonly string[]
-  allergens: Allergen[]
-}
-
 /** Recette pour un objectif : « — » veut dire que l'ingrédient n'est pas dans cette version. */
-export function recipeView(recipe: Recipe, goal: MealGoal): RecipeView {
-  const used = recipe.ingredients
+export function recipeView(recipe: Recipe, goal: MealGoal) {
+  const ingredients = recipe.ingredients
     .map(([name, light, large]) => ({ name, quantity: goal === 'masse' ? (large ?? light) : light }))
     .filter(({ quantity }) => quantity !== '—')
-  const found = new Set<string>(used.flatMap(({ name }) => [...INGREDIENTS[name]]))
+  const found = new Set<string>(ingredients.flatMap(({ name }) => [...INGREDIENTS[name]]))
   return {
     title: recipe.title,
     time: recipe.time,
-    ingredients: used,
+    ingredients,
     steps: recipe.steps,
     allergens: ALLERGENS.filter((allergen) => found.has(allergen)),
   }
-}
-
-const MEAT_OR_FISH: readonly Family[] = ['volaille', 'viande', 'poisson blanc', 'poisson gras']
-
-function fits(recipe: Recipe, goal: MealGoal, avoid: Avoid): boolean {
-  const { allergens, ingredients } = recipeView(recipe, goal)
-  if (allergens.some((allergen) => avoid.allergens.includes(allergen))) return false
-  if (avoid.meat && MEAT_OR_FISH.includes(recipe.family)) return false
-  return !(avoid.pork && ingredients.some(({ name }) => name.includes('porc')))
-}
-
-export interface DayMeal {
-  slot: string
-  /** null : aucune recette ne convient, le client le choisit librement. */
-  recipe: Recipe | null
 }
 
 /** Rang du jour à l'heure de l'appareil : change à minuit, sans décalage au changement d'heure. */
@@ -515,32 +462,24 @@ export function dayNumber(date: Date): number {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000)
 }
 
-/** Première recette qui convient à partir de `start`, en revenant au début ; à défaut, celle de `start`. */
-function from(list: readonly Recipe[], start: number, suits: (recipe: Recipe) => boolean = () => true): Recipe | null {
-  if (list.length === 0) return null
-  const at = start % list.length
-  const turned = [...list.slice(at), ...list.slice(0, at)]
-  return turned.find(suits) ?? turned[0]
+/** Journée du jour, la même pour tous : 14 jours sans revoir un plat. */
+export function exampleDay(day: number): { slot: string; recipe: Recipe }[] {
+  const at = day % BREAKFASTS.length
+  return [
+    { slot: 'Petit-déjeuner', recipe: BREAKFASTS[at] },
+    { slot: 'Déjeuner', recipe: MAINS[at * 2] },
+    { slot: 'Collation', recipe: SNACKS[at] },
+    { slot: 'Dîner', recipe: MAINS[at * 2 + 1] },
+  ]
 }
 
-/**
- * Exemple de journée, qui change avec `turn` : 14 jours sans revoir un plat si rien n'est écarté. Quand c'est possible,
- * le dîner est d'une autre famille que le déjeuner, et un seul repas de la journée contient des œufs.
- */
-export function exampleDay(goal: MealGoal, avoid: Avoid, turn: number): DayMeal[] {
-  const keep = (list: readonly Recipe[]) => list.filter((recipe) => fits(recipe, goal, avoid))
-  const hasEggs = (recipe: Recipe) => recipe.ingredients.some(([name]) => name === 'Œufs')
-  const usual = keep(BREAKFASTS)
-  const breakfasts = usual.every(hasEggs) ? [...usual, ...keep(OTHER_BREAKFASTS)] : usual
-  // S'il ne reste que des petits-déjeuners aux œufs, pas de plat aux œufs.
-  const mains = keep(MAINS).filter((recipe) => !hasEggs(recipe) || breakfasts.some((breakfast) => !hasEggs(breakfast)))
-  const lunch = from(mains, turn * 2)
-  const dinner = from(mains, turn * 2 + 1, ({ family }) => family !== lunch?.family)
-  const eggs = [lunch, dinner].some((recipe) => recipe && hasEggs(recipe))
-  return [
-    { slot: 'Petit-déjeuner', recipe: from(breakfasts, turn, (recipe) => !eggs || !hasEggs(recipe)) },
-    { slot: 'Déjeuner', recipe: lunch },
-    { slot: 'Collation', recipe: from(keep(SNACKS), turn) },
-    { slot: 'Dîner', recipe: dinner === lunch ? null : dinner },
-  ]
+/** Raison de ne pas proposer de journée type, ou null. Le serveur refuse aussi les mineurs. */
+export function exampleDayBlocker({ age, weightKg, heightCm, healthTags }: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>): string | null {
+  if (!age) return 'Renseignez l’âge dans le profil : la journée type est réservée aux adultes.'
+  if (age < 18) return 'Client mineur : pas de journée type.'
+  if (healthTags.includes('metabo')) return 'Trouble métabolique noté : l’alimentation se règle avec le médecin ou un diététicien.'
+  if (weightKg > 0 && heightCm > 0 && weightKg / (heightCm / 100) ** 2 < 18.5) {
+    return 'Poids bas pour la taille : à voir d’abord avec un médecin ou un diététicien.'
+  }
+  return null
 }

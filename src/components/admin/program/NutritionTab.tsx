@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { ExampleDaySetting } from '@/components/admin/program/ExampleDaySetting'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import { calculateBmr, calculateMacros, energyBlocker, energyTargets, napMultiplier } from '@/lib/protocols'
 
@@ -169,6 +170,8 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         </div>
         </HealthConsentGate>
       </section>
+
+      <ExampleDaySetting profile={profile} value={nutrition.exampleDay ?? null} onChange={(exampleDay) => update({ exampleDay })} />
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Repas</h3>

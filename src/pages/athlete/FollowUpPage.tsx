@@ -113,23 +113,23 @@ function PhasesView({ program }: ViewProps) {
 }
 
 function NutritionView({ program }: ViewProps) {
+  const goal = program.nutrition?.exampleDay
   return (
     <div className="flex flex-col gap-8">
-      <CoachNutrition program={program} />
-      <ExampleDay />
+      {goal ? <ExampleDay goal={goal} /> : null}
+      <CoachNutrition program={program} hideEmpty={Boolean(goal)} />
     </div>
   )
 }
 
-/** Ce que le coach a noté pour ce client. */
-function CoachNutrition({ program }: ViewProps) {
+function CoachNutrition({ program, hideEmpty }: ViewProps & { hideEmpty: boolean }) {
   const targets = macroTargets(program.nutrition?.macros)
   const meals = (program.nutrition?.meals ?? []).filter((meal) => meal.name || meal.recipe || meal.items?.length)
   const rules = (program.nutrition?.rules ?? []).filter(Boolean)
   const supplements = (program.nutrition?.supplements ?? []).filter((supplement) => supplement.name)
 
   if (targets.length + meals.length + rules.length + supplements.length === 0) {
-    return null
+    return hideEmpty ? null : <Empty>Votre coach n’a pas encore rempli votre nutrition.</Empty>
   }
 
   return (

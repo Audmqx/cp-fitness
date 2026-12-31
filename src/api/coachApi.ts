@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { createApi, COACH_TOKEN_KEY, SESSION_EXPIRED } from './http'
 import { hasUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import type { HealthConsent } from '@/lib/health-consent'
+import type { MealGoal } from '@/lib/meals'
 import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/lib/protocols'
 
 export const coachApi = createApi(COACH_TOKEN_KEY, () => {
@@ -117,6 +118,8 @@ export interface ProgramData {
     meals: { name: string; recipe: string; items: { name: string; protein: number; carbs: number; fat: number; fiber: number }[] }[]
     rules: string[]
     supplements: { name: string; dose: string; timing: string; note: string }[]
+    /** Objectif de la journée type montrée au client ; absent ou null : rien n'est montré. */
+    exampleDay?: MealGoal | null
   }
   weeklyTracking: {
     dayLabels: string[]

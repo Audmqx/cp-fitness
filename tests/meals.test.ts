@@ -1,72 +1,32 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ALLERGENS, dayNumber, exampleDay, recipeView, RECIPES, type Avoid } from '../src/lib/meals.ts'
+import { dayNumber, exampleDay, exampleDayBlocker, recipeView, RECIPES } from '../src/lib/meals.ts'
 
-const nothing: Avoid = { allergens: [], meat: false, pork: false }
-const goals = ['perte', 'masse'] as const
+const days = Array.from({ length: 14 }, (_, day) => exampleDay(day))
 
-test('la journée a toujours quatre repas, avec un déjeuner et un dîner de familles différentes', () => {
-  for (const goal of goals) {
-    for (let turn = 0; turn < 60; turn++) {
-      const day = exampleDay(goal, nothing, turn)
-      assert.deepEqual(day.map(({ slot }) => slot), ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner'])
-      assert.ok(day.every(({ recipe }) => recipe))
-      assert.notEqual(day[1].recipe!.family, day[3].recipe!.family)
-    }
+test('quatre repas par jour, 14 jours sans revoir un plat, puis on recommence', () => {
+  for (const day of days) assert.deepEqual(day.map(({ slot }) => slot), ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner'])
+  assert.equal(new Set(days.flat().map(({ recipe }) => recipe)).size, RECIPES.length)
+  assert.deepEqual(exampleDay(14), days[0])
+})
+
+test('déjeuner et dîner de familles différentes, des œufs à un seul repas par jour', () => {
+  for (const day of days) {
+    assert.notEqual(day[1].recipe.family, day[3].recipe.family)
+    const eggs = day.filter(({ recipe }) => recipe.ingredients.some(([name]) => name === 'Œufs'))
+    assert.ok(eggs.length <= 1, eggs.map(({ recipe }) => recipe.title).join())
   }
 })
 
-test('un allergène coché n’apparaît jamais, seul ou avec un autre', () => {
-  for (const goal of goals)
-    for (const first of ALLERGENS)
-      for (const second of ALLERGENS)
-        for (let turn = 0; turn < 28; turn++)
-          for (const { recipe } of exampleDay(goal, { ...nothing, allergens: [first, second] }, turn)) {
-            if (!recipe) continue
-            const { allergens } = recipeView(recipe, goal)
-            assert.ok(!allergens.includes(first) && !allergens.includes(second), recipe.title)
-          }
-})
-
-test('sans viande ni poisson, ou sans porc', () => {
-  const animal = /poulet|dinde|porc|steak|colin|cabillaud|saumon|sardine/i
-  for (const goal of goals)
-    for (let turn = 0; turn < 28; turn++) {
-      const text = (avoid: Avoid) => JSON.stringify(exampleDay(goal, avoid, turn))
-      assert.doesNotMatch(text({ ...nothing, meat: true }), animal)
-      assert.doesNotMatch(text({ ...nothing, pork: true }), /porc/i)
-    }
-})
-
-test('tout exclure laisse des repas vides, sans erreur', () => {
-  const day = exampleDay('perte', { allergens: ALLERGENS, meat: true, pork: true }, 3)
-  assert.equal(day.length, 4)
-  assert.equal(day[3].recipe, null)
-})
-
-test('un petit-déjeuner existe sans gluten, sans lait ni œufs, et jamais le même plat midi et soir', () => {
-  for (const goal of goals)
-    for (let turn = 0; turn < 28; turn++) {
-      assert.ok(exampleDay(goal, { allergens: ['gluten', 'lait', 'œufs'], meat: true, pork: true }, turn)[0].recipe)
-      const day = exampleDay(goal, { ...nothing, allergens: ['gluten', 'céleri'], meat: true }, turn)
-      assert.ok(day[3].recipe === null || day[1].recipe !== day[3].recipe)
-    }
-})
-
-test('des œufs à un seul repas de la journée, même en écartant un allergène', () => {
-  for (const avoid of [nothing, ...ALLERGENS.map((allergen) => ({ ...nothing, allergens: [allergen] }))])
-    for (let turn = 0; turn < 100; turn++) {
-      const day = exampleDay('masse', avoid, turn).filter(({ recipe }) => recipe?.ingredients.some(([name]) => name === 'Œufs'))
-      assert.ok(day.length <= 1, `${avoid.allergens} ${turn}`)
-    }
-})
-
-test('14 jours sans revoir un plat, et le jour change à minuit même au changement d’heure', () => {
-  for (let start = 0; start < 14; start++) {
-    const seen = Array.from({ length: 14 }, (_, n) => exampleDay('masse', nothing, start + n)).flat()
-    assert.equal(new Set(seen.map(({ recipe }) => recipe)).size, 56)
-  }
+test('le jour change à minuit, même au changement d’heure', () => {
   assert.equal(dayNumber(new Date(2027, 2, 29, 0, 0)) - dayNumber(new Date(2027, 2, 28, 23, 59)), 1)
+})
+
+test('rien pour un mineur, un âge inconnu, un trouble métabolique ou un poids bas', () => {
+  const adult = { age: 30, weightKg: 75, heightCm: 178, healthTags: [] }
+  assert.equal(exampleDayBlocker(adult), null)
+  assert.equal(exampleDayBlocker({ ...adult, weightKg: 0, heightCm: 0 }), null)
+  for (const risk of [{ age: 0 }, { age: 17 }, { weightKg: 50 }, { healthTags: ['metabo'] }]) assert.ok(exampleDayBlocker({ ...adult, ...risk }))
 })
 
 test('les quantités et les allergènes suivent l’objectif', () => {

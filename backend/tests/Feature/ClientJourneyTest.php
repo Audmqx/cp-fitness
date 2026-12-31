@@ -179,6 +179,7 @@ class ClientJourneyTest extends TestCase
                 'meals' => [['name' => 'Déjeuner', 'recipe' => '', 'items' => []]],
                 'rules' => ['Boire régulièrement'],
                 'supplements' => [],
+                'exampleDay' => null,
             ],
         ];
         $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
@@ -194,6 +195,30 @@ class ClientJourneyTest extends TestCase
             array_keys($response->json()),
         );
         $this->api('PUT', '/client/program', $shown, $token)->assertStatus(405);
+    }
+
+    public function test_the_example_day_is_chosen_by_the_coach_and_only_shown_to_adults(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $token = $this->activate($client['invite'])->json('token');
+        $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
+        $shown = fn () => $this->api('GET', '/client/program', [], $token)->assertOk()->json('nutrition.exampleDay');
+
+        $this->assertNull($shown());
+
+        $program['nutrition']['exampleDay'] = 'masse';
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+        $this->assertNull($shown(), 'Sans âge, rien n’est montré.');
+
+        foreach ([17 => null, 18 => 'masse'] as $age => $expected) {
+            $this->api('PUT', '/coach/clients/'.$client['id'], ['name' => 'Client Test', 'age' => $age], $coach)->assertOk();
+            $this->assertSame($expected, $shown());
+        }
+
+        $program['nutrition']['exampleDay'] = 'autre';
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+        $this->assertNull($shown());
     }
 
     public function test_deleting_a_client_deletes_their_data(): void

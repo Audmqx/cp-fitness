@@ -27,10 +27,19 @@ class ProgramController extends Controller
                 'meals' => $data['nutrition']['meals'] ?? [],
                 'rules' => $data['nutrition']['rules'] ?? [],
                 'supplements' => $data['nutrition']['supplements'] ?? [],
+                'exampleDay' => $this->exampleDay($client, $data),
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
             'lastPerformances' => $this->lastPerformances($client),
         ]);
+    }
+
+    /** Objectif de la journée type choisi par le coach. Jamais pour un mineur, ni sans âge : les quantités sont pour des adultes. */
+    private function exampleDay(Client $client, array $data): ?string
+    {
+        $goal = $data['nutrition']['exampleDay'] ?? null;
+
+        return (int) $client->age >= 18 && in_array($goal, ['perte', 'masse'], true) ? $goal : null;
     }
 
     /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */
