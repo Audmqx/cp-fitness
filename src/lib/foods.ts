@@ -19,7 +19,9 @@ export function mealKcal(items: Nutrients[]): number {
   return Math.round(items.reduce((total, item) => total + energyKcal(item), 0))
 }
 
-const PORTION = /(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b/i
+// « Barre 20g protéines » : le poids des protéines n'est pas celui de l'aliment.
+const PORTION = /(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b(?!\s*(?:de\s+)?prot)/i
+const COOKING = /\b(crue?s?|cuite?s?)\b/i
 const PERCENT = /\d+(?:[.,]\d+)?\s*%/g
 
 /**
@@ -53,11 +55,26 @@ export function foodSummary(food: LibraryFood): string {
   return `${Math.round(food.kcal)} kcal, protéines ${grams(food.protein)}, glucides ${grams(food.carbs)}, lipides ${grams(food.fat)}, fibres ${grams(food.fiber)}`
 }
 
+/** Nom sans poids ni nombre de pièces, en gardant cru ou cuit : « Riz (100 g cru) » → « Riz cru ». */
+function baseName(name: string): string {
+  let cooking = ''
+  return name
+    .replace(/\s*\(([^)]*)\)/g, (text, inside: string) => {
+      if (!PORTION.test(inside)) return text
+      cooking = inside.match(COOKING)?.[0] ?? ''
+      return cooking ? ` ${cooking}` : ''
+    })
+    .replace(PORTION, '')
+    .replace(/\b\d+\/\d+\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 /** `quantity` : des grammes si le poids de l'aliment est connu, sinon un nombre de portions. */
 export function itemFromFood(food: LibraryFood, quantity: number): MealItem {
   const grams = foodGrams(food.name)
   const factor = grams ? quantity / grams : quantity
-  const base = grams ? food.name.replace(new RegExp(`\\s*\\(?${PORTION.source}\\)?`, 'i'), '').trim() : food.name.trim()
+  const base = grams ? baseName(food.name) : food.name.trim()
   const amount = quantity.toLocaleString('fr-FR')
   return {
     name: grams ? `${base} (${amount} g)` : quantity === 1 ? base : `${base} × ${amount}`,
@@ -99,7 +116,12 @@ export interface FoodIssue {
   expectedKcal: number
   /** Aliment de la table Ciqual reconnu, et ses valeurs pour le même poids. */
   reference?: string
-  suggestion?: Omit<LibraryFood, 'name' | 'category'>
+  suggestion?: Omit<LibraryFood, 'category'>
+}
+
+/** Aliments dont seules les calories sont contrôlées : comptés à la pièce, ou absents de la table Ciqual. */
+export function uncheckedFoods(foods: LibraryFood[]): LibraryFood[] {
+  return foods.filter((food) => food.name?.trim() && !(findReference(food.name) && foodGrams(food.name)))
 }
 
 const far = (value: number, expected: number, margin: number, share: number) =>
@@ -113,7 +135,10 @@ function checkFood(food: LibraryFood, index: number): FoodIssue | null {
   if (!reference || !grams) return far(food.kcal, expectedKcal, 15, 0.15) ? { index, expectedKcal } : null
 
   const factor = grams / 100
+  // Un nom qui ne dit pas « cru » ou « cuit » prend celui de la table, sinon la pesée serait ambiguë.
+  const vague = COOKING.test(reference.name) && !COOKING.test(food.name)
   const suggestion = {
+    name: vague ? `${reference.name}${grams === 100 ? '' : ` (${grams} g)`}` : food.name,
     protein: round1(reference.protein * factor),
     carbs: round1(reference.carbs * factor),
     fat: round1(reference.fat * factor),

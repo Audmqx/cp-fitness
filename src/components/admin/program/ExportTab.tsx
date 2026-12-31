@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { jsPDF } from 'jspdf'
 import { Button } from '@/components/ui/button'
+import { hasContent } from '@/lib/meals-visibility'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { useCoachAuth } from '@/stores/useCoachAuth'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
@@ -9,6 +10,9 @@ interface ExportTabProps {
   client: ClientProfile
   program: ProgramData
 }
+
+const MEALS_WARNING =
+  'Ce PDF contient les repas notés dans l’onglet Nutrition. Avant l’avis d’un juriste, ne remettez pas de repas personnalisé à un client. Générer quand même ?'
 
 const MARGIN = 14
 const PAGE_WIDTH = 210
@@ -24,6 +28,7 @@ export function ExportTab({ client, program }: ExportTabProps) {
   }, [coach, loadMe])
 
   function generate() {
+    if (program.nutrition.meals.some(hasContent) && !window.confirm(MEALS_WARNING)) return
     const doc = new jsPDF()
     let y = MARGIN
 

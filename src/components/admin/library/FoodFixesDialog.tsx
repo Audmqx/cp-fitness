@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { foodSummary, type FoodIssue, type LibraryFood } from '@/lib/foods'
+import { foodSummary, uncheckedFoods, type FoodIssue, type LibraryFood } from '@/lib/foods'
 
 interface FoodFixesDialogProps {
   foods: LibraryFood[]
@@ -19,10 +19,11 @@ interface FoodFixesDialogProps {
 }
 
 export function FoodFixesDialog({ foods, issues, onClose, onApply }: FoodFixesDialogProps) {
-  const [skipped, setSkipped] = useState<number[]>([])
+  const [checked, setChecked] = useState<number[]>([])
   const fixable = issues.filter(({ suggestion }) => suggestion)
   const manual = issues.filter(({ suggestion }) => !suggestion)
-  const chosen = fixable.filter(({ index }) => !skipped.includes(index))
+  const chosen = fixable.filter(({ index }) => checked.includes(index))
+  const unchecked = uncheckedFoods(foods)
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -30,7 +31,8 @@ export function FoodFixesDialog({ foods, issues, onClose, onApply }: FoodFixesDi
         <DialogHeader>
           <DialogTitle>Valeurs à vérifier</DialogTitle>
           <DialogDescription>
-            Comparées à la table Ciqual de l’Anses. Décochez un aliment si vos valeurs viennent de l’étiquette du produit.
+            Comparées à la table Ciqual 2025 de l’Anses. Un écart n’est pas forcément une erreur : le riz ou les pâtes cuits changent
+            avec l’eau absorbée, et l’étiquette d’un produit reste plus juste. Cochez ce que vous voulez remplacer.
           </DialogDescription>
         </DialogHeader>
         <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
@@ -39,9 +41,9 @@ export function FoodFixesDialog({ foods, issues, onClose, onApply }: FoodFixesDi
               <label className="flex cursor-pointer gap-3 rounded-lg border border-border/70 p-3">
                 <Checkbox
                   className="mt-0.5"
-                  checked={!skipped.includes(index)}
-                  onCheckedChange={(checked) =>
-                    setSkipped((prev) => (checked ? prev.filter((item) => item !== index) : [...prev, index]))
+                  checked={checked.includes(index)}
+                  onCheckedChange={(active) =>
+                    setChecked((prev) => (active ? [...prev, index] : prev.filter((item) => item !== index)))
                   }
                 />
                 <span className="min-w-0 text-sm">
@@ -50,6 +52,9 @@ export function FoodFixesDialog({ foods, issues, onClose, onApply }: FoodFixesDi
                   <span className="mt-1 block text-xs">
                     Ciqual, « {reference} » : {foodSummary({ ...foods[index], ...suggestion })}
                   </span>
+                  {suggestion && suggestion.name !== foods[index].name ? (
+                    <span className="mt-1 block text-xs text-primary">Nouveau nom : {suggestion.name}</span>
+                  ) : null}
                 </span>
               </label>
             </li>
@@ -64,6 +69,11 @@ export function FoodFixesDialog({ foods, issues, onClose, onApply }: FoodFixesDi
             </li>
           ))}
         </ul>
+        {unchecked.length > 0 ? (
+          <p className="max-h-16 shrink-0 overflow-y-auto text-xs text-muted-foreground">
+            Non comparés à la table (à la pièce, à la cuillère ou absents) : {unchecked.map((food) => food.name).join(', ')}.
+          </p>
+        ) : null}
         <DialogFooter>
           <Button variant="outline" className="h-11" onClick={onClose}>
             {fixable.length > 0 ? 'Annuler' : 'Fermer'}

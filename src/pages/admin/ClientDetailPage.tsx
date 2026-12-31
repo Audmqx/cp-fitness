@@ -13,6 +13,8 @@ import {
   type ClientProfile,
   type ProgramData,
 } from '@/api/coachApi'
+import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
+import { showsNewMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
 import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
@@ -50,6 +52,7 @@ export function ClientDetailPage() {
   const [profileDirty, setProfileDirty] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [askMeals, setAskMeals] = useState(false)
 
   const programDirty = useMemo(
     () => JSON.stringify(program) !== JSON.stringify(savedProgram),
@@ -91,19 +94,30 @@ export function ClientDetailPage() {
     }
   }
 
-  async function handleSaveProgram() {
+  function handleSaveClick() {
+    if (program && showsNewMeals(program, savedProgram)) setAskMeals(true)
+    else void handleSaveProgram(true)
+  }
+
+  async function handleSaveProgram(showMeals: boolean) {
     if (!program) return
+    setAskMeals(false)
     setSaving(true)
     try {
-      const { program: data, healthConsent } = await saveProgram(clientId, program)
+      const { program: data, healthConsent } = await saveProgram(
+        clientId,
+        showMeals ? program : withMeals(program, savedProgram?.nutrition.meals ?? []),
+      )
       const saved = normalizeProgram(data)
       setSavedProgram(saved)
       // Garder ce qui a été tapé pendant l'enregistrement.
-      setProgram((current) => (current === program ? saved : current))
+      // Les repas non montrés restent à l'écran, comme modification non enregistrée.
+      const shown = showMeals ? saved : withMeals(saved, program.nutrition.meals)
+      setProgram((current) => (current === program ? shown : current))
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
       setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
-      notifySaved('Programme enregistré.', healthConsent)
+      notifySaved(showMeals ? 'Programme enregistré.' : 'Enregistré, sans les repas : le client ne les voit pas.', healthConsent)
     } catch {
       toast.error("Échec de l'enregistrement du programme.")
     } finally {
@@ -185,11 +199,15 @@ export function ClientDetailPage() {
           <Button variant="destructive" size="sm" onClick={handleDelete}>
             Supprimer
           </Button>
-          <Button size="sm" onClick={handleSaveProgram} disabled={saving}>
+          <Button size="sm" onClick={handleSaveClick} disabled={saving}>
             {saving ? 'Enregistrement…' : 'Enregistrer'}
           </Button>
         </div>
       </div>
+
+      {askMeals ? (
+        <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram(showMeals)} />
+      ) : null}
 
       <Tabs defaultValue="profile">
         <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">

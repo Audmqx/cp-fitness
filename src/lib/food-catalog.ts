@@ -15,7 +15,8 @@ export interface CatalogFood {
 
 /**
  * Source : table Ciqual 2025, Anses, https://ciqual.anses.fr, consultée le 31/12/2026. Glucides sans les fibres, protéines N x 6,25,
- * calories du règlement UE 1169/2011. Ne jamais ajouter une valeur estimée : un aliment absent de la table (skyr, whey)
+ * calories du règlement UE 1169/2011.
+ * « Traces » et « inférieur à » valent 0. Ne jamais ajouter une valeur estimée : un aliment absent de la table (skyr, whey)
  * se saisit d'après son étiquette.
  */
 export const FOOD_CATALOG: CatalogFood[] = [
@@ -201,9 +202,6 @@ export const FOOD_CATALOG: CatalogFood[] = [
   { ciqual: 19041, name: 'Lait demi-écrémé', category: 'Produits laitiers', protein: 3.4, carbs: 5, fat: 1.6, fiber: 0, kcal: 48 },
   { ciqual: 19050, name: 'Lait écrémé', category: 'Produits laitiers', protein: 3.5, carbs: 5, fat: 0, fiber: 0, kcal: 34 },
   { ciqual: 19023, name: 'Lait entier', category: 'Produits laitiers', protein: 3.4, carbs: 4.8, fat: 3.5, fiber: 0, kcal: 65 },
-  { ciqual: 18900, name: 'Boisson au soja nature', category: 'Produits laitiers', protein: 3.5, carbs: 1.9, fat: 2.1, fiber: 0.7, kcal: 42 },
-  { ciqual: 18899, name: 'Boisson à l’avoine nature', category: 'Produits laitiers', protein: 0.2, carbs: 7.8, fat: 1.1, fiber: 0, kcal: 41 },
-  { ciqual: 18107, name: 'Boisson à l’amande sans sucres ajoutés', category: 'Produits laitiers', protein: 1.1, carbs: 0.7, fat: 3.2, fiber: 0, kcal: 36 },
   { ciqual: 19590, name: 'Mozzarella', category: 'Produits laitiers', protein: 16.1, carbs: 0.7, fat: 17.7, fiber: 0, kcal: 227 },
   { ciqual: 12115, name: 'Emmental', category: 'Produits laitiers', protein: 27.3, carbs: 0, fat: 28.8, fiber: 0, kcal: 373 },
   { ciqual: 12110, name: 'Comté', category: 'Produits laitiers', protein: 27.2, carbs: 0, fat: 33.8, fiber: 0, kcal: 413 },
@@ -212,8 +210,12 @@ export const FOOD_CATALOG: CatalogFood[] = [
   { ciqual: 12066, name: 'Feta', category: 'Produits laitiers', protein: 14.8, carbs: 0.5, fat: 24.3, fiber: 0.2, kcal: 284 },
   { ciqual: 12812, name: 'Fromage de chèvre, bûche', category: 'Produits laitiers', protein: 18.4, carbs: 0, fat: 23.3, fiber: 0, kcal: 285 },
   { ciqual: 12736, name: 'Gouda', category: 'Produits laitiers', protein: 24.2, carbs: 0, fat: 30.2, fiber: 0, kcal: 369 },
-  { ciqual: 19410, name: 'Crème fraîche épaisse 30 %', category: 'Produits laitiers', protein: 2.3, carbs: 1.4, fat: 29.9, fiber: 3, kcal: 285 },
+  { ciqual: 19410, name: 'Crème fraîche épaisse 30 %', category: 'Produits laitiers', protein: 2.3, carbs: 1.4, fat: 29.9, fiber: 0, kcal: 285 },
   { ciqual: 19431, name: 'Crème légère épaisse', category: 'Produits laitiers', protein: 2.6, carbs: 4.5, fat: 14.4, fiber: 0.9, kcal: 162 },
+  // Boissons végétales
+  { ciqual: 18900, name: 'Boisson au soja nature', category: 'Boissons végétales', protein: 3.5, carbs: 1.9, fat: 2.1, fiber: 0.7, kcal: 42 },
+  { ciqual: 18899, name: 'Boisson à l’avoine nature', category: 'Boissons végétales', protein: 0.2, carbs: 7.8, fat: 1.1, fiber: 0, kcal: 41 },
+  { ciqual: 18107, name: 'Boisson à l’amande sans sucres ajoutés', category: 'Boissons végétales', protein: 1.1, carbs: 0.7, fat: 3.2, fiber: 0, kcal: 36 },
   // Matières grasses
   { ciqual: 17270, name: 'Huile d’olive', category: 'Matières grasses', protein: 0.2, carbs: 0, fat: 99.9, fiber: 0, kcal: 899 },
   { ciqual: 17130, name: 'Huile de colza', category: 'Matières grasses', protein: 0, carbs: 0, fat: 100, fiber: 0, kcal: 900 },
@@ -249,7 +251,7 @@ export const FOOD_CATALOG: CatalogFood[] = [
   { ciqual: 31074, name: 'Chocolat noir 70 %', category: 'Produits sucrés', protein: 10.4, carbs: 26.9, fat: 46.3, fiber: 12.8, kcal: 591 },
   { ciqual: 31004, name: 'Chocolat au lait', category: 'Produits sucrés', protein: 7.5, carbs: 58.9, fat: 30.8, fiber: 2.9, kcal: 550 },
   { ciqual: 18100, name: 'Cacao en poudre sans sucres', category: 'Produits sucrés', protein: 22.4, carbs: 11.6, fat: 20.6, fiber: 29.5, kcal: 387 },
-  { ciqual: 13038, name: 'Compote de pomme', category: 'Produits sucrés', protein: 0.2, carbs: 25.8, fat: 0.2, fiber: 1.5, kcal: 107 },
+  { ciqual: 13038, name: 'Compote de pomme du commerce', category: 'Produits sucrés', protein: 0.2, carbs: 25.8, fat: 0.2, fiber: 1.5, kcal: 107 },
   { ciqual: 30995, name: 'Confiture de fraise allégée en sucres', category: 'Produits sucrés', protein: 0.3, carbs: 40.3, fat: 0.1, fiber: 1.4, kcal: 166 },
   // Sauces et condiments
   { ciqual: 11013, name: 'Moutarde', category: 'Sauces et condiments', protein: 6.9, carbs: 4.3, fat: 11.2, fiber: 0, kcal: 151 },

@@ -178,11 +178,11 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
       <section>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
           <h3 className="text-sm font-semibold">Repas</h3>
-          {dayKcal > 0 ? <p className="text-sm font-medium">Total des repas : {dayKcal} kcal</p> : null}
+          {dayKcal > 0 ? <p className="text-sm font-medium">Total des repas : environ {dayKcal} kcal</p> : null}
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
           Total calculé avec les macros, pour vous seul : il n’est ni dans l’espace du client, ni dans le PDF. Les aliments et
-          leurs macros, eux, sont visibles par le client dès que vous enregistrez.
+          leurs macros, eux, sont visibles par le client si vous choisissez de lui montrer les repas.
         </p>
         <div className="flex flex-col gap-4">
           {nutrition.meals.map((meal, mealIndex) => (
@@ -218,7 +218,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                       <label key={key} className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:w-20 sm:flex-none">
                         {label}
                         <Input
-                          className="px-2 text-foreground sm:px-2.5"
+                          className="px-1.5 text-foreground sm:px-2.5"
                           type="number"
                           min={0}
                           value={item[key]}
@@ -237,18 +237,18 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                   </div>
                 ))}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setPickerMeal(mealIndex)}>
+                  <Button className="h-11" variant="outline" onClick={() => setPickerMeal(mealIndex)}>
                     Choisir dans la bibliothèque
                   </Button>
                   <Button
                     variant="outline"
-                    size="sm"
+                    className="h-11"
                     onClick={() => updateMeal(mealIndex, { items: [...meal.items, { name: '', protein: 0, carbs: 0, fat: 0, fiber: 0 }] })}
                   >
                     + Aliment
                   </Button>
                   {meal.items.length > 0 ? (
-                    <p className="ml-auto text-sm font-semibold text-primary">Total du plat : {mealKcal(meal.items)} kcal</p>
+                    <p className="ml-auto text-sm font-semibold text-primary">Total du plat : environ {mealKcal(meal.items)} kcal</p>
                   ) : null}
                 </div>
               </div>

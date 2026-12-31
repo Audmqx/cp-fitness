@@ -42,7 +42,11 @@ export function FoodCatalogDialog({ foods, onClose, onAdd }: FoodCatalogDialogPr
         <DialogHeader>
           <DialogTitle>Aliments proposés</DialogTitle>
           <DialogDescription>
-            Valeurs pour 100 g, table Ciqual 2025 de l’Anses. Pour un produit de marque (skyr, whey, barre), recopiez plutôt
+            Valeurs pour 100 g, table{' '}
+            <a href="https://ciqual.anses.fr" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
+              Ciqual 2025 de l’Anses
+            </a>
+            . Pour un produit de marque (skyr, whey, barre), recopiez plutôt
             l’étiquette.
           </DialogDescription>
         </DialogHeader>

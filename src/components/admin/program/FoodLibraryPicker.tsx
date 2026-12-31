@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchLibrary } from '@/api/coachApi'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
   const [selected, setSelected] = useState<LibraryFood | null>(null)
   const [quantity, setQuantity] = useState('')
   const [added, setAdded] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -52,6 +53,8 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
     onAdd(item)
     setAdded(`${item.name} ajouté.`)
     setSelected(null)
+    setQuery('')
+    searchRef.current?.focus()
   }
 
   return (
@@ -59,7 +62,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Choisir un aliment</DialogTitle>
-          <DialogDescription>Touchez un aliment, indiquez la quantité, puis ajoutez-le au plat.</DialogDescription>
+          <DialogDescription>Touchez un aliment, indiquez la quantité, puis ajoutez-le au plat. Pesez-le dans l’état indiqué, cru ou cuit.</DialogDescription>
         </DialogHeader>
 
         {failed ? <p className="text-sm">Impossible de charger la bibliothèque. Fermez puis réessayez.</p> : null}
@@ -69,13 +72,14 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
             Votre bibliothèque ne contient aucun aliment. Ouvrez la page{' '}
             <Link to="/admin/library" target="_blank" className="text-primary underline underline-offset-4">
               Bibliothèque
-            </Link>{' '}
-            et ouvrez « Voir les aliments proposés », puis sur « Enregistrer ».
+            </Link>
+            , touchez « Voir les aliments proposés », ajoutez-les, puis cliquez sur « Enregistrer ». Revenez ensuite ici.
           </p>
         ) : null}
         {foods?.length ? (
           <>
             <Input
+              ref={searchRef}
               type="search"
               className="h-11 shrink-0"
               aria-label="Rechercher un aliment"
@@ -120,7 +124,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
                   Quantité ({unit})
                   <Input className="h-11 text-foreground" inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
                 </label>
-                <p className="flex-1 pb-3 text-sm font-medium">{item ? `${Math.round(energyKcal(item))} kcal` : 'Quantité à indiquer'}</p>
+                <p className="flex-1 pb-3 text-sm font-medium">{item ? `environ ${Math.round(energyKcal(item))} kcal` : 'Quantité à indiquer'}</p>
                 <Button type="submit" className="h-11" disabled={!item}>
                   Ajouter
                 </Button>
@@ -131,7 +135,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
 
         <DialogFooter className="items-center sm:justify-between">
           <p role="status" className="text-sm text-muted-foreground">
-            {added} Total du plat : {mealTotal} kcal
+            {added} Total du plat : environ {mealTotal} kcal
           </p>
           <Button variant="outline" className="h-11" onClick={onClose}>
             Fermer

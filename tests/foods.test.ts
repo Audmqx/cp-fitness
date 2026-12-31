@@ -11,6 +11,7 @@ import {
   mealKcal,
   missingFoods,
   toLibraryFood,
+  uncheckedFoods,
 } from '../src/lib/foods.ts'
 
 const food = (name: string, protein = 0, carbs = 0, fat = 0, fiber = 0, kcal = 0) => ({ name, category: '', protein, carbs, fat, fiber, kcal })
@@ -36,6 +37,7 @@ test('lit le poids dans le nom', () => {
   assert.equal(foodGrams('Fromage blanc 0 %'), 100)
   assert.equal(foodGrams('Banane (1)'), null)
   assert.equal(foodGrams('Miel 1 cs'), null)
+  assert.equal(foodGrams('Barre 20g protéines'), null)
 })
 
 test('calcule un aliment selon la quantité, puis le total du plat', () => {
@@ -44,7 +46,9 @@ test('calcule un aliment selon la quantité, puis le total du plat', () => {
   const chicken = itemFromFood(food('Blanc de poulet 150g', 45, 0, 3, 0, 207), 100)
   assert.equal(chicken.name, 'Blanc de poulet (100 g)')
   assert.equal(chicken.protein, 30)
-  assert.equal(itemFromFood(food('Avocat 1/2 (75g)', 1, 1, 15), 75).name, 'Avocat 1/2 (75 g)')
+  assert.equal(itemFromFood(food('Avocat 1/2 (75g)', 1, 1, 15), 75).name, 'Avocat (75 g)')
+  assert.equal(itemFromFood(food('Riz (100 g cru)', 7, 77), 80).name, 'Riz cru (80 g)')
+  assert.equal(itemFromFood(food('Pain (2 tranches, 60g)', 5, 26), 80).name, 'Pain (80 g)')
   assert.equal(itemFromFood(food('Banane (1)', 1, 24), 2).name, 'Banane (1) × 2')
   assert.equal(itemFromFood(food('Banane (1)', 1, 24), 2).carbs, 48)
   assert.equal(mealKcal([rice, chicken]), 370)
@@ -63,10 +67,13 @@ test('signale les valeurs éloignées, avec une correction seulement si l’alim
       index: 1,
       expectedKcal: 277,
       reference: 'Amandes',
-      suggestion: { protein: 6.8, carbs: 2.9, fat: 15.4, fiber: 3.8, kcal: 185 },
+      suggestion: { name: 'Amandes 30g', protein: 6.8, carbs: 2.9, fat: 15.4, fiber: 3.8, kcal: 185 },
     },
     { index: 2, expectedKcal: 249 },
   ])
+  const veal = checkFoods([food('Veau 150g', 60, 0, 5, 0, 285)])
+  assert.equal(veal[0].suggestion?.name, 'Veau, escalope crue (150 g)')
+  assert.equal(uncheckedFoods([food('Banane (1)'), food('Skyr'), food('Riz blanc cuit')]).length, 2)
 })
 
 test('ne propose que les aliments absents', () => {

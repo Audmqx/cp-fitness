@@ -49,6 +49,12 @@ export function FoodsCard({ foods, onChange }: FoodsCardProps) {
     .filter(({ food, index }) => index === openIndex || matchesFood(food, query))
   const visible = matches.filter(({ index }, position) => position < limit || index === openIndex)
 
+  function openDialog(next: 'catalog' | 'fixes') {
+    // Sur téléphone, un message encore affiché couvrirait les boutons de la fenêtre.
+    toast.dismiss()
+    setDialog(next)
+  }
+
   function addEmpty() {
     setQuery('')
     setLimit(PAGE_SIZE)
@@ -91,12 +97,12 @@ export function FoodsCard({ foods, onChange }: FoodsCardProps) {
             + Aliment
           </Button>
           {issues.length > 0 ? (
-            <Button variant="outline" className="h-11" onClick={() => setDialog('fixes')}>
+            <Button variant="outline" className="h-11" onClick={() => openDialog('fixes')}>
               Voir les valeurs à vérifier ({issues.length})
             </Button>
           ) : null}
           {missing.length > 0 ? (
-            <Button variant="outline" className="h-11" onClick={() => setDialog('catalog')}>
+            <Button variant="outline" className="h-11" onClick={() => openDialog('catalog')}>
               Voir les aliments proposés ({missing.length})
             </Button>
           ) : null}
