@@ -13,6 +13,8 @@ import {
   type ClientProfile,
   type ProgramData,
 } from '@/api/coachApi'
+import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
+import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
 import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
@@ -25,9 +27,8 @@ import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
 import { discardUnsavedChanges, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { normalizeProgram } from '@/lib/program-defaults'
 
-// Chargées à la demande : ces onglets embarquent chart.js/jsPDF, inutiles tant que le coach
+// Chargées à la demande : ces onglets embarquent chart.js, inutile tant que le coach
 // n'y clique pas.
-const ExportTab = lazy(() => import('@/components/admin/program/ExportTab').then((m) => ({ default: m.ExportTab })))
 const MonthlyBilanTab = lazy(() =>
   import('@/components/admin/program/MonthlyBilanTab').then((m) => ({ default: m.MonthlyBilanTab })),
 )
@@ -35,6 +36,9 @@ const ProgressTab = lazy(() => import('@/components/admin/program/ProgressTab').
 const WeeklyTrackingTab = lazy(() =>
   import('@/components/admin/program/WeeklyTrackingTab').then((m) => ({ default: m.WeeklyTrackingTab })),
 )
+
+/** Délai entre deux vérifications de l'accord santé, tant que le client n'a pas répondu. */
+const CONSENT_CHECK_MS = 10_000
 
 function TabFallback() {
   return <p className="text-sm text-muted-foreground">Chargement…</p>
@@ -50,6 +54,7 @@ export function ClientDetailPage() {
   const [profileDirty, setProfileDirty] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [askMeals, setAskMeals] = useState(false)
 
   const programDirty = useMemo(
     () => JSON.stringify(program) !== JSON.stringify(savedProgram),
@@ -76,6 +81,32 @@ export function ClientDetailPage() {
     load()
   }, [load])
 
+  // Pendant l'appel du bilan, le coach attend la réponse du client : l'afficher seule, sans toucher à sa saisie.
+  const consentStatus = client?.healthConsent.status
+  useEffect(() => {
+    if (consentStatus !== 'pending') return
+    let stopped = false
+    const timer = window.setInterval(() => {
+      if (document.hidden) return
+      fetchClient(clientId)
+        .then(({ client: fresh }) => {
+          if (stopped || fresh.healthConsent.status === 'pending') return
+          const { healthConsent } = fresh
+          const granted = healthConsent.status === 'granted'
+          setClient((current) =>
+            current ? { ...current, healthConsent, ...(granted ? {} : { heightCm: null, weightKg: null }) } : current,
+          )
+          if (granted) toast.success('Le client a donné son accord santé : vous pouvez remplir ces informations.')
+          else toast.warning('Le client a refusé : aucune information de santé ne peut être notée.')
+        })
+        .catch(() => undefined)
+    }, CONSENT_CHECK_MS)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [clientId, consentStatus])
+
   function handleProgramChange(patch: Partial<ProgramData>) {
     setProgram((prev) => (prev ? { ...prev, ...patch } : prev))
   }
@@ -91,19 +122,30 @@ export function ClientDetailPage() {
     }
   }
 
-  async function handleSaveProgram() {
+  function handleSaveClick() {
+    if (program && showsNewMeals(program, savedProgram)) setAskMeals(true)
+    else void handleSaveProgram(true)
+  }
+
+  async function handleSaveProgram(showMeals: boolean) {
     if (!program) return
+    setAskMeals(false)
     setSaving(true)
     try {
-      const { program: data, healthConsent } = await saveProgram(clientId, program)
+      const { program: data, healthConsent } = await saveProgram(
+        clientId,
+        showMeals ? program : withMeals(program, unchangedMeals(program, savedProgram)),
+      )
       const saved = normalizeProgram(data)
       setSavedProgram(saved)
       // Garder ce qui a été tapé pendant l'enregistrement.
-      setProgram((current) => (current === program ? saved : current))
+      // Les repas non montrés restent à l'écran, comme modification non enregistrée.
+      const shown = showMeals ? saved : withMeals(saved, program.nutrition.meals)
+      setProgram((current) => (current === program ? shown : current))
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
       setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
-      notifySaved('Programme enregistré.', healthConsent)
+      notifySaved(showMeals ? 'Programme enregistré.' : 'Enregistré. Le client ne voit pas les repas nouveaux ou modifiés.', healthConsent)
     } catch {
       toast.error("Échec de l'enregistrement du programme.")
     } finally {
@@ -185,11 +227,15 @@ export function ClientDetailPage() {
           <Button variant="destructive" size="sm" onClick={handleDelete}>
             Supprimer
           </Button>
-          <Button size="sm" onClick={handleSaveProgram} disabled={saving}>
+          <Button size="sm" onClick={handleSaveClick} disabled={saving}>
             {saving ? 'Enregistrement…' : 'Enregistrer'}
           </Button>
         </div>
       </div>
+
+      {askMeals ? (
+        <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram(showMeals)} />
+      ) : null}
 
       <Tabs defaultValue="profile">
         <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
@@ -205,7 +251,6 @@ export function ClientDetailPage() {
           <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>
           <TabsTrigger value="onerm">1RM</TabsTrigger>
           <TabsTrigger value="history">Historique</TabsTrigger>
-          <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
         {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}
         <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden">
@@ -256,11 +301,6 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="history">
           <WorkoutHistoryTab clientId={clientId} />
-        </TabsContent>
-        <TabsContent value="export">
-          <Suspense fallback={<TabFallback />}>
-            <ExportTab client={client} program={program} />
-          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

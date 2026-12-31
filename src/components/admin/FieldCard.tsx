@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
 export interface CardField<K extends string> {
@@ -8,18 +9,20 @@ export interface CardField<K extends string> {
   /** Largeur de la case dans la fiche (grille de 6 colonnes), par exemple `col-span-2`. */
   span: string
   type?: 'number'
+  multiline?: boolean
 }
 
 interface FieldCardProps<K extends string> {
   title: string
   actions: ReactNode
+  footer?: ReactNode
   fields: CardField<K>[]
   values: Record<K, string | number>
   onChange: (key: K, value: string) => void
 }
 
 /** Une ligne de tableau présentée en fiche, pour les écrans trop étroits. */
-export function FieldCard<K extends string>({ title, actions, fields, values, onChange }: FieldCardProps<K>) {
+export function FieldCard<K extends string>({ title, actions, footer, fields, values, onChange }: FieldCardProps<K>) {
   return (
     <li className="rounded-lg border bg-muted/30 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -30,15 +33,24 @@ export function FieldCard<K extends string>({ title, actions, fields, values, on
         {fields.map((field) => (
           <label key={field.key} className={cn('flex min-w-0 flex-col gap-1 text-xs text-muted-foreground', field.span)}>
             {field.label}
-            <Input
-              className="text-foreground"
-              type={field.type}
-              value={values[field.key]}
-              onChange={(event) => onChange(field.key, event.target.value)}
-            />
+            {field.multiline ? (
+              <Textarea
+                className="text-foreground"
+                value={values[field.key]}
+                onChange={(event) => onChange(field.key, event.target.value)}
+              />
+            ) : (
+              <Input
+                className="text-foreground"
+                type={field.type}
+                value={values[field.key]}
+                onChange={(event) => onChange(field.key, event.target.value)}
+              />
+            )}
           </label>
         ))}
       </div>
+      {footer}
     </li>
   )
 }
