@@ -1,9 +1,14 @@
 import { ChevronDown, Clock } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { adaptedDay, type DayNeeds } from '@/lib/meal-portions'
 import { dayNumber, exampleDay, MEAL_GOALS, recipeView, type MealGoal } from '@/lib/meals'
 
-/** Journée type du jour, en lecture seule. Le coach choisit l'objectif ; les repas sont les mêmes pour tous. */
-export function ExampleDay({ goal }: { goal: MealGoal }) {
+/** Journée type du jour, en lecture seule. Le coach choisit l'objectif et, s'il le veut, des quantités adaptées (`needs`). */
+export function ExampleDay({ goal, needs }: { goal: MealGoal; needs?: DayNeeds | null }) {
+  const day = exampleDay(dayNumber(new Date()))
+  const recipes = day.map(({ recipe }) => recipe)
+  const meals = needs ? adaptedDay(recipes, needs).views : recipes.map((recipe) => recipeView(recipe, goal))
+
   return (
     <section className="flex max-w-4xl flex-col gap-4">
       <div>
@@ -13,7 +18,11 @@ export function ExampleDay({ goal }: { goal: MealGoal }) {
 
       <div className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
         <p>
-          <span className="font-medium">Un exemple général, le même pour tous ceux qui ont cet objectif, non calculé pour vous.</span>{' '}
+          <span className="font-medium">
+            {needs
+              ? 'Un exemple, avec des quantités estimées d’après votre profil et les réglages de votre coach.'
+              : 'Un exemple général, le même pour tous ceux qui ont cet objectif, non calculé pour vous.'}
+          </span>{' '}
           Pour vous inspirer, sans obligation ni résultat garanti. Votre coach est éducateur sportif, pas diététicien.
         </p>
         <p>
@@ -27,8 +36,8 @@ export function ExampleDay({ goal }: { goal: MealGoal }) {
       </p>
 
       <div className="grid items-start gap-2 md:grid-cols-2">
-        {exampleDay(dayNumber(new Date())).map(({ slot, recipe }) => {
-          const { title, time, ingredients, steps, allergens } = recipeView(recipe, goal)
+        {meals.map(({ title, time, ingredients, steps, allergens }, index) => {
+          const { slot } = day[index]
           return (
             <Card key={slot}>
               <CardHeader>
@@ -69,7 +78,8 @@ export function ExampleDay({ goal }: { goal: MealGoal }) {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Quantités pour un adulte de gabarit moyen, poids crus sauf conserves : servez-vous plus ou moins selon votre faim.
+        {needs ? 'Quantités estimées, pas une ration à suivre au gramme près' : 'Quantités pour un adulte de gabarit moyen'}. Poids
+        crus sauf conserves : servez-vous plus ou moins selon votre faim.
       </p>
       <p className="text-sm text-muted-foreground">
         En cuisine : lavez mains, fruits et légumes. Une planche et un couteau pour la viande et le poisson crus, d’autres pour le

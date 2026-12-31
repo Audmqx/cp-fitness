@@ -60,8 +60,8 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
             Dès que vous cliquez sur Enregistrer, le client voit les règles, les compléments et la journée type. Pour les repas nouveaux ou
-            modifiés, le site vous demande d’abord. Avant l’avis d’un juriste, n’enregistrez et n’envoyez ni repas
-            personnalisé, ni dose de complément : le conseil nutritionnel habituel peut relever du métier de diététicien.
+            modifiés, le site vous demande d’abord. Sans l’accord écrit d’un juriste et de votre assureur, n’enregistrez
+            et n’envoyez ni repas personnalisé, ni quantités adaptées, ni dose de complément : le conseil nutritionnel habituel peut relever du métier de diététicien.
           </li>
           <li>
             Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
@@ -72,14 +72,12 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
       </section>
 
       <ExampleDaySetting
-        profile={{
-          weightKg: client.weightKg ?? 0,
-          heightCm: client.heightCm ?? 0,
-          age: client.age ?? 0,
-          healthTags: program.healthAnamnesis.tags,
-        }}
-        value={nutrition.exampleDay ?? null}
-        onChange={(exampleDay) => update({ exampleDay })}
+        key={`example-${client.id}`}
+        client={client}
+        healthTags={program.healthAnamnesis.tags}
+        goal={nutrition.exampleDay ?? null}
+        needs={nutrition.exampleDayNeeds ?? null}
+        onChange={(exampleDay, exampleDayNeeds) => update({ exampleDay, exampleDayNeeds })}
       />
 
       <section>

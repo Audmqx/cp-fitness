@@ -7,7 +7,7 @@ use App\Models\Client;
 /**
  * Données de santé contenues dans le dossier d'un client (article 9 du RGPD) :
  * anamnèse santé, douleurs, bilan postural, allergies, tests physiques, poids, taille, mensurations,
- * mesures et tests suivis dans le temps, calories et macros du jour (calculées avec le poids), bilan mensuel (sommeil, énergie…), fatigue et commentaires
+ * mesures et tests suivis dans le temps, calories et macros du jour et quantités de la journée type (calculées avec le poids), bilan mensuel (sommeil, énergie…), fatigue et commentaires
  * du suivi hebdo.
  */
 class HealthData
@@ -27,6 +27,8 @@ class HealthData
         $program['nutritionAnamnesis']['allergies'] = $source['nutritionAnamnesis']['allergies'] ?? [];
         $program['physicalTests'] = $source['physicalTests'] ?? ProgramDefaults::emptyData()['physicalTests'];
         $program['nutrition']['macros'] = $source['nutrition']['macros'] ?? ProgramDefaults::emptyData()['nutrition']['macros'];
+
+        $program['nutrition']['exampleDayNeeds'] = $source['nutrition']['exampleDayNeeds'] ?? null;
 
         foreach ($program['weeklyTracking']['weeks'] ?? [] as $index => $week) {
             $stored = $source['weeklyTracking']['weeks'][$index] ?? [];

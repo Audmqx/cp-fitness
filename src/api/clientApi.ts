@@ -1,4 +1,5 @@
 import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, SESSION_EXPIRED } from './http'
+import type { DayNeeds } from '@/lib/meal-portions'
 import type { MeasureLog, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { LastPerformance } from '@/lib/workout'
@@ -16,7 +17,10 @@ export interface ClientProgramView {
   // Les champs facultatifs sont absents d'un programme gardé hors ligne par une ancienne version.
   phases?: ProgramData['phases']
   weeklySchedule?: ProgramData['weeklySchedule']
-  nutrition?: Omit<ProgramData['nutrition'], 'macros'> & { macros: Partial<ProgramData['nutrition']['macros']> | null }
+  nutrition?: Omit<ProgramData['nutrition'], 'macros' | 'exampleDayNeeds'> & {
+    macros: Partial<ProgramData['nutrition']['macros']> | null
+    exampleDayNeeds?: DayNeeds | null
+  }
   loadProgress?: ProgramData['loadProgress']
   /** null : pas d'accord santé en cours. */
   measureLog?: MeasureLog | null

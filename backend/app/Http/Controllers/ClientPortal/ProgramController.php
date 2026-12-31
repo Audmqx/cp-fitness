@@ -15,6 +15,7 @@ class ProgramController extends Controller
     {
         $client = $request->user();
         $data = optional($client->program)->data ?? [];
+        $exampleDay = $this->exampleDay($client, $data);
 
         return response()->json([
             'client' => ['name' => $client->name],
@@ -29,7 +30,8 @@ class ProgramController extends Controller
                 'meals' => $data['nutrition']['meals'] ?? [],
                 'rules' => $data['nutrition']['rules'] ?? [],
                 'supplements' => $data['nutrition']['supplements'] ?? [],
-                'exampleDay' => $this->exampleDay($client, $data),
+                'exampleDay' => $exampleDay,
+                'exampleDayNeeds' => $exampleDay === null ? null : $this->exampleDayNeeds($client, $data),
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
             'measureLog' => $client->hasHealthConsent() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,
@@ -51,6 +53,20 @@ class ProgramController extends Controller
         $metabolic = in_array('metabo', $data['healthAnamnesis']['tags'] ?? [], true);
 
         return (int) $client->age >= 18 && ! $lowWeight && ! $metabolic && in_array($goal, ['perte', 'masse'], true) ? $goal : null;
+    }
+
+    /**
+     * Calories et protéines visées par les quantités adaptées, sans le poids ni les réglages. Null : quantités générales.
+     * Jamais sans accord santé, ni avec un problème de santé noté autre qu'une gêne articulaire.
+     */
+    private function exampleDayNeeds(Client $client, array $data): ?array
+    {
+        $kcal = (int) ($data['nutrition']['exampleDayNeeds']['kcal'] ?? 0);
+        $protein = (int) ($data['nutrition']['exampleDayNeeds']['protein'] ?? 0);
+        $issues = array_diff($data['healthAnamnesis']['tags'] ?? [], ['ortho']);
+        $plausible = $kcal >= 1000 && $kcal <= 7000 && $protein >= 30 && $protein <= 500;
+
+        return $plausible && $issues === [] && $client->hasHealthConsent() ? ['kcal' => $kcal, 'protein' => $protein] : null;
     }
 
     /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */
