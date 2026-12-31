@@ -9,6 +9,9 @@ import { useHealthConsent } from '@/stores/useHealthConsent'
 const ERASE_WARNING =
   'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, objectifs de calories, protéines, glucides et lipides, tests cardio, sommeil, énergie, fatigue, ressenti) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
 
+const REFUSE_WARNING =
+  'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que les commentaires et les notes de vos séances. Confirmer votre refus ?'
+
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
@@ -20,7 +23,7 @@ const DETAILS = [
   },
   {
     title: 'Combien de temps',
-    text: 'Pendant votre accompagnement, puis 3 mois, ou jusqu’à ce que vous retiriez votre accord.',
+    text: 'Pendant votre accompagnement, puis 3 mois. Si vous ne donnez pas suite au bilan, 3 mois au plus après l’appel. Si vous retirez votre accord avant, elles sont effacées aussitôt.',
   },
   {
     title: 'Qui y a accès',
@@ -45,7 +48,7 @@ export function HealthConsentPage() {
   }, [load])
 
   async function handleAnswer(granted: boolean) {
-    if (!granted && !window.confirm(ERASE_WARNING)) return
+    if (!granted && !window.confirm(status === 'granted' ? ERASE_WARNING : REFUSE_WARNING)) return
     setSaving(true)
     try {
       await answer(granted)

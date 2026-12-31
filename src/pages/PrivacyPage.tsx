@@ -14,9 +14,11 @@ export function PrivacyPage() {
       <LegalSection title="Quelles données, et pourquoi ?">
         <ul>
           <li>
-            <strong>Vous prenez contact</strong> (WhatsApp, message Instagram, téléphone, e-mail) : vos coordonnées et votre message
-            servent à vous répondre et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
-            demande avant un contrat.
+            <strong>Vous prenez contact</strong> (WhatsApp, message Instagram ou e-mail, puis appel pour le bilan) : vos coordonnées et votre
+            message (objectif, niveau, rythme, date de début souhaitée, ville, disponibilités) servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
+            demande avant un contrat. Pour parler de votre santé pendant cet appel, Charles vous envoie d’abord un lien :
+            vous créez votre espace client et vous acceptez ou refusez l’utilisation de vos données de santé. Rien n’est
+            noté sur votre santé avant votre accord explicite. Ouvrir cet espace ne vous engage pas à devenir client.
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
@@ -58,7 +60,11 @@ export function PrivacyPage() {
 
       <LegalSection title="Combien de temps sont-elles conservées ?">
         <ul>
-          <li>Demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>Messages et e-mails d’une demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>
+            Espace ouvert pour le bilan, sans suite de votre part : supprimé en entier, données de santé comprises, au
+            plus tard 3 mois après l’appel, ou dès que vous le demandez.
+          </li>
           <li>Compte client, programmes et suivi : pendant l’accompagnement, puis 1 an.</li>
           <li>
             Données de santé : pendant l’accompagnement, puis 3 mois, ou jusqu’au retrait de votre consentement.
@@ -75,8 +81,16 @@ export function PrivacyPage() {
           <li>le prestataire technique chargé de la maintenance du site ;</li>
           <li>Abby, le logiciel de facturation, et l’administration, pour les obligations légales ;</li>
           <li>
-            WhatsApp et Instagram (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y
-            envoyer des informations de santé.
+            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Le bouton du site ouvre
+            WhatsApp avec un message à compléter : rien n’est transmis à WhatsApp avant votre clic. À ce moment-là,
+            WhatsApp reçoit votre adresse IP et le modèle de message ; Charles, lui, ne reçoit rien tant que vous
+            n’avez pas envoyé le message. Il voit ensuite votre numéro et votre nom de profil. WhatsApp traite aussi
+            des données pour son propre compte, selon ses règles. Évitez d’y envoyer des informations de santé. Vous
+            pouvez écrire par e-mail à la place.
+          </li>
+          <li>
+            Instagram (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
+            informations de santé.
           </li>
         </ul>
       </LegalSection>

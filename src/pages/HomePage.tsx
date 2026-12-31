@@ -1,15 +1,28 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowUpRight, ChevronDown, History, MessageCircle, Phone, Timer } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, History, Mail, MessageCircle, Timer } from 'lucide-react'
 import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
 import { SiteFooter } from '@/components/SiteFooter'
+import { LEGAL_INFO } from '@/lib/legal-info'
 import charlesHeroVideo from '@/assets/charles-hero.mp4'
 
-const PHONE_DISPLAY = '06 33 57 06 15'
-const PHONE_HREF = 'tel:+33633570615'
-const WHATSAPP_HREF = `https://wa.me/33633570615?text=${encodeURIComponent(
-  'Bonjour Charles, je souhaite réserver mon bilan offert.',
+const CONTACT_GREETING = 'Bonjour Charles, je souhaite réserver mon bilan offert par téléphone.'
+// De quoi trier les demandes et préparer le bilan. Aucune question de santé : elle se pose plus tard, avec accord explicite.
+const CONTACT_FIELDS = [
+  'Mon objectif : ',
+  'Mon niveau (débutant, intermédiaire, confirmé) : ',
+  'Séances possibles par semaine : ',
+  'Je voudrais commencer (maintenant, dans le mois, plus tard) : ',
+  'Ma ville : ',
+  'Mes disponibilités pour l’appel : ',
+]
+const WHATSAPP_HREF = `https://wa.me/${LEGAL_INFO.phone.replace(/\s/g, '').replace(/^0/, '33')}?text=${encodeURIComponent(
+  [CONTACT_GREETING, '', ...CONTACT_FIELDS].join('\n'),
+)}`
+// Par e-mail, Charles n'a pas le numéro de la personne : il faut le demander pour pouvoir l'appeler.
+const EMAIL_HREF = `mailto:contact@cp-coaching.fr?subject=${encodeURIComponent('Mon bilan offert')}&body=${encodeURIComponent(
+  [CONTACT_GREETING, '', 'Mon numéro de téléphone : ', ...CONTACT_FIELDS].join('\r\n'),
 )}`
 
 function ContactButtons() {
@@ -23,17 +36,20 @@ function ContactButtons() {
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           <MessageCircle className="size-5" aria-hidden />
-          Réserver mon bilan offert
+          Mon bilan offert sur WhatsApp
         </a>
         <a
-          href={PHONE_HREF}
+          href={EMAIL_HREF}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border px-6 text-base font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary hover:text-primary"
         >
-          <Phone className="size-4" aria-hidden />
-          {PHONE_DISPLAY}
+          <Mail className="size-4" aria-hidden />
+          contact@cp-coaching.fr
         </a>
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">Réservation sur WhatsApp. 20 à 30 minutes, sans engagement.</p>
+      <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
+        Bilan offert, sans engagement : complétez le message déjà préparé, même en quelques mots. Charles vous appelle
+        ensuite à l’heure convenue, pour 15 à 30 minutes. Pas d’information de santé dans le message, merci.
+      </p>
     </div>
   )
 }
@@ -97,7 +113,7 @@ const PILLARS = [
   {
     number: '01',
     title: 'Votre bilan offert',
-    text: '20 à 30 minutes pour parler de vos objectifs, de votre niveau et de vos contraintes.',
+    text: 'Un appel de 15 à 30 minutes, sur rendez-vous, pour parler de vos objectifs, de votre niveau et de vos contraintes.',
   },
   {
     number: '02',
@@ -152,7 +168,7 @@ const FAQ = [
   {
     question: 'Comment se passe le bilan offert ?',
     answer:
-      'Vous échangez 20 à 30 minutes avec Charles sur vos objectifs, votre niveau et vos disponibilités. Il vous explique ensuite l’accompagnement qui vous correspond. Vous restez libre de donner suite ou non.',
+      'Par téléphone, sur rendez-vous. Vous envoyez un message, vous choisissez une heure ensemble, puis Charles vous appelle. Vous échangez 15 à 30 minutes sur vos objectifs, votre niveau et vos disponibilités. Pour parler de votre santé, il vous envoie d’abord un lien pour recueillir votre accord. Il vous explique ensuite l’accompagnement qui vous correspond. Vous restez libre de donner suite ou non.',
   },
   {
     question: 'Où se déroulent les séances ?',
@@ -352,16 +368,8 @@ export function HomePage() {
           <motion.div
             {...fadeUp}
             transition={{ ...fadeUp.transition, delay: 0.2 }}
-            className="relative z-10 mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
+            className="relative z-10 mt-8"
           >
-            <a
-              href="mailto:contact@cp-coaching.fr"
-              className="group inline-flex items-center gap-2 text-base font-medium text-foreground transition-colors hover:text-primary"
-            >
-              contact@cp-coaching.fr
-              <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </a>
-            <span className="hidden text-border sm:inline">/</span>
             <Link
               to="/login"
               className="group inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-primary"
