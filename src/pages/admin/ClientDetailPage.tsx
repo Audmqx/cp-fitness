@@ -136,7 +136,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, calories et macros du jour, tests cardio, bilan mensuel, fatigue) et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, mesures et tests de l’onglet Progression, calories et macros du jour, tests physiques, bilan mensuel, fatigue) et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -238,7 +238,7 @@ export function ClientDetailPage() {
         </TabsContent>
         <TabsContent value="progress">
           <Suspense fallback={<TabFallback />}>
-            <ProgressTab program={program} onChange={handleProgramChange} />
+            <ProgressTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
         <TabsContent value="tracking">

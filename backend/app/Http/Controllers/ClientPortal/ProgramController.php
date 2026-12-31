@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ClientPortal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Services\MeasureLog;
 use Illuminate\Http\Request;
 
 class ProgramController extends Controller
@@ -19,7 +20,7 @@ class ProgramController extends Controller
             'client' => ['name' => $client->name],
             'coach' => ['name' => $client->coach->name, 'phone' => $client->coach->phone],
             'sessions' => $data['sessions'] ?? [],
-            // Liste volontairement fermée : le reste du dossier (santé, bilans) reste chez le coach.
+            // Liste volontairement fermée : le reste du dossier (antécédents, douleurs, bilans) reste chez le coach.
             'phases' => $data['phases'] ?? [],
             'weeklySchedule' => $data['weeklySchedule'] ?? [],
             'nutrition' => [
@@ -29,6 +30,7 @@ class ProgramController extends Controller
                 'supplements' => $data['nutrition']['supplements'] ?? [],
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
+            'measureLog' => $client->hasHealthConsent() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,
             'lastPerformances' => $this->lastPerformances($client),
         ]);
     }

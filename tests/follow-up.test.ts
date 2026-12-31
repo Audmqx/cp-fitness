@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { macroTargets, phaseWeeks, progressLines, toNumber } from '../src/lib/follow-up.ts'
+import { chartTicks, macroTargets, phaseWeeks, progressLines, toNumber } from '../src/lib/follow-up.ts'
 
 const phase = (weeks: number) => ({ label: '', weeks, description: '', intensityPct: 0, color: '' })
 
@@ -14,7 +14,7 @@ test('garde le numéro de semaine quand une valeur manque', () => {
     { label: 'Vide', values: [null], color: '' },
   ]
   assert.deepEqual(progressLines(lines), [
-    { label: 'Squat', points: [{ week: 1, value: 60 }, { week: 3, value: 65 }] },
+    { label: 'Squat', unit: '', points: [{ x: 1, label: 'Semaine 1', value: 60 }, { x: 3, label: 'Semaine 3', value: 65 }] },
   ])
 })
 
@@ -27,4 +27,13 @@ test('lit les nombres à virgule des anciens dossiers', () => {
   assert.equal(toNumber('22,5'), 22.5)
   assert.equal(toNumber(''), null)
   assert.equal(toNumber('abc'), null)
+})
+
+test('donne des graduations rondes sans exagérer les petites différences', () => {
+  assert.deepEqual(chartTicks([90, 80]), [80, 85, 90])
+  // 200 g d'écart : l'échelle couvre au moins 5 % du poids.
+  const ticks = chartTicks([80, 79.8])
+  assert.ok(ticks[0] <= 78 && ticks[ticks.length - 1] >= 81.8)
+  assert.ok(chartTicks([0]).length > 1)
+  assert.ok(chartTicks([-5, 3]).some((tick) => tick === 0))
 })

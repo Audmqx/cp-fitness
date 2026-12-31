@@ -190,7 +190,7 @@ class ClientJourneyTest extends TestCase
             $response->assertJsonPath($key, $value);
         }
         $this->assertEqualsCanonicalizing(
-            ['client', 'coach', 'sessions', 'lastPerformances', ...array_keys($shown)],
+            ['client', 'coach', 'sessions', 'measureLog', 'lastPerformances', ...array_keys($shown)],
             array_keys($response->json()),
         );
         $this->api('PUT', '/client/program', $shown, $token)->assertStatus(405);
