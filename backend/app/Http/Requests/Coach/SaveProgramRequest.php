@@ -29,6 +29,18 @@ class SaveProgramRequest extends FormRequest
             'nutrition' => ['present', 'array'],
             'weeklyTracking' => ['present', 'array'],
             'loadProgress' => ['present', 'array'],
+            // Facultatif, comme `metabolism`.
+            'measureLog' => ['sometimes', 'array'],
+            'measureLog.metrics' => ['sometimes', 'array', 'max:60'],
+            'measureLog.metrics.*.id' => ['required', 'string', 'max:60', 'distinct'],
+            'measureLog.metrics.*.label' => ['nullable', 'string', 'max:120'],
+            'measureLog.metrics.*.unit' => ['nullable', 'string', 'max:30'],
+            'measureLog.metrics.*.group' => ['required', 'in:body,test'],
+            'measureLog.metrics.*.hidden' => ['sometimes', 'boolean'],
+            'measureLog.records' => ['sometimes', 'array', 'max:1000'],
+            'measureLog.records.*.date' => ['nullable', 'date_format:Y-m-d'],
+            'measureLog.records.*.values' => ['present', 'array'],
+            'measureLog.records.*.values.*' => ['nullable', 'numeric'],
             'wellbeing' => ['present', 'array'],
             'monthlyMetrics' => ['present', 'array'],
         ];

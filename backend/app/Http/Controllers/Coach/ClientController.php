@@ -126,9 +126,11 @@ class ClientController extends Controller
 
             $stored = $client->program?->data ?? ProgramDefaults::emptyData();
 
-            // Niveaux d'activité non envoyés : garder ceux déjà enregistrés.
-            if (! isset($data['metabolism']) && isset($stored['metabolism'])) {
-                $data['metabolism'] = $stored['metabolism'];
+            // Niveaux d'activité ou mesures non envoyés : garder ceux déjà enregistrés.
+            foreach (['metabolism', 'measureLog'] as $key) {
+                if (! isset($data[$key]) && isset($stored[$key])) {
+                    $data[$key] = $stored[$key];
+                }
             }
 
             // Sans accord du client, les données de santé envoyées sont ignorées.

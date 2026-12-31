@@ -36,6 +36,9 @@ export function PhysicalTestsTab({ client, program, onChange }: PhysicalTestsTab
 
   return (
     <div className="flex flex-col gap-6">
+      <p className="text-sm text-muted-foreground">
+        Visibles par vous seul. Un test chiffré que vous referez plus tard se note dans l’onglet « Progression » : le client en verra la courbe.
+      </p>
       <section>
         <h3 className="mb-2 text-sm font-semibold">Test cardiovasculaire</h3>
         <HealthConsentGate consent={client.healthConsent}>
@@ -116,6 +119,8 @@ export function PhysicalTestsTab({ client, program, onChange }: PhysicalTestsTab
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Tests de force fonctionnelle</h3>
+        <HealthConsentGate consent={client.healthConsent}>
+        <div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -200,6 +205,8 @@ export function PhysicalTestsTab({ client, program, onChange }: PhysicalTestsTab
         >
           + Ajouter un test
         </Button>
+        </div>
+        </HealthConsentGate>
       </section>
     </div>
   )

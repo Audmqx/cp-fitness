@@ -78,6 +78,23 @@ export interface ProgramSession {
   blocks: ProgramBlock[]
 }
 
+export type MeasureGroup = 'body' | 'test'
+
+export interface MeasureMetric {
+  id: string
+  label: string
+  unit: string
+  group: MeasureGroup
+  /** Gardée chez le coach : jamais envoyée au client. */
+  hidden?: boolean
+}
+
+export interface MeasureLog {
+  metrics: MeasureMetric[]
+  /** Un relevé par date ; `values` : identifiant de la mesure → valeur. */
+  records: { date: string; values: Record<string, number | null> }[]
+}
+
 export interface ProgramData {
   objectives: {
     primary: string
@@ -123,6 +140,7 @@ export interface ProgramData {
     weeks: { daysDone: boolean[]; fatigueScore: number; comment: string }[]
   }
   loadProgress: { label: string; values: (number | null)[]; color: string }[]
+  measureLog: MeasureLog
   wellbeing: Record<string, { initial: number; current: number }>
   monthlyMetrics: { label: string; start: number; current: number; unit: string; step: number; direction: string }[]
 }
