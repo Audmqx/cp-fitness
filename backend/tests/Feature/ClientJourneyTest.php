@@ -46,7 +46,7 @@ class ClientJourneyTest extends TestCase
     /** @return array{id: int, invite: string} */
     private function inviteClient(string $coachToken): array
     {
-        $response = $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'email' => 'client@example.com'], $coachToken)
+        $response = $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'email' => 'client@example.com', 'age' => 30], $coachToken)
             ->assertOk();
 
         return ['id' => $response->json('client.id'), 'invite' => basename($response->json('inviteLink'))];
@@ -194,6 +194,37 @@ class ClientJourneyTest extends TestCase
             array_keys($response->json()),
         );
         $this->api('PUT', '/client/program', $shown, $token)->assertStatus(405);
+    }
+
+    public function test_a_minor_needs_the_parents_agreement(): void
+    {
+        $coach = $this->coachToken();
+        $minor = ['name' => 'Jeune Test', 'age' => 16];
+
+        $this->api('POST', '/coach/clients', ['name' => 'Sans âge'], $coach)->assertJsonValidationErrors('age');
+        $this->api('POST', '/coach/clients', $minor, $coach)->assertJsonValidationErrors('parentalConsent');
+        $this->api('POST', '/coach/clients', [...$minor, 'parentalConsent' => false], $coach)->assertJsonValidationErrors('parentalConsent');
+        $created = $this->api('POST', '/coach/clients', [...$minor, 'parentalConsent' => true], $coach)->assertOk();
+
+        // Fiche déjà mineure : pas de nouvelle confirmation. Fiche d'adulte qui devient mineure : confirmation.
+        $this->api('PUT', '/coach/clients/'.$created->json('client.id'), $minor, $coach)->assertOk();
+        $adult = $this->inviteClient($coach);
+        $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 16], $coach)->assertJsonValidationErrors('parentalConsent');
+        $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 16, 'parentalConsent' => true], $coach)->assertOk();
+    }
+
+    public function test_a_minor_never_sees_supplements(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $token = $this->activate($client['invite'])->assertOk()->json('token');
+        $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
+        $program['nutrition']['supplements'] = [['name' => 'Créatine', 'dose' => '3 g', 'timing' => '', 'note' => '']];
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonCount(1, 'nutrition.supplements');
+        $this->api('PUT', '/coach/clients/'.$client['id'], ['age' => 16, 'parentalConsent' => true], $coach)->assertOk();
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('nutrition.supplements', []);
     }
 
     public function test_deleting_a_client_deletes_their_data(): void

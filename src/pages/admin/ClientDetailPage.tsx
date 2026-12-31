@@ -13,6 +13,8 @@ import {
   type ClientProfile,
   type ProgramData,
 } from '@/api/coachApi'
+import { MinorRules } from '@/components/admin/MinorRules'
+import { isMinor } from '@/lib/minors'
 import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
 import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
@@ -236,6 +238,8 @@ export function ClientDetailPage() {
       {askMeals ? (
         <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram(showMeals)} />
       ) : null}
+
+      {isMinor(client.age) ? <MinorRules /> : null}
 
       <Tabs defaultValue="profile">
         <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">

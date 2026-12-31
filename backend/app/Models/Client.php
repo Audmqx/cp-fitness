@@ -79,6 +79,16 @@ class Client extends Authenticatable
         return $this->healthConsents()->latest('id')->first();
     }
 
+    public static function isMinorAge(mixed $age): bool
+    {
+        return is_numeric($age) && $age < 18;
+    }
+
+    public function isMinor(): bool
+    {
+        return self::isMinorAge($this->age);
+    }
+
     public function hasHealthConsent(): bool
     {
         $consent = $this->latestHealthConsent();

@@ -8,13 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
+import { isMinor } from '@/lib/minors'
 import { HEALTH_TAGS, SMOKING_OPTIONS } from '@/lib/protocols'
 
 interface ProfileTabProps {
   client: ClientProfile
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
-  onSaveClient: (payload: Partial<ClientProfile>) => Promise<ClientProfile>
+  onSaveClient: (payload: Partial<ClientProfile> & { parentalConsent?: true }) => Promise<ClientProfile>
   onDirtyChange: (dirty: boolean) => void
   onEraseHealthData: () => Promise<void>
 }
@@ -64,6 +65,8 @@ export function ProfileTab({
   }
 
   async function handleSaveClient() {
+    const becomesMinor = isMinor(Number(form.age)) && !isMinor(client.age)
+    if (becomesMinor && !window.confirm('Client mineur : avez-vous l’accord parental signé, sur papier ?')) return
     setSavingClient(true)
     try {
       const updated = await onSaveClient({
@@ -72,6 +75,7 @@ export function ProfileTab({
         phone: form.phone || null,
         sex: form.sex || null,
         age: form.age ? Number(form.age) : null,
+        ...(becomesMinor ? { parentalConsent: true as const } : {}),
         heightCm: form.heightCm ? Number(form.heightCm) : null,
         weightKg: form.weightKg ? Number(form.weightKg) : null,
         level: form.level || null,

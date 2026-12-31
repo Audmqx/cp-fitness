@@ -118,7 +118,7 @@ Auth client (guard `sanctum`, ability `client`):
 
 Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients` → liste `[{id,name,email,status,level,updatedAt}]`
-- `POST /api/coach/clients` `{name,email,phone,sex,age,level,programDurationWeeks}` → crée + génère `inviteLink`
+- `POST /api/coach/clients` `{name,email,phone,sex,age,level,programDurationWeeks,parentalConsent?}` (`age` obligatoire ; sous 18 ans, `parentalConsent: true` exigé, non enregistré ; même règle au `PUT` quand la fiche devient celle d'un mineur) → crée + génère `inviteLink`
 - `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`
@@ -132,7 +132,7 @@ Coach — bibliothèque perso:
 - `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; `nutrition.macros` est toujours `null` ; `measureLog` est `null` sans accord santé et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}]}` (dernières séries de chaque exercice). Lecture seule ; `nutrition.macros` est toujours `null` ; `nutrition.supplements` est vide pour un mineur ; `measureLog` est `null` sans accord santé et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 

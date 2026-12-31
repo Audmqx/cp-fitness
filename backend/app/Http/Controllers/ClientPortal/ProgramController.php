@@ -28,7 +28,8 @@ class ProgramController extends Controller
                 'macros' => null,
                 'meals' => $data['nutrition']['meals'] ?? [],
                 'rules' => $data['nutrition']['rules'] ?? [],
-                'supplements' => $data['nutrition']['supplements'] ?? [],
+                // Aucun complément pour un mineur, même si sa fiche en contient d'anciens.
+                'supplements' => $client->isMinor() ? [] : ($data['nutrition']['supplements'] ?? []),
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
             'measureLog' => $client->hasHealthConsent() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,

@@ -8,6 +8,7 @@ import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { DailyNeeds } from '@/components/admin/program/DailyNeeds'
 import { FoodLibraryPicker } from '@/components/admin/program/FoodLibraryPicker'
 import { mealKcal } from '@/lib/foods'
+import { isMinor } from '@/lib/minors'
 
 type Nutrition = ProgramData['nutrition']
 type Meal = Nutrition['meals'][number]
@@ -194,6 +195,9 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
 
       <section>
         <h3 className="mb-2 text-sm font-semibold">Compléments</h3>
+        {isMinor(client.age) ? (
+          <p className="text-sm text-muted-foreground">Client mineur : aucun complément. Ceux déjà notés ne sont pas montrés au client.</p>
+        ) : (
         <div className="flex flex-col gap-2">
           {nutrition.supplements.map((supplement, index) => (
             <div key={index} className="flex flex-wrap items-end gap-2 rounded-lg border p-3">
@@ -240,6 +244,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
             + Complément
           </Button>
         </div>
+        )}
       </section>
     </div>
   )
