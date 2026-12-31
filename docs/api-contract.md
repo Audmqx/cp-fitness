@@ -114,11 +114,11 @@ Auth client (guard `sanctum`, ability `client`):
 
 Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients` → liste `[{id,name,email,status,level,updatedAt}]`
-- `POST /api/coach/clients` `{name,email,phone,sex,age,heightCm,weightKg,level,programDurationWeeks}` → crée + génère `inviteLink`
+- `POST /api/coach/clients` `{name,email,phone,sex,age,level,programDurationWeeks}` → crée + génère `inviteLink`
 - `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil
 - `DELETE /api/coach/clients/{id}`
-- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale, comme l'autosave actuel). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
+- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale). Réponse : le document enregistré, plus `healthConsent` à jour (l'accord a pu être retiré pendant la saisie). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
 - `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, renvoie comme `GET /api/coach/clients/{id}`
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
@@ -134,10 +134,13 @@ Client (app Workout, auth client requise):
 
 Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
-- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé
-- Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`, et
+- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé, ainsi que les commentaires et les notes des séances
+- Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`,
+  `physicalTests.cardio`, `nutrition.macros`, `measurements`, `wellbeing`, `monthlyMetrics`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
   `painPresent`/`painZone` des séances. Sans accord, le serveur ignore ces champs (programme, import, synchro) et garde
-  ceux déjà enregistrés jusqu'à la réponse du client.
+  ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord, sauf pour une séance
+  faite avant un refus et envoyée après : ils sont alors retirés.
+- Un accord donné sur une ancienne version du texte ne compte plus : `status` repasse à `pending`. Un refus reste un refus.
 - Le profil client côté coach contient `healthConsent` (même forme).
 
 ## Conventions

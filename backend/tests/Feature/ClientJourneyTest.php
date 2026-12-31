@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\Coach;
+use App\Models\HealthConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -165,6 +166,9 @@ class ClientJourneyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('phases', [])
             ->assertJsonPath('nutrition.meals', []);
+
+        // Les objectifs de calories demandent l'accord santé.
+        $this->api('POST', '/client/health-consent', ['granted' => true, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
 
         $shown = [
             'phases' => [['label' => 'Reprise', 'weeks' => 4, 'description' => '', 'intensityPct' => 60, 'color' => '#2563eb']],
