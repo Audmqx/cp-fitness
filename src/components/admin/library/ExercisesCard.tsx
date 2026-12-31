@@ -87,7 +87,8 @@ export function ExercisesCard({ exercises, onChange }: ExercisesCardProps) {
         label: 'Annuler',
         onClick: () => {
           setOpenIndex(null)
-          onChange(latest.current.toSpliced(index, 0, removed))
+          const list = latest.current
+          onChange([...list.slice(0, index), removed, ...list.slice(index)])
         },
       },
     })

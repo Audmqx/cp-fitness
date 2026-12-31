@@ -31,8 +31,14 @@ interface FixesDialogProps {
   onApply: (fixes: ExerciseFix[]) => void
 }
 
+function renames(fix: ExerciseFix): boolean {
+  return fix.changes.some(({ field }) => field === 'name')
+}
+
 export function FixesDialog({ fixes, unknownNames, onClose, onApply }: FixesDialogProps) {
   const [skipped, setSkipped] = useState<number[]>([])
+  // Les changements de nom d'abord : ce sont ceux à relire avec attention.
+  const ordered = [...fixes.filter(renames), ...fixes.filter((fix) => !renames(fix))]
   const chosen = fixes.filter((fix) => !skipped.includes(fix.index))
 
   return (
@@ -45,7 +51,7 @@ export function FixesDialog({ fixes, unknownNames, onClose, onApply }: FixesDial
           </DialogDescription>
         </DialogHeader>
         <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
-          {fixes.map((fix) => (
+          {ordered.map((fix) => (
             <li key={fix.index}>
               <label className="flex cursor-pointer gap-3 rounded-lg border border-border/70 p-3">
                 <Checkbox
@@ -63,7 +69,7 @@ export function FixesDialog({ fixes, unknownNames, onClose, onApply }: FixesDial
                       {before ? <del className="text-muted-foreground">{before}</del> : null} {after || '(vide)'}
                     </span>
                   ))}
-                  {fix.changes.some(({ field }) => field === 'name') ? (
+                  {renames(fix) ? (
                     <span className="mt-1 block text-xs text-primary">
                       Le nom change : sous ce nouveau nom, le client ne verra plus sa charge de la dernière fois. Vérifiez
                       aussi la vidéo, s’il y en a une.
