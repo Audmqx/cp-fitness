@@ -135,7 +135,8 @@ export function ExportTab({ client, program }: ExportTabProps) {
       subheading(meal.name)
       if (meal.recipe) paragraph(meal.recipe)
       for (const item of meal.items) {
-        paragraph(`- ${item.name} (P${item.protein}/G${item.carbs}/L${item.fat})`)
+        const macros = item.protein || item.carbs || item.fat ? ` (P${item.protein}/G${item.carbs}/L${item.fat})` : ''
+        paragraph(`- ${item.name}${macros}`)
       }
     }
 

@@ -1,6 +1,7 @@
 /**
- * Idées de repas de l'espace client : un catalogue général, identique pour tous.
- * Ni calories, ni macros, ni complément, ni lien avec la fiche du client (voir docs/idees-repas.md).
+ * Recettes des exemples de journée type, notés par le coach dans « Nutrition » et vus par le client dans « Mon suivi ».
+ * Les quantités dépendent de l'objectif, jamais du poids ou du profil. Ni calories, ni macros, ni complément.
+ * Nouvel ingrédient : l'ajouter à INGREDIENTS avec ses allergènes. Ni viande, ni poisson, ni œuf cru.
  */
 
 /** Allergènes repérés dans chaque ingrédient, parmi les 14 à déclaration obligatoire. Dans le doute, on le signale. */
@@ -93,21 +94,16 @@ const INGREDIENTS = {
 
 type IngredientName = keyof typeof INGREDIENTS
 
-export type Catalogue = 'leger' | 'copieux'
+export type MealGoal = 'perte' | 'masse'
 
-export const CATALOGUES: { id: Catalogue; label: string; hint: string }[] = [
-  { id: 'copieux', label: 'Repas copieux', hint: 'Thème prise de masse : portions plus grandes' },
-  { id: 'leger', label: 'Repas légers et rassasiants', hint: 'Thème perte de poids : plus de légumes, portions modérées' },
-]
-
-/** Un plat n'est remplacé que par un plat de la même famille, pour garder une semaine variée. */
+/** Sert à varier la journée (déjeuner et dîner différents) et à écarter viande et poisson. */
 type Family = 'matin' | 'collation' | 'volaille' | 'viande' | 'poisson blanc' | 'poisson gras' | 'œufs' | 'légumes secs' | 'tofu et fromage'
 
 export interface Recipe {
   title: string
   family: Family
   time: string
-  /** Ingrédient, quantité « léger », quantité « copieux » si elle change. Pour 1 adulte. */
+  /** Ingrédient, quantité en perte de poids, quantité en prise de masse si elle change. Pour 1 adulte. */
   ingredients: readonly (readonly [IngredientName, string, string?])[]
   steps: readonly string[]
 }
@@ -234,13 +230,8 @@ const SNACKS: readonly Recipe[] = [
   { title: 'Pomme et beurre de cacahuète', family: 'collation', time: '3 min', ingredients: [['Pomme', '1'], ['Beurre de cacahuète', '1 c. à soupe', '2 c. à soupe'], ['Lait', '—', '250 ml']], steps: ['Coupez la pomme en quartiers et trempez-les dans le beurre de cacahuète. Servez avec le lait s’il est dans votre liste.'] },
 ]
 
-/**
- * Deux semaines de déjeuners et dîners, dans l'ordre (déjeuner, dîner, déjeuner…).
- * Les deux semaines suivent la même suite de familles : sur 7 jours, toujours 3 volailles, 3 légumes secs, 2 poissons
- * dont 1 gras, 2 viandes, 2 plats aux œufs et 2 au tofu ou au fromage. Aucune charcuterie, rien de cru.
- */
+/** Déjeuners et dîners. Aucune charcuterie. */
 const MAINS: readonly Recipe[] = [
-  // Semaine 1
   {
     title: 'Poulet au curry, riz et brocoli',
     family: 'volaille',
@@ -339,7 +330,6 @@ const MAINS: readonly Recipe[] = [
     ingredients: [['Pois chiches en conserve, égouttés', '160 g', '220 g'], ['Boulgour (poids sec)', '40 g', '90 g'], ['Concombre', '1/2'], ['Tomates', '1'], ['Feta', '30 g', '50 g'], ['Citron', '1/2'], ['Huile d’olive', '1 c. à soupe', '2 c. à soupe']],
     steps: ['Faites cuire le boulgour.', 'Mélangez avec les pois chiches rincés, les légumes en dés, la feta, le citron et l’huile.'],
   },
-  // Semaine 2 : même suite de familles
   {
     title: 'Poulet rôti au paprika, patates douces et chou-fleur',
     family: 'volaille',
@@ -442,24 +432,32 @@ const MAINS: readonly Recipe[] = [
 
 export const RECIPES: readonly Recipe[] = [...BREAKFASTS, ...MAINS, ...SNACKS]
 
-export const CYCLE_DAYS = 14
+/** Allergènes présents dans au moins une recette, dans l'ordre de la liste réglementaire. */
+export const ALLERGENS = [
+  'gluten', 'œufs', 'poissons', 'arachides', 'soja', 'lait', 'fruits à coque', 'céleri', 'moutarde', 'sésame', 'sulfites',
+] as const satisfies readonly (typeof INGREDIENTS)[IngredientName][number][]
 
-const ALLERGEN_ORDER = [
-  'gluten', 'crustacés', 'œufs', 'poissons', 'arachides', 'soja', 'lait', 'fruits à coque', 'céleri', 'moutarde', 'sésame', 'sulfites', 'lupin', 'mollusques',
-]
+export type Allergen = (typeof ALLERGENS)[number]
 
-export interface RecipeView {
-  title: string
-  time: string
-  ingredients: { name: string; quantity: string }[]
-  steps: readonly string[]
-  allergens: string[]
+export interface Avoid {
+  allergens: readonly Allergen[]
+  /** Sans viande ni poisson. */
+  meat: boolean
+  pork: boolean
 }
 
-/** Recette telle qu'affichée : « — » veut dire que l'ingrédient n'est pas dans ce catalogue. */
-export function recipeView(recipe: Recipe, catalogue: Catalogue): RecipeView {
+interface RecipeView {
+  title: string
+  time: string
+  ingredients: { name: IngredientName; quantity: string }[]
+  steps: readonly string[]
+  allergens: Allergen[]
+}
+
+/** Recette pour un objectif : « — » veut dire que l'ingrédient n'est pas dans cette version. */
+export function recipeView(recipe: Recipe, goal: MealGoal): RecipeView {
   const used = recipe.ingredients
-    .map(([name, light, large]) => ({ name, quantity: catalogue === 'copieux' ? (large ?? light) : light }))
+    .map(([name, light, large]) => ({ name, quantity: goal === 'masse' ? (large ?? light) : light }))
     .filter(({ quantity }) => quantity !== '—')
   const found = new Set<string>(used.flatMap(({ name }) => [...INGREDIENTS[name]]))
   return {
@@ -467,35 +465,53 @@ export function recipeView(recipe: Recipe, catalogue: Catalogue): RecipeView {
     time: recipe.time,
     ingredients: used,
     steps: recipe.steps,
-    allergens: ALLERGEN_ORDER.filter((allergen) => found.has(allergen)),
+    allergens: ALLERGENS.filter((allergen) => found.has(allergen)),
   }
 }
 
-/** Numéro du jour à l'heure de l'appareil : change à minuit, sans décalage au changement d'heure. */
-export function dayNumber(date: Date): number {
-  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000)
+const MEAT_OR_FISH: readonly Family[] = ['volaille', 'viande', 'poisson blanc', 'poisson gras']
+
+function fits(recipe: Recipe, goal: MealGoal, avoid: Avoid): boolean {
+  const { allergens, ingredients } = recipeView(recipe, goal)
+  if (allergens.some((allergen) => avoid.allergens.includes(allergen))) return false
+  if (avoid.meat && MEAT_OR_FISH.includes(recipe.family)) return false
+  return !(avoid.pork && ingredients.some(({ name }) => name.includes('porc')))
 }
 
-export interface MealIdea {
+export interface DayMeal {
   slot: string
-  recipe: Recipe
+  /** null : aucune recette ne convient, au coach de l'écrire. */
+  recipe: Recipe | null
 }
 
-/** Les quatre idées du jour. Les deux catalogues ont une semaine d'écart : jamais les mêmes plats le même jour. */
-export function ideasOfTheDay(date: Date, catalogue: Catalogue): MealIdea[] {
-  const day = (dayNumber(date) + (catalogue === 'copieux' ? CYCLE_DAYS / 2 : 0)) % CYCLE_DAYS
+/** Exemple de journée. Change avec `turn` ; le dîner est d'une autre famille que le déjeuner quand c'est possible. */
+export function exampleDay(goal: MealGoal, avoid: Avoid, turn: number): DayMeal[] {
+  const pick = (list: readonly Recipe[]) => {
+    const ok = list.filter((recipe) => fits(recipe, goal, avoid))
+    return ok.length > 0 ? ok[turn % ok.length] : null
+  }
+  const mains = MAINS.filter((recipe) => fits(recipe, goal, avoid))
+  const at = mains.length > 0 ? turn % mains.length : 0
+  const lunch = mains[at] ?? null
+  const others = [...mains.slice(at + 1), ...mains.slice(0, at)]
   return [
-    { slot: 'Petit-déjeuner', recipe: BREAKFASTS[day] },
-    { slot: 'Déjeuner', recipe: MAINS[day * 2] },
-    { slot: 'Collation', recipe: SNACKS[day] },
-    { slot: 'Dîner', recipe: MAINS[day * 2 + 1] },
+    { slot: 'Petit-déjeuner', recipe: pick(BREAKFASTS) },
+    { slot: 'Déjeuner', recipe: lunch },
+    { slot: 'Collation', recipe: pick(SNACKS) },
+    { slot: 'Dîner', recipe: others.find(({ family }) => family !== lunch?.family) ?? others[0] ?? null },
   ]
 }
 
-/** Recette suivante de la même famille, en évitant celles déjà affichées quand c'est possible. */
-export function anotherIdea(current: Recipe, shown: readonly Recipe[]): Recipe {
-  const family = RECIPES.filter((recipe) => recipe.family === current.family)
-  const start = family.indexOf(current)
-  const next = [...family.slice(start + 1), ...family.slice(0, start)]
-  return next.find((recipe) => !shown.includes(recipe)) ?? next[0]
+/** Repas tel qu'il est noté dans le programme et montré au client : texte modifiable par le coach, sans calories ni macros. */
+export function toProgramMeal({ slot, recipe }: { slot: string; recipe: Recipe }, goal: MealGoal) {
+  const { title, time, ingredients, steps, allergens } = recipeView(recipe, goal)
+  return {
+    name: slot,
+    recipe: [
+      `${title} (${time})`,
+      ...steps.map((step, index) => `${index + 1}. ${step}`),
+      `Allergènes repérés : ${allergens.length > 0 ? allergens.join(', ') : 'aucun des 14 à déclaration obligatoire'}. Liste indicative (marques, traces) : lisez toujours les étiquettes.`,
+    ].join('\n'),
+    items: ingredients.map(({ name, quantity }) => ({ name: `${name} : ${quantity}`, protein: 0, carbs: 0, fat: 0, fiber: 0 })),
+  }
 }

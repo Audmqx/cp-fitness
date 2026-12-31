@@ -1,52 +1,56 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { anotherIdea, CYCLE_DAYS, dayNumber, ideasOfTheDay, recipeView, RECIPES, type Catalogue } from '../src/lib/meals.ts'
+import { ALLERGENS, exampleDay, recipeView, RECIPES, toProgramMeal, type Avoid } from '../src/lib/meals.ts'
 
-const day = (offset: number) => new Date(2027, 2, 20 + offset, 12)
-const mains = (offset: number, catalogue: Catalogue) =>
-  ideasOfTheDay(day(offset), catalogue).filter(({ slot }) => slot === 'Déjeuner' || slot === 'Dîner').map(({ recipe }) => recipe)
+const nothing: Avoid = { allergens: [], meat: false, pork: false }
+const goals = ['perte', 'masse'] as const
 
-for (const catalogue of ['leger', 'copieux'] as const) {
-  test(`${catalogue} : 14 jours sans revoir le même plat, à n'importe quel moment`, () => {
-    for (let start = 0; start < CYCLE_DAYS; start++) {
-      const seen = Array.from({ length: CYCLE_DAYS }, (_, i) => ideasOfTheDay(day(start + i), catalogue)).flat()
-      assert.equal(new Set(seen.map(({ recipe }) => recipe)).size, CYCLE_DAYS * 4)
+test('la journée a toujours quatre repas, avec un déjeuner et un dîner de familles différentes', () => {
+  for (const goal of goals) {
+    for (let turn = 0; turn < 60; turn++) {
+      const day = exampleDay(goal, nothing, turn)
+      assert.deepEqual(day.map(({ slot }) => slot), ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner'])
+      assert.ok(day.every(({ recipe }) => recipe))
+      assert.notEqual(day[1].recipe!.family, day[3].recipe!.family)
     }
-  })
-
-  test(`${catalogue} : chaque période de 7 jours reste variée`, () => {
-    for (let start = 0; start < CYCLE_DAYS; start++) {
-      const count: Record<string, number> = {}
-      for (let i = 0; i < 7; i++) for (const { family } of mains(start + i, catalogue)) count[family] = (count[family] ?? 0) + 1
-      assert.deepEqual(count, { volaille: 3, œufs: 2, 'légumes secs': 3, 'poisson blanc': 1, 'poisson gras': 1, viande: 2, 'tofu et fromage': 2 })
-    }
-  })
-}
-
-test('les deux catalogues ne montrent jamais le même plat le même jour', () => {
-  for (let i = 0; i < CYCLE_DAYS; i++) {
-    const light = ideasOfTheDay(day(i), 'leger').map(({ recipe }) => recipe)
-    assert.ok(ideasOfTheDay(day(i), 'copieux').every(({ recipe }) => !light.includes(recipe)))
   }
 })
 
-test('le jour change à minuit, y compris au changement d’heure', () => {
-  assert.equal(dayNumber(new Date(2027, 2, 28, 0, 0)) - dayNumber(new Date(2027, 2, 27, 23, 59)), 1)
-  assert.equal(dayNumber(new Date(2027, 2, 29, 0, 0)) - dayNumber(new Date(2027, 2, 28, 23, 59)), 1)
+test('un allergène coché n’apparaît jamais, seul ou avec un autre', () => {
+  for (const goal of goals)
+    for (const first of ALLERGENS)
+      for (const second of ALLERGENS)
+        for (let turn = 0; turn < 28; turn++)
+          for (const { recipe } of exampleDay(goal, { ...nothing, allergens: [first, second] }, turn)) {
+            if (!recipe) continue
+            const { allergens } = recipeView(recipe, goal)
+            assert.ok(!allergens.includes(first) && !allergens.includes(second), recipe.title)
+          }
 })
 
-test('une autre idée reste dans la même famille et change de plat', () => {
-  for (const recipe of RECIPES) {
-    const next = anotherIdea(recipe, [recipe])
-    assert.equal(next.family, recipe.family)
-    assert.notEqual(next, recipe)
-  }
+test('sans viande ni poisson, ou sans porc', () => {
+  const animal = /poulet|dinde|porc|steak|colin|cabillaud|saumon|sardine/i
+  for (const goal of goals)
+    for (let turn = 0; turn < 28; turn++) {
+      const text = (avoid: Avoid) => JSON.stringify(exampleDay(goal, avoid, turn))
+      assert.doesNotMatch(text({ ...nothing, meat: true }), animal)
+      assert.doesNotMatch(text({ ...nothing, pork: true }), /porc/i)
+    }
 })
 
-test('les allergènes suivent les ingrédients réellement affichés', () => {
+test('tout exclure donne des repas à écrire, sans erreur', () => {
+  const day = exampleDay('perte', { allergens: ALLERGENS, meat: true, pork: true }, 3)
+  assert.equal(day.length, 4)
+  assert.equal(day[0].recipe, null)
+})
+
+test('les quantités et les allergènes suivent l’objectif', () => {
   const apple = RECIPES.find(({ title }) => title === 'Pomme et amandes')!
-  assert.deepEqual(recipeView(apple, 'leger').allergens, ['fruits à coque'])
-  assert.deepEqual(recipeView(apple, 'copieux').allergens, ['gluten', 'fruits à coque'])
+  assert.deepEqual(recipeView(apple, 'perte').allergens, ['fruits à coque'])
+  assert.deepEqual(recipeView(apple, 'masse').allergens, ['gluten', 'fruits à coque'])
+  const meal = toProgramMeal({ slot: 'Collation', recipe: apple }, 'masse')
+  assert.deepEqual(meal.items.map(({ name }) => name), ['Pomme : 1', 'Amandes : 30 g', 'Pain complet : 60 g'])
+  assert.match(meal.recipe, /Allergènes repérés : gluten, fruits à coque\./)
 })
 
 test('chaque volaille, viande et poisson cru rappelle la cuisson', () => {

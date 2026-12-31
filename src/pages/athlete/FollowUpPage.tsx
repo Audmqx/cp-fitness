@@ -143,13 +143,17 @@ function NutritionView({ program }: ViewProps) {
       </p>
 
       {meals.length > 0 ? (
-        <Section title="Repas">
+        <Section title="Exemple de journée type">
+          <p className="mb-2 text-sm text-muted-foreground">
+            Des idées pour vous inspirer, sans obligation ni résultat garanti. Votre coach est éducateur sportif, pas
+            diététicien. Servez-vous plus ou moins selon votre faim et vérifiez les étiquettes.
+          </p>
           <div className="grid items-start gap-2 md:grid-cols-2">
             {meals.map((meal, index) => (
               <Card key={index}>
                 <CardHeader>
                   <CardTitle>{meal.name || `Repas ${index + 1}`}</CardTitle>
-                  {meal.recipe ? <p className="whitespace-pre-line text-muted-foreground">{meal.recipe}</p> : null}
+                  {meal.recipe ? <p className="whitespace-pre-line text-muted-foreground first-line:font-medium first-line:text-foreground">{meal.recipe}</p> : null}
                 </CardHeader>
                 {meal.items?.length ? (
                   <CardContent>
@@ -157,7 +161,7 @@ function NutritionView({ program }: ViewProps) {
                       {meal.items.map((item, itemIndex) => (
                         <li key={itemIndex} className="border-t border-border/70 pt-2 break-words">
                           <p>{item.name}</p>
-                          <p className="text-xs text-muted-foreground">{itemMacros(item)}</p>
+                          {itemMacros(item) ? <p className="text-xs text-muted-foreground">{itemMacros(item)}</p> : null}
                         </li>
                       ))}
                     </ul>
