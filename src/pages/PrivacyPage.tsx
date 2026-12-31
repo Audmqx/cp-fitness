@@ -122,6 +122,10 @@ export function PrivacyPage() {
           (par exemple YouTube) dans un autre onglet. Rien n’est chargé depuis ce site avant votre clic ; ses propres
           règles s’appliquent ensuite.
         </p>
+        <p>
+          <strong>Exemple de journée type :</strong> dans l’espace client, l’objectif que vous choisissez et les aliments que
+          vous écartez ne sont ni enregistrés, ni envoyés à votre coach.
+        </p>
       </LegalSection>
 
       <LegalSection title="Vos droits">

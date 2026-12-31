@@ -7,7 +7,6 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
-import { ExampleDay } from '@/components/admin/program/ExampleDay'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import { calculateBmr, calculateMacros, energyBlocker, energyTargets, napMultiplier } from '@/lib/protocols'
 
@@ -105,7 +104,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
             Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
             client vers son médecin ou un diététicien.
           </li>
-          <li>Le site n’enregistre pas ce que vous cochez à éviter : vérifiez chaque recette avec le client. Si aucun problème de santé n’est noté, posez quand même la question.</li>
+          <li>Le site ne vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.</li>
         </ul>
       </section>
 
@@ -172,15 +171,18 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Exemple de journée type</h3>
+        <h3 className="mb-2 text-sm font-semibold">Repas</h3>
         <div className="flex flex-col gap-4">
-          <ExampleDay profile={profile} hasMeals={nutrition.meals.length > 0} onFill={(meals) => update({ meals })} />
           {nutrition.meals.map((meal, mealIndex) => (
             <div key={mealIndex} className="rounded-lg border p-3">
               <div className="flex flex-wrap items-end gap-3">
                 <div className="flex flex-col gap-1.5">
                   <Label>Nom</Label>
                   <Input value={meal.name} onChange={(event) => updateMeal(mealIndex, { name: event.target.value })} />
+                </div>
+                <div className="flex basis-full flex-col sm:flex-1 sm:basis-0 gap-1.5">
+                  <Label>Recette</Label>
+                  <Input value={meal.recipe} onChange={(event) => updateMeal(mealIndex, { recipe: event.target.value })} />
                 </div>
                 <Button
                   variant="destructive"
@@ -189,14 +191,6 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                 >
                   Supprimer
                 </Button>
-              </div>
-              <div className="mt-3 flex flex-col gap-1.5">
-                <Label htmlFor={`meal-recipe-${mealIndex}`}>Recette</Label>
-                <Textarea
-                  id={`meal-recipe-${mealIndex}`}
-                  value={meal.recipe}
-                  onChange={(event) => updateMeal(mealIndex, { recipe: event.target.value })}
-                />
               </div>
               <div className="mt-3 flex flex-col gap-2">
                 {meal.items.map((item, itemIndex) => (

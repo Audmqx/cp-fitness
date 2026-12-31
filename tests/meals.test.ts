@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ALLERGENS, exampleDay, recipeView, RECIPES, toProgramMeal, type Avoid } from '../src/lib/meals.ts'
+import { ALLERGENS, dayNumber, exampleDay, recipeView, RECIPES, type Avoid } from '../src/lib/meals.ts'
 
 const nothing: Avoid = { allergens: [], meat: false, pork: false }
 const goals = ['perte', 'masse'] as const
@@ -38,19 +38,32 @@ test('sans viande ni poisson, ou sans porc', () => {
     }
 })
 
-test('tout exclure donne des repas à écrire, sans erreur', () => {
+test('tout exclure laisse des repas vides, sans erreur', () => {
   const day = exampleDay('perte', { allergens: ALLERGENS, meat: true, pork: true }, 3)
   assert.equal(day.length, 4)
   assert.equal(day[0].recipe, null)
+})
+
+test('des œufs à un seul repas de la journée, même en écartant un allergène', () => {
+  for (const avoid of [nothing, ...ALLERGENS.map((allergen) => ({ ...nothing, allergens: [allergen] }))])
+    for (let turn = 0; turn < 100; turn++) {
+      const day = exampleDay('masse', avoid, turn).filter(({ recipe }) => recipe?.ingredients.some(([name]) => name === 'Œufs'))
+      assert.ok(day.length <= 1, `${avoid.allergens} ${turn}`)
+    }
+})
+
+test('14 jours sans revoir un plat, et le jour change à minuit même au changement d’heure', () => {
+  for (let start = 0; start < 14; start++) {
+    const seen = Array.from({ length: 14 }, (_, n) => exampleDay('masse', nothing, start + n)).flat()
+    assert.equal(new Set(seen.map(({ recipe }) => recipe)).size, 56)
+  }
+  assert.equal(dayNumber(new Date(2027, 2, 29, 0, 0)) - dayNumber(new Date(2027, 2, 28, 23, 59)), 1)
 })
 
 test('les quantités et les allergènes suivent l’objectif', () => {
   const apple = RECIPES.find(({ title }) => title === 'Pomme et amandes')!
   assert.deepEqual(recipeView(apple, 'perte').allergens, ['fruits à coque'])
   assert.deepEqual(recipeView(apple, 'masse').allergens, ['gluten', 'fruits à coque'])
-  const meal = toProgramMeal({ slot: 'Collation', recipe: apple }, 'masse')
-  assert.deepEqual(meal.items.map(({ name }) => name), ['Pomme : 1', 'Amandes : 30 g', 'Pain complet : 60 g'])
-  assert.match(meal.recipe, /Allergènes repérés : gluten, fruits à coque\./)
 })
 
 test('chaque volaille, viande et poisson cru rappelle la cuisson', () => {

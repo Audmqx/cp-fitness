@@ -1,6 +1,7 @@
 /**
- * Recettes des exemples de journée type, notés par le coach dans « Nutrition » et vus par le client dans « Mon suivi ».
- * Les quantités dépendent de l'objectif, jamais du poids ou du profil. Ni calories, ni macros, ni complément.
+ * Exemples de journée type de « Mon suivi » : les mêmes pour tous les clients, qui choisissent eux-mêmes leur objectif.
+ * Tant qu'un juriste n'a pas répondu (métier de diététicien) : aucun choix ni retouche par le coach, aucun calcul sur le
+ * profil, ni calories, ni macros, ni complément, ni promesse de résultat.
  * Nouvel ingrédient : l'ajouter à INGREDIENTS avec ses allergènes. Ni viande, ni poisson, ni œuf cru.
  */
 
@@ -163,18 +164,18 @@ const BREAKFASTS: readonly Recipe[] = [
     steps: ['Mixez les flocons, les œufs, la banane et le lait.', 'Faites cuire de petites crêpes dans l’huile, 2 à 3 min par face, jusqu’à ce que le centre soit pris.', 'Servez avec le yaourt.'],
   },
   {
-    title: 'Tartines cottage cheese, concombre et œuf dur',
-    family: 'matin',
-    time: '15 min',
-    ingredients: [['Pain complet', '60 g', '100 g'], ['Cottage cheese', '100 g', '150 g'], ['Concombre', '1/2'], ['Œufs', '1', '2'], ['Orange', '1']],
-    steps: ['Faites cuire les œufs 10 min dans l’eau bouillante, puis écalez-les.', 'Garnissez le pain de cottage cheese, de concombre et d’œuf. Terminez par l’orange.'],
-  },
-  {
     title: 'Porridge banane et chocolat noir',
     family: 'matin',
     time: '10 min',
     ingredients: [['Flocons d’avoine', '50 g', '90 g'], ['Lait', '200 ml', '350 ml'], ['Banane', '1'], ['Chocolat noir', '10 g', '20 g']],
     steps: ['Faites cuire les flocons dans le lait 5 min à feu doux.', 'Ajoutez la banane en rondelles et le chocolat en copeaux.'],
+  },
+  {
+    title: 'Tartines cottage cheese, concombre et œuf dur',
+    family: 'matin',
+    time: '15 min',
+    ingredients: [['Pain complet', '60 g', '100 g'], ['Cottage cheese', '100 g', '150 g'], ['Concombre', '1/2'], ['Œufs', '1', '2'], ['Orange', '1']],
+    steps: ['Faites cuire les œufs 10 min dans l’eau bouillante, puis écalez-les.', 'Garnissez le pain de cottage cheese, de concombre et d’œuf. Terminez par l’orange.'],
   },
   {
     title: 'Omelette aux épinards et pain complet',
@@ -230,7 +231,7 @@ const SNACKS: readonly Recipe[] = [
   { title: 'Pomme et beurre de cacahuète', family: 'collation', time: '3 min', ingredients: [['Pomme', '1'], ['Beurre de cacahuète', '1 c. à soupe', '2 c. à soupe'], ['Lait', '—', '250 ml']], steps: ['Coupez la pomme en quartiers et trempez-les dans le beurre de cacahuète. Servez avec le lait s’il est dans votre liste.'] },
 ]
 
-/** Déjeuners et dîners. Aucune charcuterie. */
+/** Déjeuners et dîners, dans l'ordre (déjeuner, dîner, déjeuner…) : deux voisins sont de familles différentes. Aucune charcuterie. */
 const MAINS: readonly Recipe[] = [
   {
     title: 'Poulet au curry, riz et brocoli',
@@ -480,38 +481,40 @@ function fits(recipe: Recipe, goal: MealGoal, avoid: Avoid): boolean {
 
 export interface DayMeal {
   slot: string
-  /** null : aucune recette ne convient, au coach de l'écrire. */
+  /** null : aucune recette ne convient, le client le choisit librement. */
   recipe: Recipe | null
 }
 
-/** Exemple de journée. Change avec `turn` ; le dîner est d'une autre famille que le déjeuner quand c'est possible. */
-export function exampleDay(goal: MealGoal, avoid: Avoid, turn: number): DayMeal[] {
-  const pick = (list: readonly Recipe[]) => {
-    const ok = list.filter((recipe) => fits(recipe, goal, avoid))
-    return ok.length > 0 ? ok[turn % ok.length] : null
-  }
-  const mains = MAINS.filter((recipe) => fits(recipe, goal, avoid))
-  const at = mains.length > 0 ? turn % mains.length : 0
-  const lunch = mains[at] ?? null
-  const others = [...mains.slice(at + 1), ...mains.slice(0, at)]
-  return [
-    { slot: 'Petit-déjeuner', recipe: pick(BREAKFASTS) },
-    { slot: 'Déjeuner', recipe: lunch },
-    { slot: 'Collation', recipe: pick(SNACKS) },
-    { slot: 'Dîner', recipe: others.find(({ family }) => family !== lunch?.family) ?? others[0] ?? null },
-  ]
+/** Rang du jour à l'heure de l'appareil : change à minuit, sans décalage au changement d'heure. */
+export function dayNumber(date: Date): number {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000)
 }
 
-/** Repas tel qu'il est noté dans le programme et montré au client : texte modifiable par le coach, sans calories ni macros. */
-export function toProgramMeal({ slot, recipe }: { slot: string; recipe: Recipe }, goal: MealGoal) {
-  const { title, time, ingredients, steps, allergens } = recipeView(recipe, goal)
-  return {
-    name: slot,
-    recipe: [
-      `${title} (${time})`,
-      ...steps.map((step, index) => `${index + 1}. ${step}`),
-      `Allergènes repérés : ${allergens.length > 0 ? allergens.join(', ') : 'aucun des 14 à déclaration obligatoire'}. Liste indicative (marques, traces) : lisez toujours les étiquettes.`,
-    ].join('\n'),
-    items: ingredients.map(({ name, quantity }) => ({ name: `${name} : ${quantity}`, protein: 0, carbs: 0, fat: 0, fiber: 0 })),
-  }
+/** Première recette qui convient à partir de `start`, en revenant au début ; à défaut, celle de `start`. */
+function from(list: readonly Recipe[], start: number, suits: (recipe: Recipe) => boolean = () => true): Recipe | null {
+  if (list.length === 0) return null
+  const at = start % list.length
+  const turned = [...list.slice(at), ...list.slice(0, at)]
+  return turned.find(suits) ?? turned[0]
+}
+
+/**
+ * Exemple de journée, qui change avec `turn` : 14 jours sans revoir un plat si rien n'est écarté. Quand c'est possible,
+ * le dîner est d'une autre famille que le déjeuner, et un seul repas de la journée contient des œufs.
+ */
+export function exampleDay(goal: MealGoal, avoid: Avoid, turn: number): DayMeal[] {
+  const keep = (list: readonly Recipe[]) => list.filter((recipe) => fits(recipe, goal, avoid))
+  const hasEggs = (recipe: Recipe) => recipe.ingredients.some(([name]) => name === 'Œufs')
+  const breakfasts = keep(BREAKFASTS)
+  // Sans lait, tous les petits-déjeuners contiennent des œufs : dans ce cas, pas de plat aux œufs.
+  const mains = keep(MAINS).filter((recipe) => !hasEggs(recipe) || breakfasts.some((breakfast) => !hasEggs(breakfast)))
+  const lunch = from(mains, turn * 2)
+  const dinner = from(mains, turn * 2 + 1, ({ family }) => family !== lunch?.family)
+  const eggs = [lunch, dinner].some((recipe) => recipe && hasEggs(recipe))
+  return [
+    { slot: 'Petit-déjeuner', recipe: from(breakfasts, turn, (recipe) => !eggs || !hasEggs(recipe)) },
+    { slot: 'Déjeuner', recipe: lunch },
+    { slot: 'Collation', recipe: from(keep(SNACKS), turn) },
+    { slot: 'Dîner', recipe: dinner },
+  ]
 }

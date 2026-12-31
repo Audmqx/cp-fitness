@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { ExampleDay } from '@/components/athlete/ExampleDay'
 import { ProgressChart } from '@/components/athlete/ProgressChart'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -112,13 +113,23 @@ function PhasesView({ program }: ViewProps) {
 }
 
 function NutritionView({ program }: ViewProps) {
+  return (
+    <div className="flex flex-col gap-8">
+      <CoachNutrition program={program} />
+      <ExampleDay />
+    </div>
+  )
+}
+
+/** Ce que le coach a noté pour ce client. */
+function CoachNutrition({ program }: ViewProps) {
   const targets = macroTargets(program.nutrition?.macros)
   const meals = (program.nutrition?.meals ?? []).filter((meal) => meal.name || meal.recipe || meal.items?.length)
   const rules = (program.nutrition?.rules ?? []).filter(Boolean)
   const supplements = (program.nutrition?.supplements ?? []).filter((supplement) => supplement.name)
 
   if (targets.length + meals.length + rules.length + supplements.length === 0) {
-    return <Empty>Votre coach n’a pas encore rempli votre nutrition.</Empty>
+    return null
   }
 
   return (
@@ -143,17 +154,13 @@ function NutritionView({ program }: ViewProps) {
       </p>
 
       {meals.length > 0 ? (
-        <Section title="Exemple de journée type">
-          <p className="mb-2 text-sm text-muted-foreground">
-            Des idées pour vous inspirer, sans obligation ni résultat garanti. Votre coach est éducateur sportif, pas
-            diététicien. Servez-vous plus ou moins selon votre faim et vérifiez les étiquettes.
-          </p>
+        <Section title="Repas">
           <div className="grid items-start gap-2 md:grid-cols-2">
             {meals.map((meal, index) => (
               <Card key={index}>
                 <CardHeader>
                   <CardTitle>{meal.name || `Repas ${index + 1}`}</CardTitle>
-                  {meal.recipe ? <p className="whitespace-pre-line text-muted-foreground first-line:font-medium first-line:text-foreground">{meal.recipe}</p> : null}
+                  {meal.recipe ? <p className="whitespace-pre-line text-muted-foreground">{meal.recipe}</p> : null}
                 </CardHeader>
                 {meal.items?.length ? (
                   <CardContent>
@@ -161,7 +168,7 @@ function NutritionView({ program }: ViewProps) {
                       {meal.items.map((item, itemIndex) => (
                         <li key={itemIndex} className="border-t border-border/70 pt-2 break-words">
                           <p>{item.name}</p>
-                          {itemMacros(item) ? <p className="text-xs text-muted-foreground">{itemMacros(item)}</p> : null}
+                          <p className="text-xs text-muted-foreground">{itemMacros(item)}</p>
                         </li>
                       ))}
                     </ul>
