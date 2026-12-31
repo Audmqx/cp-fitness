@@ -14,9 +14,10 @@ export function PrivacyPage() {
       <LegalSection title="Quelles données, et pourquoi ?">
         <ul>
           <li>
-            <strong>Vous prenez contact</strong> (WhatsApp, téléphone, e-mail) : vos coordonnées et votre message
-            servent à vous répondre et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
-            demande avant un contrat.
+            <strong>Vous prenez contact</strong> (WhatsApp ou e-mail, puis appel pour le bilan) : vos coordonnées, votre
+            message, vos objectifs et vos disponibilités servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
+            demande avant un contrat. Pendant cet appel, aucune information de santé n’est notée : elle n’est recueillie
+            qu’ensuite, avec votre accord explicite.
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
@@ -75,8 +76,12 @@ export function PrivacyPage() {
           <li>le prestataire technique chargé de la maintenance du site ;</li>
           <li>Abby, le logiciel de facturation, et l’administration, pour les obligations légales ;</li>
           <li>
-            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
-            informations de santé.
+            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Le bouton du site ouvre
+            WhatsApp avec un message à compléter : rien n’est transmis à WhatsApp avant votre clic. À ce moment-là,
+            WhatsApp reçoit votre adresse IP et le modèle de message ; Charles, lui, ne reçoit rien tant que vous
+            n’avez pas envoyé le message. Il voit ensuite votre numéro et votre nom de profil. WhatsApp traite aussi
+            des données pour son propre compte, selon ses règles. Évitez d’y envoyer des informations de santé. Vous
+            pouvez écrire par e-mail à la place.
           </li>
         </ul>
       </LegalSection>
