@@ -3,7 +3,7 @@ import type { LibraryData, ProgramExerciseRow } from '@/api/coachApi'
 export type LibraryExercise = LibraryData['exercises'][number]
 
 /** Compare sans tenir compte des accents, des majuscules ni des espaces autour. */
-function normalize(text: string | null | undefined): string {
+export function normalize(text: string | null | undefined): string {
   return (text ?? '')
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
