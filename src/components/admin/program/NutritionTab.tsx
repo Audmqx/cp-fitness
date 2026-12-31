@@ -97,7 +97,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
             Dès que vous cliquez sur Enregistrer, le client voit cette page. Avant l’avis d’un juriste, n’enregistrez et
-            n’envoyez (PDF compris) ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
+            n’envoyez ni repas personnalisé, ni objectif chiffré, ni dose de complément : le conseil nutritionnel
             habituel peut relever du métier de diététicien.
           </li>
           <li>
