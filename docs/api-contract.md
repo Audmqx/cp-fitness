@@ -12,7 +12,7 @@ Bearer (pas de mode cookie SPA). Les chemins ci-dessous sont relatifs à `routes
 coach
   id, name, email (unique), password, phone, logo_path (nullable),
   library JSON  -- { exercises: [{name,muscleGroup,equipment?,sets,reps,rir,rest,note,videoUrl}],
-                --   foods: [{name,protein,carbs,fat,kcal}] }
+                --   foods: [{name,category,protein,carbs,fat,fiber,kcal}] }
   timestamps
 
 clients
