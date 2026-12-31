@@ -214,6 +214,31 @@ const BREAKFASTS: readonly Recipe[] = [
   },
 ]
 
+/** Sans gluten, ni lait, ni œufs : proposés seulement quand les petits-déjeuners habituels ne conviennent pas. */
+const OTHER_BREAKFASTS: readonly Recipe[] = [
+  {
+    title: 'Riz au lait de coco, pomme et cannelle',
+    family: 'matin',
+    time: '20 min',
+    ingredients: [['Riz basmati (poids sec)', '50 g', '80 g'], ['Lait de coco', '50 ml', '100 ml'], ['Pomme', '1'], ['Cannelle', '1 pincée'], ['Amandes', '15 g', '30 g']],
+    steps: ['Faites cuire le riz à l’eau, égouttez-le, puis ajoutez le lait de coco et la cannelle 3 min à feu doux.', 'Ajoutez la pomme en dés et les amandes.'],
+  },
+  {
+    title: 'Bol de quinoa, banane et noix',
+    family: 'matin',
+    time: '20 min',
+    ingredients: [['Quinoa (poids sec)', '50 g', '80 g'], ['Banane', '1'], ['Compote sans sucres ajoutés', '100 g'], ['Noix', '15 g', '30 g'], ['Cannelle', '1 pincée']],
+    steps: ['Rincez puis faites cuire le quinoa.', 'Mélangez-le avec la compote et la cannelle, puis ajoutez la banane et les noix.'],
+  },
+  {
+    title: 'Patate douce, avocat et tomate',
+    family: 'matin',
+    time: '20 min',
+    ingredients: [['Patates douces', '200 g', '350 g'], ['Avocat', '1/2', '1'], ['Tomates', '1'], ['Pois chiches en conserve, égouttés', '80 g', '120 g'], ['Citron', '1/2'], ['Kiwi', '1', '2']],
+    steps: ['Faites cuire la patate douce en dés 15 min à la vapeur.', 'Ajoutez l’avocat, la tomate, les pois chiches rincés et le citron. Terminez par le kiwi.'],
+  },
+]
+
 const SNACKS: readonly Recipe[] = [
   { title: 'Pomme et amandes', family: 'collation', time: '2 min', ingredients: [['Pomme', '1'], ['Amandes', '20 g', '30 g'], ['Pain complet', '—', '60 g']], steps: ['À manger tel quel.'] },
   { title: 'Yaourt aux fruits rouges', family: 'collation', time: '5 min', ingredients: [['Yaourt nature', '125 g', '250 g'], ['Fruits rouges', '100 g'], ['Flocons d’avoine', '—', '50 g']], steps: ['Mélangez le tout dans un bol.', 'Si les fruits rouges sont surgelés, faites-les bouillir 1 min puis refroidir avant de les ajouter.'] },
@@ -223,7 +248,7 @@ const SNACKS: readonly Recipe[] = [
   { title: 'Bâtonnets de carotte et houmous minute', family: 'collation', time: '10 min', ingredients: [['Carottes', '2'], ['Pois chiches en conserve, égouttés', '60 g', '100 g'], ['Purée de sésame (tahini)', '1 c. à café', '1 c. à soupe'], ['Citron', '1/2'], ['Pain complet', '—', '60 g']], steps: ['Rincez puis mixez les pois chiches avec le tahini, le citron et un peu d’eau.', 'Trempez-y les carottes coupées en bâtonnets. Servez avec le pain s’il est dans votre liste.'] },
   { title: 'Poire et chocolat noir', family: 'collation', time: '2 min', ingredients: [['Poire', '1'], ['Chocolat noir', '10 g', '20 g'], ['Yaourt nature', '125 g', '250 g']], steps: ['À manger tel quel.'] },
   { title: 'Compote et fromage blanc', family: 'collation', time: '3 min', ingredients: [['Compote sans sucres ajoutés', '100 g'], ['Fromage blanc', '100 g', '200 g'], ['Flocons d’avoine', '—', '50 g']], steps: ['Mélangez le tout dans un bol.'] },
-  { title: 'Snickers maison à la banane', family: 'collation', time: '10 min + 1 h au congélateur', ingredients: [['Banane', '1'], ['Beurre de cacahuète', '1 c. à café', '1 c. à soupe'], ['Chocolat noir', '10 g', '20 g']], steps: ['Coupez la banane en deux dans la longueur et étalez le beurre de cacahuète.', 'Nappez de chocolat fondu et laissez 1 h au congélateur.'] },
+  { title: 'Banane glacée cacahuète et chocolat', family: 'collation', time: '10 min + 1 h au congélateur', ingredients: [['Banane', '1'], ['Beurre de cacahuète', '1 c. à café', '1 c. à soupe'], ['Chocolat noir', '10 g', '20 g']], steps: ['Coupez la banane en deux dans la longueur et étalez le beurre de cacahuète.', 'Nappez de chocolat fondu et laissez 1 h au congélateur.'] },
   { title: 'Tartine au cottage cheese et concombre', family: 'collation', time: '5 min', ingredients: [['Pain complet', '30 g', '80 g'], ['Cottage cheese', '80 g', '150 g'], ['Concombre', '1/2']], steps: ['Étalez le cottage cheese sur le pain et ajoutez le concombre en tranches.'] },
   { title: 'Orange et amandes', family: 'collation', time: '3 min', ingredients: [['Orange', '1'], ['Amandes', '20 g', '30 g'], ['Fromage blanc', '—', '200 g']], steps: ['À manger tel quel.'] },
   { title: 'Cottage cheese et ananas', family: 'collation', time: '5 min', ingredients: [['Cottage cheese', '100 g', '200 g'], ['Ananas', '150 g'], ['Pain complet', '—', '60 g']], steps: ['Mélangez l’ananas en morceaux et le cottage cheese. Servez avec le pain s’il est dans votre liste.'] },
@@ -431,7 +456,7 @@ const MAINS: readonly Recipe[] = [
   },
 ]
 
-export const RECIPES: readonly Recipe[] = [...BREAKFASTS, ...MAINS, ...SNACKS]
+export const RECIPES: readonly Recipe[] = [...BREAKFASTS, ...OTHER_BREAKFASTS, ...MAINS, ...SNACKS]
 
 /** Allergènes présents dans au moins une recette, dans l'ordre de la liste réglementaire. */
 export const ALLERGENS = [
@@ -505,8 +530,9 @@ function from(list: readonly Recipe[], start: number, suits: (recipe: Recipe) =>
 export function exampleDay(goal: MealGoal, avoid: Avoid, turn: number): DayMeal[] {
   const keep = (list: readonly Recipe[]) => list.filter((recipe) => fits(recipe, goal, avoid))
   const hasEggs = (recipe: Recipe) => recipe.ingredients.some(([name]) => name === 'Œufs')
-  const breakfasts = keep(BREAKFASTS)
-  // Sans lait, tous les petits-déjeuners contiennent des œufs : dans ce cas, pas de plat aux œufs.
+  const usual = keep(BREAKFASTS)
+  const breakfasts = usual.every(hasEggs) ? [...usual, ...keep(OTHER_BREAKFASTS)] : usual
+  // S'il ne reste que des petits-déjeuners aux œufs, pas de plat aux œufs.
   const mains = keep(MAINS).filter((recipe) => !hasEggs(recipe) || breakfasts.some((breakfast) => !hasEggs(breakfast)))
   const lunch = from(mains, turn * 2)
   const dinner = from(mains, turn * 2 + 1, ({ family }) => family !== lunch?.family)
@@ -515,6 +541,6 @@ export function exampleDay(goal: MealGoal, avoid: Avoid, turn: number): DayMeal[
     { slot: 'Petit-déjeuner', recipe: from(breakfasts, turn, (recipe) => !eggs || !hasEggs(recipe)) },
     { slot: 'Déjeuner', recipe: lunch },
     { slot: 'Collation', recipe: from(keep(SNACKS), turn) },
-    { slot: 'Dîner', recipe: dinner },
+    { slot: 'Dîner', recipe: dinner === lunch ? null : dinner },
   ]
 }

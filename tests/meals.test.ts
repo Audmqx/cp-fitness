@@ -41,7 +41,16 @@ test('sans viande ni poisson, ou sans porc', () => {
 test('tout exclure laisse des repas vides, sans erreur', () => {
   const day = exampleDay('perte', { allergens: ALLERGENS, meat: true, pork: true }, 3)
   assert.equal(day.length, 4)
-  assert.equal(day[0].recipe, null)
+  assert.equal(day[3].recipe, null)
+})
+
+test('un petit-déjeuner existe sans gluten, sans lait ni œufs, et jamais le même plat midi et soir', () => {
+  for (const goal of goals)
+    for (let turn = 0; turn < 28; turn++) {
+      assert.ok(exampleDay(goal, { allergens: ['gluten', 'lait', 'œufs'], meat: true, pork: true }, turn)[0].recipe)
+      const day = exampleDay(goal, { ...nothing, allergens: ['gluten', 'céleri'], meat: true }, turn)
+      assert.ok(day[3].recipe === null || day[1].recipe !== day[3].recipe)
+    }
 })
 
 test('des œufs à un seul repas de la journée, même en écartant un allergène', () => {

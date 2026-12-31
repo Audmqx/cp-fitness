@@ -26,7 +26,8 @@ export function ExampleDay() {
       <div className="flex max-w-4xl flex-col gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
         <p>
           <span className="font-medium">Des exemples généraux, les mêmes pour tous, non calculés pour vous.</span> Pour vous
-          inspirer, sans obligation ni résultat garanti. Votre coach est éducateur sportif, pas diététicien.
+          inspirer, sans obligation ni résultat garanti, et sans lien avec les notes de votre coach. Il est éducateur sportif, pas
+          diététicien.
         </p>
         <p>
           Allergie, maladie, traitement, grossesse, allaitement ou trouble alimentaire, actuel ou passé : demandez d’abord
@@ -57,6 +58,7 @@ export function ExampleDay() {
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">Un doute sur votre objectif ? Parlez-en à votre coach.</p>
       </fieldset>
 
       {goal ? (
@@ -76,7 +78,7 @@ export function ExampleDay() {
               ))}
             </div>
             <p className="pb-3 text-xs text-muted-foreground">
-              Une aide pour trier, pas une garantie. Vos choix ne sont ni enregistrés, ni envoyés : cochez-les à chaque visite.
+              Une aide pour trier, pas une garantie. Vos choix ne sont ni enregistrés, ni envoyés : ils s’effacent quand vous quittez cet onglet.
             </p>
           </details>
 
@@ -98,8 +100,8 @@ export function ExampleDay() {
 
           <p className="max-w-4xl text-xs text-muted-foreground">
             En cuisine : lavez mains, fruits et légumes. Une planche et un couteau pour la viande et le poisson crus, d’autres pour
-            le reste. Ne rincez pas la volaille. Restes, riz et pâtes compris : au réfrigérateur dans les 2 h, à manger dans les
-            3 jours. Épices et herbes à volonté, sel avec modération.
+            le reste. Ne rincez pas la volaille. Restes, riz et pâtes compris : au réfrigérateur dans les 2 h, à manger en moins
+            de 3 jours. Épices et herbes à volonté, sel avec modération.
           </p>
         </>
       ) : null}
@@ -113,7 +115,7 @@ function MealCard({ meal, goal }: { meal: DayMeal; goal: MealGoal }) {
       <Card>
         <CardHeader>
           <p className="text-xs font-medium text-primary">{meal.slot}</p>
-          <p className="text-muted-foreground">Aucun exemple ne convient avec les aliments écartés.</p>
+          <p className="text-muted-foreground">Aucun autre exemple ne convient avec les aliments écartés. Composez ce repas librement.</p>
         </CardHeader>
       </Card>
     )
