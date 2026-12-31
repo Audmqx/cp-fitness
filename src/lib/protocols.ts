@@ -286,7 +286,7 @@ export interface MacroTargets {
 const MAX_PROTEIN_SHARE = 0.3
 const MAX_FAT_SHARE = 0.35
 
-/** Avertissement joint aux repères de nutrition, dans l'espace client et dans le PDF. */
+/** Avertissement joint aux repères de nutrition, dans l'espace client. */
 export const NUTRITION_NOTICE =
   'Repères estimés à partir de votre profil ou notés par votre coach. Ils ne remplacent pas l’avis d’un médecin ou d’un diététicien. En cas d’allergie, de maladie, de traitement, de grossesse, d’allaitement ou de trouble alimentaire, ne les suivez pas sans leur accord.'
 
