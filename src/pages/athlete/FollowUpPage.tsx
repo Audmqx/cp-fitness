@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { ProgressChart } from '@/components/athlete/ProgressChart'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ChartGrid } from '@/components/athlete/ChartGrid'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -8,6 +8,7 @@ import type { ClientProgramView } from '@/api/clientApi'
 import { useClientProgram } from '@/hooks/useClientProgram'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { formatNumber, macroTargets, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
+import { MEASURE_GROUPS, measureLines } from '@/lib/measures'
 
 const VIEWS = [
   { id: 'planning', label: 'Planning', View: ScheduleView },
@@ -218,24 +219,36 @@ function itemMacros(item: { protein: number; carbs: number; fat: number }) {
 }
 
 function ProgressView({ program }: ViewProps) {
-  const lines = progressLines(program.loadProgress ?? [])
-  if (lines.length === 0) return <Empty>Votre coach n’a pas encore rempli votre progression.</Empty>
+  const groups = [
+    ...MEASURE_GROUPS.map((group) => ({ title: group.label, lines: measureLines(program.measureLog, group.id) })),
+    { title: 'Charges', lines: progressLines(program.loadProgress ?? []) },
+  ].filter((group) => group.lines.length > 0)
+  const needsConsent = program.measureLog === null
 
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-muted-foreground">Valeurs notées par votre coach, semaine par semaine (S1 = semaine 1).</p>
-      <div className="grid items-start gap-2 md:grid-cols-2">
-        {lines.map((line, index) => (
-          <Card key={index}>
-            <CardHeader>
-              <CardTitle>{line.label || 'Charge'}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ProgressChart line={line} />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+    <div className="flex flex-col gap-5">
+      {needsConsent ? (
+        <p className="text-sm text-muted-foreground">
+          Votre poids, vos mensurations et vos tests s’affichent ici si vous acceptez leur utilisation dans{' '}
+          <Link to="/entrainement/sante" className="text-primary underline underline-offset-4">
+            Mes données de santé
+          </Link>
+          .
+        </p>
+      ) : null}
+      {groups.length > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Valeurs notées par votre coach. Touchez une courbe pour voir une date. De petits écarts d’une fois à l’autre sont
+          normaux : regardez plutôt la tendance.
+        </p>
+      ) : needsConsent ? null : (
+        <Empty>Vos courbes apparaîtront ici après les premières mesures faites avec votre coach.</Empty>
+      )}
+      {groups.map((group) => (
+        <Section key={group.title} title={group.title}>
+          <ChartGrid lines={group.lines} />
+        </Section>
+      ))}
     </div>
   )
 }

@@ -90,10 +90,6 @@ export function ProfileTab({
     onChange({ objectives: { ...program.objectives, [key]: value } })
   }
 
-  function updateMeasurement(key: keyof ProgramData['measurements'], value: string) {
-    onChange({ measurements: { ...program.measurements, [key]: value === '' ? null : Number(value) } })
-  }
-
   function updateHealthAnamnesis(patch: Partial<ProgramData['healthAnamnesis']>) {
     onChange({ healthAnamnesis: { ...program.healthAnamnesis, ...patch } })
   }
@@ -169,6 +165,9 @@ export function ProfileTab({
             Taille et poids : saisie possible quand le client aura donné son accord santé dans son espace.
           </p>
         ) : null}
+        <p className="mt-3 text-sm text-muted-foreground">
+          Le poids noté ici sert aux calculs. Pour suivre le poids et les mensurations dans le temps, utilisez l’onglet « Progression ».
+        </p>
         <Button className="mt-3" onClick={handleSaveClient} disabled={savingClient}>
           {savingClient ? 'Enregistrement…' : 'Enregistrer le profil'}
         </Button>
@@ -288,35 +287,9 @@ export function ProfileTab({
             Effacer les données de santé
           </Button>
         ) : null}
-      </section>
-
-      <section className="rounded-lg border p-4">
-        <h3 className="mb-3 text-sm font-semibold">Mensurations</h3>
-        <HealthConsentGate consent={client.healthConsent}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field label="Tour de taille (cm)">
-            <Input
-              type="number"
-              value={program.measurements.waist ?? ''}
-              onChange={(event) => updateMeasurement('waist', event.target.value)}
-            />
-          </Field>
-          <Field label="Tour de hanches (cm)">
-            <Input
-              type="number"
-              value={program.measurements.hips ?? ''}
-              onChange={(event) => updateMeasurement('hips', event.target.value)}
-            />
-          </Field>
-          <Field label="Masse grasse (%)">
-            <Input
-              type="number"
-              value={program.measurements.bodyFat ?? ''}
-              onChange={(event) => updateMeasurement('bodyFat', event.target.value)}
-            />
-          </Field>
-        </div>
-        </HealthConsentGate>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Pas de suite après le bilan ? Supprimez la fiche entière avec « Supprimer », en haut, au plus tard 3 mois après l’appel.
+        </p>
       </section>
     </div>
   )
