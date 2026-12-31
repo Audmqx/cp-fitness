@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -5,6 +6,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { DailyNeeds } from '@/components/admin/program/DailyNeeds'
+import { FoodLibraryPicker } from '@/components/admin/program/FoodLibraryPicker'
+import { mealKcal } from '@/lib/foods'
 
 type Nutrition = ProgramData['nutrition']
 type Meal = Nutrition['meals'][number]
@@ -44,6 +47,9 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     update({ supplements: nutrition.supplements.map((supplement, i) => (i === index ? { ...supplement, ...patch } : supplement)) })
   }
 
+  const [pickerMeal, setPickerMeal] = useState<number | null>(null)
+  const dayKcal = nutrition.meals.reduce((total, meal) => total + mealKcal(meal.items), 0)
+
   return (
     <div className="flex flex-col gap-6">
       <DailyNeeds key={client.id} client={client} program={program} />
@@ -52,9 +58,9 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         <p className="font-medium">Des repères, pas un régime</p>
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
-            Dès que vous cliquez sur Enregistrer, le client voit les repas, les règles et les compléments. Avant l’avis d’un
-            juriste, n’enregistrez et n’envoyez ni repas personnalisé, ni dose de complément : le conseil
-            nutritionnel habituel peut relever du métier de diététicien.
+            Dès que vous cliquez sur Enregistrer, le client voit les règles et les compléments. Pour les repas nouveaux ou
+            modifiés, le site vous demande d’abord. Avant l’avis d’un juriste, n’enregistrez et n’envoyez ni repas
+            personnalisé, ni dose de complément : le conseil nutritionnel habituel peut relever du métier de diététicien.
           </li>
           <li>
             Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
@@ -65,7 +71,14 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Repas</h3>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 className="text-sm font-semibold">Repas</h3>
+          {dayKcal > 0 ? <p className="text-sm font-medium">Total des repas : environ {dayKcal} kcal</p> : null}
+        </div>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Total calculé avec les macros, pour vous seul : il n’est pas dans l’espace du client. Les aliments et
+          leurs macros, eux, sont visibles par le client si vous choisissez de lui montrer les repas.
+        </p>
         <div className="flex flex-col gap-4">
           {nutrition.meals.map((meal, mealIndex) => (
             <div key={mealIndex} className="rounded-lg border p-3">
@@ -100,7 +113,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                       <label key={key} className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:w-20 sm:flex-none">
                         {label}
                         <Input
-                          className="text-foreground"
+                          className="px-1.5 text-foreground sm:px-2.5"
                           type="number"
                           min={0}
                           value={item[key]}
@@ -118,14 +131,21 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                     </Button>
                   </div>
                 ))}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => updateMeal(mealIndex, { items: [...meal.items, { name: '', protein: 0, carbs: 0, fat: 0, fiber: 0 }] })}
-                  className="self-start"
-                >
-                  + Aliment
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button className="h-11" variant="outline" onClick={() => setPickerMeal(mealIndex)}>
+                    Choisir dans la bibliothèque
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-11"
+                    onClick={() => updateMeal(mealIndex, { items: [...meal.items, { name: '', protein: 0, carbs: 0, fat: 0, fiber: 0 }] })}
+                  >
+                    + Aliment
+                  </Button>
+                  {meal.items.length > 0 ? (
+                    <p className="ml-auto text-sm font-semibold text-primary">Total du plat : environ {mealKcal(meal.items)} kcal</p>
+                  ) : null}
+                </div>
               </div>
             </div>
           ))}
@@ -136,6 +156,13 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           >
             + Ajouter un repas
           </Button>
+          {pickerMeal !== null && nutrition.meals[pickerMeal] ? (
+            <FoodLibraryPicker
+              mealTotal={mealKcal(nutrition.meals[pickerMeal].items)}
+              onAdd={(item) => updateMeal(pickerMeal, { items: [...nutrition.meals[pickerMeal].items, item] })}
+              onClose={() => setPickerMeal(null)}
+            />
+          ) : null}
         </div>
       </section>
 

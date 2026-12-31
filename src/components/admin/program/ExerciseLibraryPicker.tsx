@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check } from 'lucide-react'
+import { ExerciseFilters } from '@/components/admin/library/ExerciseFilters'
+import { ExerciseOption } from '@/components/admin/library/ExerciseOption'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,9 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { searchExercises, type LibraryExercise } from '@/lib/library'
-import { cn } from '@/lib/utils'
+import { equipmentOptions, searchExercises, type LibraryExercise } from '@/lib/library'
 
 interface ExerciseLibraryPickerProps {
   exercises: LibraryExercise[]
@@ -22,8 +21,9 @@ interface ExerciseLibraryPickerProps {
 
 export function ExerciseLibraryPicker({ exercises, onClose, onAdd }: ExerciseLibraryPickerProps) {
   const [query, setQuery] = useState('')
+  const [equipment, setEquipment] = useState('')
   const [selected, setSelected] = useState<LibraryExercise[]>([])
-  const results = searchExercises(exercises, query)
+  const results = searchExercises(exercises, query, equipment)
   const isEmpty = searchExercises(exercises, '').length === 0
 
   function toggle(exercise: LibraryExercise) {
@@ -48,41 +48,23 @@ export function ExerciseLibraryPicker({ exercises, onClose, onAdd }: ExerciseLib
           </p>
         ) : (
           <>
-            <Input
-              type="search"
-              aria-label="Rechercher un exercice"
-              placeholder="Nom ou groupe musculaire"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+            <ExerciseFilters
+              query={query}
+              onQuery={setQuery}
+              equipment={equipment}
+              onEquipment={setEquipment}
+              options={equipmentOptions(exercises)}
             />
             <ul className="-mx-1 flex max-h-[45vh] flex-col gap-1 overflow-y-auto px-1">
-              {results.map((exercise, index) => {
-                const position = selected.indexOf(exercise)
-                const active = position !== -1
-                return (
-                  <li key={`${exercise.name}-${index}`}>
-                    <button
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggle(exercise)}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors',
-                        active ? 'border-primary/50 bg-primary/10' : 'border-border/70 hover:bg-muted',
-                      )}
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-medium">{exercise.name}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {[exercise.muscleGroup, exercise.sets && exercise.reps ? `${exercise.sets} × ${exercise.reps}` : '']
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                      </span>
-                      {active ? <Check className="size-4 shrink-0 text-primary" /> : null}
-                    </button>
-                  </li>
-                )
-              })}
+              {results.map((exercise, index) => (
+                <li key={`${exercise.name}-${index}`}>
+                  <ExerciseOption
+                    exercise={exercise}
+                    active={selected.includes(exercise)}
+                    onToggle={() => toggle(exercise)}
+                  />
+                </li>
+              ))}
               {results.length === 0 ? <li className="py-2 text-muted-foreground">Aucun exercice trouvé.</li> : null}
             </ul>
           </>

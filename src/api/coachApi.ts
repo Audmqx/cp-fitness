@@ -145,6 +145,8 @@ export interface LibraryData {
   exercises: {
     name: string
     muscleGroup: string
+    /** Matériel, séparé par « + » s'il en faut plusieurs. Absent des exercices enregistrés avant ce champ. */
+    equipment?: string
     sets: string
     reps: string
     rir: string
