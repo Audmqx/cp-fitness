@@ -14,7 +14,7 @@ export function PrivacyPage() {
       <LegalSection title="Quelles données, et pourquoi ?">
         <ul>
           <li>
-            <strong>Vous prenez contact</strong> (WhatsApp ou e-mail, puis appel pour le bilan) : vos coordonnées et votre
+            <strong>Vous prenez contact</strong> (WhatsApp, message Instagram ou e-mail, puis appel pour le bilan) : vos coordonnées et votre
             message (objectif, niveau, rythme, date de début souhaitée, ville, disponibilités) servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
             demande avant un contrat. Pour parler de votre santé pendant cet appel, Charles vous envoie d’abord un lien :
             vous créez votre espace client et vous acceptez ou refusez l’utilisation de vos données de santé. Rien n’est
@@ -87,6 +87,10 @@ export function PrivacyPage() {
             n’avez pas envoyé le message. Il voit ensuite votre numéro et votre nom de profil. WhatsApp traite aussi
             des données pour son propre compte, selon ses règles. Évitez d’y envoyer des informations de santé. Vous
             pouvez écrire par e-mail à la place.
+          </li>
+          <li>
+            Instagram (groupe Meta), uniquement si vous choisissez ce moyen de contact. Évitez d’y envoyer des
+            informations de santé.
           </li>
         </ul>
       </LegalSection>
