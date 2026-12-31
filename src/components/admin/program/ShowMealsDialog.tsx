@@ -21,6 +21,7 @@ export function ShowMealsDialog({ onClose, onSave }: ShowMealsDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent
+        className="sm:max-w-lg"
         onOpenAutoFocus={(event) => {
           // La touche Entrée doit déclencher le choix prudent.
           event.preventDefault()
@@ -32,7 +33,7 @@ export function ShowMealsDialog({ onClose, onSave }: ShowMealsDialogProps) {
           <DialogDescription>
             Avant l’avis d’un juriste, ne montrez pas de repas personnalisé : ce conseil peut relever du métier de diététicien.
             Sans les repas nouveaux ou modifiés, tout le reste est enregistré, mais ces repas seront perdus si vous fermez la
-            page.
+            page. Un repas modifié disparaît aussi de l’espace du client.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
