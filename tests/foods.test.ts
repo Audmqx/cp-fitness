@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FOOD_CATALOG } from '../src/lib/food-catalog.ts'
+import { FOOD_CATALOG, RAW_FOODS } from '../src/lib/food-catalog.ts'
 import {
   checkFoods,
+  cookFoods,
   energyKcal,
   findReference,
   foodGrams,
@@ -10,6 +11,7 @@ import {
   matchesFood,
   mealKcal,
   missingFoods,
+  rawFoodIndexes,
   toLibraryFood,
   uncheckedFoods,
 } from '../src/lib/foods.ts'
@@ -71,8 +73,8 @@ test('signale les valeurs éloignées, avec une correction seulement si l’alim
     },
     { index: 2, expectedKcal: 249 },
   ])
-  const veal = checkFoods([food('Veau 150g', 60, 0, 5, 0, 285)])
-  assert.equal(veal[0].suggestion?.name, 'Veau, escalope crue (150 g)')
+  const turkey = checkFoods([food('Dinde 150g', 20, 0, 5, 0, 125)])
+  assert.equal(turkey[0].suggestion?.name, 'Dinde, escalope cuite (150 g)')
   assert.equal(uncheckedFoods([food('Banane (1)'), food('Skyr'), food('Riz blanc cuit')]).length, 2)
 })
 
@@ -88,4 +90,60 @@ test('cherche sans accents, ligature ni type d’apostrophe', () => {
   assert.equal(search("flocons d'avoine").length, 1)
   assert.ok(search('oeuf').length >= 4)
   assert.equal(search('zzz').length, 0)
+})
+
+test('ne propose cru que ce qui se mange cru', () => {
+  for (const item of FOOD_CATALOG) {
+    if (/\bcrue?s?\b/i.test(item.name)) assert.equal(item.category, 'Légumes', item.name)
+  }
+  for (const [raw, cooked] of Object.entries(RAW_FOODS)) {
+    assert.ok(findReference(cooked), cooked)
+    assert.equal(findReference(raw), undefined, raw)
+  }
+})
+
+test('remplace les aliments crus enregistrés par leur version cuite, sans doublon', () => {
+  const foods = [
+    food('Poulet, filet cru', 23.4, 0, 1.5, 0, 110),
+    food('Poulet, filet cuit', 30.1, 0, 2, 0, 141),
+    food('Steak haché 5% 150g', 33, 0, 8, 0, 200),
+    food('Riz (100 g cru)', 7, 77, 1, 1, 350),
+    food('Riz blanc cru', 7.4, 77.5, 0.8, 1.5, 350),
+    food('Carottes crues', 0.8, 5.2, 0, 2.9, 30),
+  ]
+  const { known, unknown } = rawFoodIndexes(foods)
+  assert.deepEqual([known, unknown], [[0, 2, 3, 4], []])
+  const cooked = cookFoods(foods, known)
+  assert.equal(cooked.get(0), null)
+  assert.deepEqual(cooked.get(2), food('Bœuf, steak haché 5 % cuit (150 g)', 38.3, 0, 8.7, 0, 233))
+  assert.equal(cooked.get(3)?.name, 'Riz blanc cuit')
+  assert.equal(cooked.get(4), null)
+  // Un aliment gardé ne compte pas comme remplacé.
+  assert.equal(cookFoods(foods, [4]).get(4)?.name, 'Riz blanc cuit')
+})
+
+test('reconnaît les noms courants du cru, et signale les crus inconnus sans les remplacer', () => {
+  const cookedName = (name: string) => cookFoods([food(name)], rawFoodIndexes([food(name)]).known).get(0)?.name
+  const expected = {
+    'Poulet cru': 'Poulet, filet cuit',
+    'Blanc de poulet cru': 'Poulet, filet cuit',
+    'Dinde crue': 'Dinde, escalope cuite',
+    'Escalope de dinde crue': 'Dinde, escalope cuite',
+    'Filet de dinde cru': 'Dinde, escalope cuite',
+    'Steak haché 5 % cru': 'Bœuf, steak haché 5 % cuit',
+    'Bœuf haché 5% cru': 'Bœuf, steak haché 5 % cuit',
+    'Steak haché 10 % cru': 'Bœuf, steak haché 10 % cuit',
+    'Rumsteck cru': 'Bœuf, rumsteck cuit',
+    'Pâtes sèches': 'Pâtes cuites',
+    'Pâtes (100 g cru)': 'Pâtes cuites',
+    'Riz (poids sec)': 'Riz blanc cuit',
+    'Lentilles corail crues': 'Lentilles corail cuites',
+    'Pomme de terre crue': 'Pomme de terre cuite à l’eau',
+    'Patate douce crue': 'Patate douce cuite',
+  }
+  for (const [name, cooked] of Object.entries(expected)) assert.equal(cookedName(name), cooked, name)
+  const others = ['Jambon cru', 'Jambon sec', 'Raisins secs', 'Dattes sèches', 'Carottes crues', 'Brocoli cru', 'Poulet, filet cuit', 'Dinde'].map((name) => food(name))
+  const foods = [...others, { ...food('Autruche crue'), category: 'Viandes' }, { ...food('Chou rave cru'), category: 'Légumes' }, { ...food('Abricots secs'), category: 'Glucides' }]
+  assert.deepEqual(rawFoodIndexes(foods), { known: [], unknown: [5, 8] })
+  assert.equal(cookFoods(foods, [8]).get(8), null)
 })

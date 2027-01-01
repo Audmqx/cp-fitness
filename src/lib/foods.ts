@@ -1,5 +1,5 @@
 import type { LibraryData, ProgramData } from '@/api/coachApi'
-import { FOOD_CATALOG, type CatalogFood } from './food-catalog.ts'
+import { FOOD_CATALOG, RAW_FOODS, type CatalogFood } from './food-catalog.ts'
 import { normalize } from './library.ts'
 
 export type LibraryFood = LibraryData['foods'][number]
@@ -100,6 +100,54 @@ export function findReference(name: string): CatalogFood | undefined {
   return BY_NAME.get(nameKey(name))
 }
 
+const COOKED_BY_RAW = new Map(Object.entries(RAW_FOODS).map(([raw, cooked]) => [nameKey(raw), findReference(cooked)]))
+
+const RAW = /\bcrue?s?\b/
+const DRY = /\bsec(?:s|hes?)?\b/
+const EATEN_COOKED = /viande|volaille|poisson|oeuf|feculent|legumineuse|glucide|proteine/
+
+/** Version cuite d'un aliment enregistré cru ou sec alors qu'il ne se mange que cuit. */
+function cookedVersion(name: string): CatalogFood | undefined {
+  const key = nameKey(name)
+  const known = COOKED_BY_RAW.get(key)
+  if (known || BY_NAME.has(key) || !(RAW.test(key) || DRY.test(key))) return known
+  const base = key.replace(RAW, '').replace(DRY, '').replace(/\bpoids\b/, '').replace(/\s+/g, ' ').trim()
+  for (const state of ['', ' cuit', ' cuite', ' cuits', ' cuites', ' cru', ' crue', ' crus', ' crues']) {
+    const food = COOKED_BY_RAW.get(base + state) ?? BY_NAME.get(base + state)
+    if (food && EATEN_COOKED.test(plain(food.category))) return food
+  }
+  return undefined
+}
+
+/** Aliment cru dont la version cuite n'est pas connue : au coach de décider. */
+function isUnknownRaw({ name, category }: LibraryFood): boolean {
+  const key = nameKey(name)
+  if (BY_NAME.has(key) || cookedVersion(name) || /jambon|saucisson|grisons|abricot|figue|raisin|datte|fruit/.test(key)) return false
+  return EATEN_COOKED.test(plain(category)) ? RAW.test(key) || DRY.test(key) : RAW.test(key) && !/legume|fruit|lait|fromage/.test(plain(category))
+}
+
+/** Positions des aliments crus : ceux à remplacer par leur version cuite, et ceux dont elle n'est pas connue. */
+export function rawFoodIndexes(foods: LibraryFood[]): { known: number[]; unknown: number[] } {
+  const indexes = (test: (food: LibraryFood) => boolean) => foods.flatMap((food, index) => (test(food) ? [index] : []))
+  return { known: indexes((food) => cookedVersion(food.name) !== undefined), unknown: indexes(isUnknownRaw) }
+}
+
+/**
+ * Ce que devient chaque aliment choisi : sa version cuite pour le même poids, ou `null` s'il disparaît, parce que la version
+ * cuite est inconnue ou déjà dans la liste.
+ */
+export function cookFoods(foods: LibraryFood[], indexes: number[]): Map<number, LibraryFood | null> {
+  const present = new Set(foods.map((food) => findReference(food.name)))
+  const result = new Map<number, LibraryFood | null>()
+  for (const index of indexes) {
+    const food = foods[index]
+    const cooked = cookedVersion(food.name)
+    result.set(index, !cooked || present.has(cooked) ? null : { ...food, ...valuesFor(cooked, foodGrams(food.name) ?? 100) })
+    present.add(cooked)
+  }
+  return result
+}
+
 export function toLibraryFood({ name, category, protein, carbs, fat, fiber, kcal }: CatalogFood): LibraryFood {
   return { name, category, protein, carbs, fat, fiber, kcal }
 }
@@ -119,9 +167,22 @@ export interface FoodIssue {
   suggestion?: Omit<LibraryFood, 'category'>
 }
 
+/** Nom et valeurs d'un aliment de la table pour un poids donné. */
+function valuesFor(reference: CatalogFood, grams: number) {
+  const factor = grams / 100
+  return {
+    name: `${reference.name}${grams === 100 ? '' : ` (${grams} g)`}`,
+    protein: round1(reference.protein * factor),
+    carbs: round1(reference.carbs * factor),
+    fat: round1(reference.fat * factor),
+    fiber: round1(reference.fiber * factor),
+    kcal: Math.round(reference.kcal * factor),
+  }
+}
+
 /** Aliments dont seules les calories sont contrôlées : comptés à la pièce, ou absents de la table Ciqual. */
 export function uncheckedFoods(foods: LibraryFood[]): LibraryFood[] {
-  return foods.filter((food) => food.name?.trim() && !(findReference(food.name) && foodGrams(food.name)))
+  return foods.filter((food) => food.name?.trim() && !cookedVersion(food.name) && !(findReference(food.name) && foodGrams(food.name)))
 }
 
 const far = (value: number, expected: number, margin: number, share: number) =>
@@ -137,14 +198,8 @@ function checkFood(food: LibraryFood, index: number): FoodIssue | null {
   const factor = grams / 100
   // Un nom qui ne dit pas « cru » ou « cuit » prend celui de la table, sinon la pesée serait ambiguë.
   const vague = COOKING.test(reference.name) && !COOKING.test(food.name)
-  const suggestion = {
-    name: vague ? `${reference.name}${grams === 100 ? '' : ` (${grams} g)`}` : food.name,
-    protein: round1(reference.protein * factor),
-    carbs: round1(reference.carbs * factor),
-    fat: round1(reference.fat * factor),
-    fiber: round1(reference.fiber * factor),
-    kcal: Math.round(reference.kcal * factor),
-  }
+  const values = valuesFor(reference, grams)
+  const suggestion = vague ? values : { ...values, name: food.name }
   // Marges larges : un écart normal entre deux produits ne doit pas être signalé.
   const off =
     NUTRIENTS.some((key) => far(food[key], suggestion[key], Math.max(1, 4 * factor), 0.2)) ||
