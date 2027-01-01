@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LimitsNote } from '@/components/admin/program/LimitsNote'
 import { LoadError } from '@/components/LoadError'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { fetchTemplates } from '@/api/coachApi'
+import { TemplateFilterBar } from '@/components/admin/templates/TemplateFilterBar'
 import { templateSummary } from '@/components/admin/templates/template-summary'
 import type { Limit } from '@/lib/limits'
 import type { PlanData } from '@/lib/sessions'
 import { STARTER_TEMPLATES } from '@/lib/starter-templates'
+import { filterTemplates, NO_FILTER } from '@/lib/template-filters'
 import { planFromTemplate, type TemplateContent } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
@@ -24,6 +26,7 @@ export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: Cho
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [chosen, setChosen] = useState<TemplateContent | null>(null)
+  const [filters, setFilters] = useState(NO_FILTER)
 
   useEffect(() => {
     let cancelled = false
@@ -41,10 +44,11 @@ export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: Cho
 
   const use = (mode: 'replace' | 'append') => chosen && onUse(planFromTemplate(chosen), mode)
 
-  function list(title: string, templates: TemplateContent[]) {
+  function list(title: string, templates: TemplateContent[], tools?: ReactNode) {
     return (
       <section>
         <h3 className="mb-1 text-sm font-medium text-muted-foreground">{title}</h3>
+        {tools}
         <ul className="flex flex-col gap-1">
           {templates.map((template, index) => (
             <li key={`${template.name}-${index}`}>
@@ -74,11 +78,12 @@ export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: Cho
         <DialogHeader>
           <DialogTitle>Partir d’un modèle</DialogTitle>
           <DialogDescription>
-            Séances, planning et phases se remplissent. Vous adaptez ensuite : rien n’est montré au client avant que vous publiiez.
+            Séances, planning et phases se remplissent. Vous adaptez ensuite : rien n’est montré au client avant que vous publiiez. Blessure,
+            maladie, grossesse ou traitement : avis d’un médecin d’abord.
           </DialogDescription>
         </DialogHeader>
         <LimitsNote compact limits={limits} />
-        <div className="-mx-1 flex max-h-[42vh] flex-col gap-4 overflow-y-auto px-1">
+        <div className="-mx-1 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-1">
           {failed ? (
             <LoadError
               message="Vos modèles n’ont pas pu se charger."
@@ -92,7 +97,18 @@ export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: Cho
           ) : mine.length > 0 ? (
             list('Mes modèles', mine)
           ) : null}
-          {list('Modèles proposés', STARTER_TEMPLATES)}
+          {list(
+            'Modèles proposés',
+            filterTemplates(STARTER_TEMPLATES, filters),
+            <TemplateFilterBar
+              filters={filters}
+              onChange={(next) => {
+                setFilters(next)
+                // Un modèle choisi puis masqué par le tri ne doit pas être appliqué.
+                setChosen((current) => (current && STARTER_TEMPLATES.some((item) => item === current) && !filterTemplates(STARTER_TEMPLATES, next).some((item) => item === current) ? null : current))
+              }}
+            />,
+          )}
         </div>
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button className="h-11 w-full" disabled={!chosen} onClick={() => use('replace')}>

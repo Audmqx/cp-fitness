@@ -2,27 +2,74 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EXERCISE_CATALOG } from '../src/lib/exercise-catalog.ts'
 import { MOVEMENTS, movementOf, replaceRow, similarExercises } from '../src/lib/exercise-movement.ts'
-import type { ProgramData } from '../src/api/coachApi.ts'
+import type { ProgramData, ProgramSession } from '../src/api/coachApi.ts'
 import { programLimits } from '../src/lib/limits.ts'
 import { hasExercise } from '../src/lib/library.ts'
 import { STARTER_TEMPLATES } from '../src/lib/starter-templates.ts'
+import { filterOptions, filterTemplates, NO_FILTER } from '../src/lib/template-filters.ts'
 import { exerciseCode, planFromTemplate, templateFromPlan } from '../src/lib/templates.ts'
 import { currentWeek } from '../src/lib/today.ts'
 import { plannedExercises } from '../src/lib/workout.ts'
 
 const names = (list: { name: string }[]) => list.map((item) => item.name)
 
-test('les six modèles sont complets, échauffés et sans charge', () => {
-  assert.equal(STARTER_TEMPLATES.length, 6)
+const rowsOf = (session: ProgramSession) => session.blocks.flatMap((block) => (block.rows ?? []).map((row) => ({ ...row, exercise: exerciseCode(row.exercise).name })))
+const isEndurance = (session: ProgramSession) => session.blocks.length === 1
+
+test('les modèles vont de l’échauffement général à la séance, sans charge, étirement ni mobilité', () => {
+  assert.equal(new Set(STARTER_TEMPLATES.map((item) => item.name)).size, STARTER_TEMPLATES.length)
   for (const template of STARTER_TEMPLATES) {
     for (const session of template.sessions) {
-      const rows = session.blocks.flatMap((block) => block.rows ?? [])
-      if (session.label !== 'Marche') assert.equal(rows[0].exercise, 'Échauffement général', session.label)
+      const rows = rowsOf(session)
+      if (!isEndurance(session)) assert.equal(rows[0].exercise, 'Échauffement général', session.label)
       assert.ok(rows.every((row) => row.load === '' && hasExercise(EXERCISE_CATALOG, row.exercise)))
+      assert.ok(!rows.some((row) => /Mobilité/.test(movementOf(row.exercise) ?? '')), session.label)
       assert.equal(new Set(rows.map((row) => row.exercise)).size, rows.length, session.label)
+      if (!isEndurance(session)) assert.match(rows[1].note, /^D’abord/, session.label)
     }
     assert.ok(currentWeek(template.weeklySchedule, template.sessions, [], new Date(2027, 0, 4))?.every((row) => row.sessionId))
   }
+})
+
+/** Repères de l'expert coaching : séries et durée par séance, séries par muscle et par semaine (travail indirect compté pour moitié). */
+const LIMITS: Record<string, { sets: [number, number]; minutes: number; weekly: number }> = {
+  Débutant: { sets: [8, 12], minutes: 45, weekly: 8 },
+  Intermédiaire: { sets: [12, 18], minutes: 60, weekly: 12 },
+  Confirmé: { sets: [14, 20], minutes: 75, weekly: 16 },
+}
+const MUSCLES: Record<string, { direct: string[]; half: string[] }> = {
+  pectoraux: { direct: ['Pousser devant soi', 'Écarter les bras'], half: ['Pousser au-dessus de la tête'] },
+  dos: { direct: ['Tirer vers le bas', 'Tirer vers soi'], half: [] },
+  cuisses: { direct: ['Squat sur deux jambes', 'Jambe par jambe', 'Tendre la jambe'], half: [] },
+  ischios: { direct: ['Basculer les hanches', 'Plier la jambe', 'Soulever du sol'], half: ['Monter le bassin'] },
+}
+
+function weeklySets(template: (typeof STARTER_TEMPLATES)[number]): Record<string, number> {
+  const rows = template.sessions.flatMap(rowsOf)
+  const count = (families: string[]) => rows.filter((row) => families.includes(movementOf(row.exercise) ?? '')).reduce((sum, row) => sum + Number(row.sets), 0)
+  return Object.fromEntries(Object.entries(MUSCLES).map(([muscle, { direct, half }]) => [muscle, count(direct) + count(half) / 2]))
+}
+
+test('le volume et la durée suivent le niveau', () => {
+  for (const template of STARTER_TEMPLATES) {
+    const limits = LIMITS[template.level]
+    for (const session of template.sessions.filter((item) => !isEndurance(item))) {
+      const rows = rowsOf(session).slice(1)
+      const sets = rows.reduce((sum, row) => sum + Number(row.sets), 0)
+      const minutes = 5 + rows.reduce((sum, row) => sum + Number(row.sets) * (40 + (parseInt(row.rest, 10) || 0)), 0) / 60
+      assert.ok(sets >= limits.sets[0] && sets <= limits.sets[1], `${template.name}, ${session.label} : ${sets} séries`)
+      assert.ok(minutes <= limits.minutes, `${template.name}, ${session.label} : ${Math.round(minutes)} min`)
+    }
+    for (const [muscle, sets] of Object.entries(weeklySets(template))) assert.ok(sets <= limits.weekly, `${template.name}, ${muscle} : ${sets}`)
+  }
+})
+
+test('le tri ne mène jamais à une liste vide', () => {
+  assert.equal(filterTemplates(STARTER_TEMPLATES, NO_FILTER).length, STARTER_TEMPLATES.length)
+  const filters = { ...NO_FILTER, level: 'Confirmé' }
+  assert.deepEqual(filterOptions(STARTER_TEMPLATES, filters, 'days'), ['3', '4', '5'])
+  assert.deepEqual(filterOptions(STARTER_TEMPLATES, filters, 'level'), ['Débutant', 'Intermédiaire', 'Confirmé'])
+  for (const format of filterOptions(STARTER_TEMPLATES, filters, 'format')) assert.ok(filterTemplates(STARTER_TEMPLATES, { ...filters, format }).length > 0)
 })
 
 test('blessures et douleurs : seulement avec l’accord santé', () => {
