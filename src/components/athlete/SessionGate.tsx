@@ -40,10 +40,12 @@ function heading(suggestion: Suggestion | null, sessionId: string, today: Date):
 
 /** Où en est la journée quand il n'y a pas (ou plus) de séance à faire aujourd'hui. */
 function dayStatus({ suggestion, week, performed, today }: Pick<SessionGateProps, 'suggestion' | 'week' | 'performed' | 'today'>): string {
-  if (suggestion?.kind === 'today') return ''
   if (performed.some((item) => sameDay(new Date(item.performedAt), today))) return 'Séance faite aujourd’hui, bravo.'
-  if (!week) return ''
-  const planned = week.filter((row) => sameDay(row.date, today) && !row.doneAt).map((row) => row.text)
+  if (suggestion?.kind === 'today' || !week) return ''
+  const rows = week.filter((row) => sameDay(row.date, today))
+  const early = rows.find((row) => row.doneAt)
+  if (early?.doneAt) return `Séance prévue aujourd’hui déjà faite ${weekday(early.doneAt)}.`
+  const planned = rows.map((row) => row.text)
   return planned.length > 0 ? `Prévu aujourd’hui : ${planned.join(', ')}` : 'Pas de séance prévue aujourd’hui.'
 }
 
@@ -103,12 +105,16 @@ function WeekCard({ week, today }: { week: WeekRow[]; today: Date }) {
                 <span className={cn('w-20 shrink-0', isToday ? 'font-medium text-primary' : 'text-muted-foreground')}>
                   <span className="block first-letter:uppercase">{isToday ? 'Aujourd’hui' : weekday(row.date)}</span>
                 </span>
-                <span className="min-w-0 flex-1 break-words">{row.text}</span>
+                <span className={cn('min-w-0 flex-1 break-words', row.date < today && !isToday && !row.doneAt && 'text-muted-foreground')}>
+                  {row.text}
+                </span>
                 {row.doneAt ? (
                   <span className="flex shrink-0 items-center gap-1 text-primary">
                     <Check className="size-4" aria-hidden />
                     {sameDay(row.doneAt, row.date) ? 'Faite' : `Faite ${weekday(row.doneAt)}`}
                   </span>
+                ) : row.date < today && !isToday ? (
+                  <span className="shrink-0 text-muted-foreground">Passée</span>
                 ) : null}
               </li>
             )

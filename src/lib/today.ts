@@ -27,20 +27,20 @@ type Schedule = ProgramData['weeklySchedule']
 type SessionRef = Pick<ProgramSession, 'id' | 'label'>
 
 const DAY = /\b(lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|dredi|edi|anche)?s?\b/g
-const DAY_RANGE = /\b(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\s+au\s+(lun|mar|mer|jeu|ven|sam|dim)[a-z]*/
+const DAY_RANGE = /\b(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\s+au\s+(lun|mar|mer|jeu|ven|sam|dim)[a-z]*/g
 const SHORT_DAYS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
 
 /** Jours cités par le coach (0 = lundi). Vide si le texte ne nomme aucun jour. */
 export function dayIndexes(text: string): number[] {
   const clean = normalize(text)
   if (/\b(tous les|chaque) jours?\b/.test(clean)) return [0, 1, 2, 3, 4, 5, 6]
-  const range = DAY_RANGE.exec(clean)
-  if (range) {
+  const ranges = [...clean.matchAll(DAY_RANGE)].flatMap((range) => {
     const from = SHORT_DAYS.indexOf(range[1])
     const length = (SHORT_DAYS.indexOf(range[2]) - from + 7) % 7
-    return Array.from({ length: length + 1 }, (_, step) => (from + step) % 7).sort()
-  }
-  return [...new Set([...clean.matchAll(DAY)].map((match) => SHORT_DAYS.indexOf(match[1])))].sort()
+    return Array.from({ length: length + 1 }, (_, step) => (from + step) % 7)
+  })
+  const alone = [...clean.replace(DAY_RANGE, ' ').matchAll(DAY)].map((match) => SHORT_DAYS.indexOf(match[1]))
+  return [...new Set([...ranges, ...alone])].sort()
 }
 
 const words = (text: string) => normalize(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -90,7 +90,18 @@ function sessionOf(performed: PerformedSession, sessions: SessionRef[]): Session
   return sessions.find((session) => words(session.label) === words(performed.sessionLabel ?? ''))
 }
 
-/** Semaine en cours : le planning du coach, avec les séances déjà faites. `null` sans planning lisible. */
+/**
+ * Séance avancée à la veille : elle compte pour le jour prévu, sinon le client la referait le lendemain sans
+ * récupération. Un planning qui la prévoit deux jours de suite est respecté.
+ */
+function doneDayBefore(row: WeekRow, rows: WeekRow[], performed: PerformedSession[], sessions: SessionRef[]): Date | null {
+  const before = addDays(row.date, -1)
+  if (rows.some((other) => other.sessionId === row.sessionId && other.date.getDay() === before.getDay())) return null
+  const done = performed.find((item) => sessionOf(item, sessions)?.id === row.sessionId && sameDay(new Date(item.performedAt), before))
+  return done ? new Date(done.performedAt) : null
+}
+
+/** Semaine de `now` : le planning du coach, avec les séances déjà faites. `null` sans planning lisible. */
 export function currentWeek(
   schedule: Schedule,
   sessions: SessionRef[],
@@ -106,14 +117,20 @@ export function currentWeek(
     .filter((item) => item.date >= start && item.date < end)
     .sort((a, b) => a.date.getTime() - b.date.getTime())
 
-  // D'abord les séances faites le jour prévu, puis celles avancées ou rattrapées.
-  for (const onTime of [true, false]) {
-    for (const row of rows) {
-      if (row.doneAt || !row.sessionId) continue
-      const index = waiting.findIndex((item) => item.sessionId === row.sessionId && (!onTime || sameDay(item.date, row.date)))
-      if (index >= 0) row.doneAt = waiting.splice(index, 1)[0].date
-    }
+  const open = () => rows.filter((row) => row.sessionId && !row.doneAt)
+  const credit = (row: WeekRow, fits: (date: Date) => boolean) => {
+    const index = waiting.findIndex((item) => item.sessionId === row.sessionId && fits(item.date))
+    if (index >= 0) row.doneAt = waiting.splice(index, 1)[0].date
   }
+  // D'abord les séances faites le jour prévu, puis avancées à la veille, puis les autres de la semaine.
+  for (const row of open()) credit(row, (date) => sameDay(date, row.date))
+  for (const row of open()) {
+    const early = doneDayBefore(row, rows, performed, sessions)
+    if (!early) continue
+    row.doneAt = early
+    credit(row, (date) => sameDay(date, early))
+  }
+  for (const row of open()) credit(row, () => true)
   const extra = waiting.map((item) => ({ date: item.date, text: item.label, sessionId: item.sessionId, doneAt: item.date }))
   return [...rows, ...extra].sort((a, b) => a.date.getTime() - b.date.getTime())
 }
@@ -130,8 +147,8 @@ export function suggestSession(
   const today = open.find((row) => sameDay(row.date, now))
   if (today?.sessionId) return { sessionId: today.sessionId, kind: 'today', date: today.date }
 
-  const nextWeek = plannedWeek(schedule, sessions, addDays(monday(now), 7)) ?? []
-  const next = [...open.filter((row) => row.date > now), ...nextWeek.filter((row) => row.sessionId)][0]
+  const nextWeek = (currentWeek(schedule, sessions, performed, addDays(now, 7)) ?? []).filter((row) => row.sessionId && !row.doneAt)
+  const next = [...open.filter((row) => row.date > now), ...nextWeek][0]
   if (next?.sessionId) return { sessionId: next.sessionId, kind: 'next', date: next.date }
 
   const last = [...performed]
@@ -147,4 +164,13 @@ export function mergePerformed(...lists: PerformedSession[][]): PerformedSession
   // Le serveur garde l'heure à la seconde près.
   const key = (item: PerformedSession) => Math.floor(Date.parse(item.performedAt) / 1000)
   return [...new Map(lists.flat().map((item) => [key(item), item])).values()]
+}
+
+const KEPT_SESSIONS = 20
+
+/** Les dernières séances, la plus récente d'abord, comme les envoie le serveur. */
+export function latestPerformed(...lists: PerformedSession[][]): PerformedSession[] {
+  return mergePerformed(...lists)
+    .sort((a, b) => Date.parse(b.performedAt) - Date.parse(a.performedAt))
+    .slice(0, KEPT_SESSIONS)
 }

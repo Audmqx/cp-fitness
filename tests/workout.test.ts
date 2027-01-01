@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildWorkoutPages, countDoneSets, effortAdvice, formatPlan, formatRest, movedRowKeys, parseNumber, proposedSet, sessionEnd, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
+import { buildWorkoutPages, countDoneSets, effortAdvice, formatPlan, formatRest, missingSetCount, movedRowKeys, parseNumber, proposedSet, sessionEnd, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
 
 const row = (exercise: string, sets: string, reps: string) => ({
   exercise,
@@ -92,17 +92,32 @@ test('propose la charge prévue et le bas de la fourchette, puis recopie la sér
   assert.deepEqual(proposedSet(plan, 2, [done('24', '9'), null], null), { load: '24', reps: '9', note: '' })
 })
 
-test('reprend la dernière fois sans contredire la charge prévue', () => {
-  const last = { exercise: 'Squat', performedAt: '2026-01-01', sets: [{ load: '20', reps: '12', note: null }, { load: '20', reps: '11', note: null }] }
-  assert.deepEqual(proposedSet({ reps: '8–10', load: '' }, 1, [], last), { load: '20', reps: '11', note: '' })
-  assert.deepEqual(proposedSet({ reps: '8–10', load: '20' }, 4, [], last), { load: '20', reps: '11', note: '' })
-  // Nouvelle charge : les répétitions d'avant ne valent plus.
-  assert.deepEqual(proposedSet({ reps: '8–10', load: '25' }, 0, [], last), { load: '25', reps: '8', note: '' })
+const lastTime = { exercise: 'Squat', performedAt: '2026-01-01', sets: [{ load: '20', reps: '10', note: null }, { load: '20', reps: '9', note: null }] }
+
+test('reprend la dernière fois sans contredire ce que le coach a prévu', () => {
+  assert.deepEqual(proposedSet({ reps: '8–10', load: '' }, 1, [], lastTime), { load: '20', reps: '9', note: '' })
+  assert.deepEqual(proposedSet({ reps: '8–10', load: '20' }, 4, [], lastTime), { load: '20', reps: '9', note: '' })
+  // Nouvelle charge ou nouvelle fourchette : les répétitions d'avant ne valent plus.
+  assert.equal(proposedSet({ reps: '8–10', load: '25' }, 0, [], lastTime).reps, '8')
+  assert.equal(proposedSet({ reps: '5–6', load: '20' }, 0, [], lastTime).reps, '5')
+})
+
+test('une charge prévue écrite en texte ne ramène pas l’ancienne charge', () => {
+  for (const load of ['15–17,5 kg', 'léger', 'poids du corps']) assert.equal(proposedSet({ reps: '8', load }, 0, [], lastTime).load, '')
 })
 
 test('ne devine pas des répétitions illisibles', () => {
-  for (const reps of ['max', '3x10', '']) assert.equal(proposedSet({ reps, load: 'poids du corps' }, 0, [], null).reps, '')
-  assert.equal(proposedSet({ reps: '10 par jambe', load: '' }, 0, [], null).reps, '10')
+  for (const reps of ['max', '3x10', '', '400 m', '45 secondes', "1'30", '12-10-8', '20–30 s']) {
+    assert.equal(proposedSet({ reps, load: '' }, 0, [], null).reps, '', reps)
+  }
+  for (const reps of ['10', '10 par jambe', '10/jambe', '10–12 reps', '10 répétitions']) {
+    assert.equal(proposedSet({ reps, load: '' }, 0, [], null).reps, '10', reps)
+  }
+})
+
+test('compte les séries pas validées, même jamais touchées', () => {
+  assert.equal(missingSetCount(pages, {}), 6)
+  assert.equal(missingSetCount(pages, { 'b0-r0-Développé couché': [done('40', '8')], 'b9-r9-Ancien': [done('10', '8')] }), 5)
 })
 
 test('écrit les consignes en mots simples', () => {
@@ -114,5 +129,6 @@ test('écrit les consignes en mots simples', () => {
   assert.match(effortAdvice('1'), /^Gardez 1 répétition en réserve/)
   assert.match(effortAdvice('1-2'), /^Gardez 1 à 2 répétitions en réserve/)
   assert.match(effortAdvice('0'), /^Aucune répétition en réserve/)
+  assert.match(effortAdvice('0–1'), /^Gardez 1 répétition en réserve au maximum/)
   assert.equal(effortAdvice(''), '')
 })

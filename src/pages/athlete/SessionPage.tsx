@@ -10,8 +10,8 @@ import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import {
   clearSavedProgress,
   currentOwner,
-  getLastFinished,
   getSavedProgress,
+  getSentLogs,
   queueWorkoutLog,
   setSavedProgress,
   type SavedSessionProgress,
@@ -35,6 +35,7 @@ import {
   countDoneSets,
   countTotalSets,
   findLastPerformance,
+  missingSetCount,
   movedRowKeys,
   sessionEnd,
   sessionMinutes,
@@ -76,8 +77,7 @@ export function SessionPage() {
   const queuedLogs = queue ?? []
   const today = useToday()
   const { suggestion, week, performed } = useMemo(() => {
-    const finished = getLastFinished()
-    const performed = mergePerformed(program?.recentSessions ?? [], queue ?? [], finished ? [finished] : [])
+    const performed = mergePerformed(program?.recentSessions ?? [], queue ?? [], getSentLogs())
     const schedule = program?.weeklySchedule ?? []
     const sessions = program?.sessions ?? []
     return {
@@ -116,6 +116,8 @@ export function SessionPage() {
   const totalSets = selectedSession ? countTotalSets(selectedSession) : 0
   const doneSets = countDoneSets(slots)
   const unsaved = unsavedSets(slots, drafts)
+  const missing = missingSetCount(pages, slots)
+  const incomplete = missing > 0 || unsaved.length > 0
   const movedCount = movedRowKeys(pages, slots).length
 
   /** Une seule séance en cours est gardée : prévenir avant de l'effacer. */
@@ -496,21 +498,32 @@ export function SessionPage() {
           <p className="text-sm text-muted-foreground">
             Encore un court bilan à remplir, puis vous enverrez vos résultats à votre coach.
           </p>
-          {unsaved.length > 0 ? (
+          {incomplete ? (
             <div role="alert" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
-              <p>Pas encore validé, donc pas envoyé :</p>
-              <ul className="mt-1 list-disc pl-5 font-medium">
-                {unsaved.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
+              {missing > 0 ? (
+                <p className="font-medium">
+                  {missing > 1
+                    ? `${missing} séries ne sont pas validées : elles ne seront pas envoyées à votre coach.`
+                    : '1 série n’est pas validée : elle ne sera pas envoyée à votre coach.'}
+                </p>
+              ) : null}
+              {unsaved.length > 0 ? (
+                <>
+                  <p className={missing > 0 ? 'mt-2' : undefined}>Chiffres ou note modifiés, pas encore validés :</p>
+                  <ul className="mt-1 list-disc pl-5 font-medium">
+                    {unsaved.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
             </div>
           ) : null}
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button className="h-11 w-full" variant={unsaved.length > 0 ? 'outline' : 'default'} onClick={handleConfirmFinish}>
-              Continuer vers le bilan
+            <Button className="h-11 w-full" variant={incomplete ? 'outline' : 'default'} onClick={handleConfirmFinish}>
+              {incomplete ? 'Terminer quand même' : 'Continuer vers le bilan'}
             </Button>
-            <Button className="h-11 w-full" variant={unsaved.length > 0 ? 'default' : 'outline'} onClick={() => setConfirmOpen(false)}>
+            <Button className="h-11 w-full" variant={incomplete ? 'default' : 'outline'} onClick={() => setConfirmOpen(false)}>
               Revenir à la séance
             </Button>
           </DialogFooter>

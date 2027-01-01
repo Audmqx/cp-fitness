@@ -93,7 +93,7 @@ export function ResumePage() {
           </span>
           <CardTitle>Séance terminée !</CardTitle>
           {log.sessionLabel ? <p className="font-medium">{log.sessionLabel}</p> : null}
-          <p className="text-sm text-muted-foreground">{new Date(log.performedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">{new Date(log.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</p>
           <div className="grid w-full grid-cols-4 gap-2">
             <StatTile value={totalSets} label="séries" />
             <StatTile value={totalKg ?? '—'} label="kg total" />

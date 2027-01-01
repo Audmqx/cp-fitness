@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { currentWeek, dayIndexes, matchSession, mergePerformed, suggestSession } from '../src/lib/today.ts'
+import { currentWeek, dayIndexes, matchSession, latestPerformed, mergePerformed, suggestSession } from '../src/lib/today.ts'
 
 const sessions = [
   { id: 'A', label: 'Haut du corps' },
@@ -18,6 +18,7 @@ test('lit les jours écrits librement par le coach', () => {
   assert.deepEqual(dayIndexes('mar. et Ven'), [1, 4])
   assert.deepEqual(dayIndexes('Lundi / jeudi'), [0, 3])
   assert.deepEqual(dayIndexes('Du lundi au mercredi'), [0, 1, 2])
+  assert.deepEqual(dayIndexes('Lundi au mercredi et samedi'), [0, 1, 2, 5])
   assert.deepEqual(dayIndexes('Samedi au lundi'), [0, 5, 6])
   assert.deepEqual(dayIndexes('Tous les jours'), [0, 1, 2, 3, 4, 5, 6])
   assert.deepEqual(dayIndexes('Jour 1'), [])
@@ -52,7 +53,7 @@ test('sans planning lisible, propose la séance après la dernière faite', () =
 })
 
 test('montre la semaine avec les séances faites le jour prévu, rattrapées ou en plus', () => {
-  const week = currentWeek(schedule, sessions, [did('Haut du corps', 5), did('Bas du corps', 7), did('Course', 9), did('Haut du corps', 3)], day(9))
+  const week = currentWeek(schedule, sessions, [did('Haut du corps', 5), did('Bas du corps', 7), did('Course', 9), did('Haut du corps', 2)], day(9))
   assert.deepEqual(
     week?.map((row) => [row.date.getDate(), row.text, row.doneAt?.getDate() ?? null]),
     [[4, 'Haut du corps', 5], [7, 'Bas du corps', 7], [9, 'Course', 9]],
@@ -68,4 +69,26 @@ test('ne compte pas deux fois une séance déjà reçue par le serveur', () => {
   const server = { sessionLabel: 'Haut du corps', performedAt: '2027-01-04T10:00:00.000000Z' }
   const device = { sessionLabel: 'Haut du corps', performedAt: '2027-01-04T10:00:00.532Z' }
   assert.equal(mergePerformed([server], [device]).length, 1)
+})
+
+test('une séance avancée à la veille n’est pas reproposée le lendemain, même d’une semaine à l’autre', () => {
+  // Dimanche 10 : séance du lundi 11 faite en avance.
+  const performed = [did('Haut du corps', 4), did('Bas du corps', 7), did('Haut du corps', 10)]
+  for (const now of [day(10, 20), day(11)]) {
+    const result = suggest(schedule, performed, now)
+    assert.deepEqual([result?.sessionId, result?.date?.getDate()], ['B', 14])
+  }
+  assert.equal(currentWeek(schedule, sessions, performed, day(11))?.[0].doneAt?.getDate(), 10)
+})
+
+test('une séance prévue deux jours de suite reste proposée chaque jour', () => {
+  const daily = plan(['Tous les jours', 'Haut du corps'])
+  assert.equal(suggest(daily, [did('Haut du corps', 4)], day(5))?.kind, 'today')
+})
+
+test('garde les 20 dernières séances, la plus récente d’abord', () => {
+  const all = Array.from({ length: 25 }, (_, index) => did('Haut du corps', index + 1))
+  const kept = latestPerformed(all.slice(0, 12), all.slice(10))
+  assert.equal(kept.length, 20)
+  assert.equal(kept[0].performedAt, all[24].performedAt)
 })
