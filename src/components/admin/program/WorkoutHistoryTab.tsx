@@ -3,9 +3,8 @@ import { LoadError } from '@/components/LoadError'
 import { WorkoutSetsDetail } from '@/components/WorkoutSetsDetail'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { RATING_LABELS } from '@/lib/workout'
 import { fetchClientWorkoutLogs, type WorkoutLog } from '@/api/coachApi'
-
-const RATING_LABELS: Record<number, string> = { 1: 'Difficile', 2: 'Correcte', 3: 'Bien', 4: 'Excellent' }
 
 interface WorkoutHistoryTabProps {
   clientId: number

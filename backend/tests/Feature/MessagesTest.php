@@ -194,6 +194,32 @@ class MessagesTest extends TestCase
         $this->asCoach('GET', '/todo')->assertJsonCount(0);
     }
 
+    public function test_program_about_to_end_is_listed(): void
+    {
+        $this->travelTo('2027-02-01 10:00:00');
+        $file = $this->asCoach('GET', "/clients/{$this->client->id}")->json();
+        $save = function (array $changes, int $revision) use ($file) {
+            return $this->asCoach('PUT', "/clients/{$this->client->id}/program", [...$file['program'], ...$changes, 'revision' => $revision])->assertOk();
+        };
+        $phases = [['label' => 'Reprise', 'weeks' => 2, 'description' => '', 'intensityPct' => 0, 'color' => '']];
+        // Première date posée dans un brouillon : elle ne part pas chez le client.
+        $save(['phases' => $phases, 'startDate' => '2027-03-01', 'draft' => true], 0);
+        $this->asClient('GET', '/program')->assertJson(['startDate' => null]);
+        $save(['phases' => $phases, 'startDate' => '2027-02-01'], 1);
+        $this->assertSame([], $this->asCoach('GET', '/todo')->json());
+        $this->asClient('GET', '/program')->assertJson(['startDate' => '2027-02-01']);
+
+        // Une page ouverte avant la mise à jour n'envoie pas la date : elle est gardée. Envoyée vide : elle s'efface.
+        $save(['phases' => $phases], 2)->assertJson(['startDate' => '2027-02-01']);
+        $this->travelTo('2027-02-08 10:00:00');
+        $this->assertSame(['ending'], array_column($this->asCoach('GET', '/todo')->json(), 'type'));
+        // En brouillon, la nouvelle date reste cachée au client.
+        $save(['phases' => $phases, 'startDate' => null, 'draft' => true], 3)->assertJson(['startDate' => null, 'clientVersion' => ['startDate' => '2027-02-01']]);
+        $this->asClient('GET', '/program')->assertJson(['startDate' => '2027-02-01']);
+        $save(['phases' => $phases, 'startDate' => null], 4)->assertJson(['startDate' => null]);
+        $this->assertSame([], $this->asCoach('GET', '/todo')->json());
+    }
+
     public function test_silent_clients_and_old_messages(): void
     {
         $this->consent();

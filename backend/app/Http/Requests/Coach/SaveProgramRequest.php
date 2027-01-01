@@ -27,6 +27,7 @@ class SaveProgramRequest extends FormRequest
             'painPoints' => ['present', 'array'],
             'postureProtocol' => ['present', 'array'],
             'physicalTests' => ['present', 'array'],
+            'startDate' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'phases' => ['present', 'array'],
             'weeklySchedule' => ['present', 'array'],
             'sessions' => ['present', 'array'],

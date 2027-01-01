@@ -142,6 +142,10 @@ class ClientController extends Controller
                 }
             }
 
+            if (! array_key_exists('startDate', $data) && array_key_exists('startDate', $stored)) {
+                $data['startDate'] = $stored['startDate'];
+            }
+
             // Sans accord du client, les données de santé envoyées sont ignorées.
             if (! $client->hasHealthConsent()) {
                 $data = HealthData::replaceWith($data, $stored);
@@ -149,7 +153,7 @@ class ClientController extends Controller
                 $data = HealthData::forMinor($data, $stored);
             }
 
-            $visible = Arr::only($program->data, ClientProgram::DRAFT_KEYS);
+            $visible = $program->visibleData();
             $program->fill([
                 'data' => $asDraft ? [...$data, ...$visible] : $data,
                 'draft' => $asDraft ? Arr::only($data, ClientProgram::DRAFT_KEYS) : null,
