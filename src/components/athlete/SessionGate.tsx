@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion'
 import { Check, Play } from 'lucide-react'
 import type { ProgramSession } from '@/api/coachApi'
-import { StopRule } from '@/components/athlete/PainAdvice'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { sameDay, type PerformedSession, type Suggestion, type WeekRow } from '@/lib/today'
@@ -85,7 +84,6 @@ export function SessionGate({ session, suggestion, week, performed, today, resum
         </CardContent>
       </Card>
       {week ? <WeekCard week={week} today={today} /> : null}
-      <StopRule />
     </motion.div>
   )
 }
