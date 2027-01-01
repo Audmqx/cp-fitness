@@ -32,7 +32,7 @@ export interface NewMessage {
 
 /** Ce qui attend le coach, dans l'ordre où le traiter. */
 export interface TodoItem {
-  type: MessageKind | 'silent'
+  type: MessageKind | 'ending' | 'silent'
   clientId: number
   clientName: string
   messageId: number | null

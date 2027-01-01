@@ -7,10 +7,8 @@ import type { WorkoutLog } from '@/api/coachApi'
 import { RefusedNotice } from '@/components/athlete/RefusedNotice'
 import { getLastFinished } from '@/db/local'
 import { useQueuedLogs } from '@/hooks/useQueuedLogs'
-import { formatSet } from '@/lib/workout'
+import { formatSet, RATING_LABELS } from '@/lib/workout'
 import type { QueuedLog } from '@/lib/local-data'
-
-const RATING_LABELS: Record<number, string> = { 1: 'Difficile', 2: 'Correcte', 3: 'Bien', 4: 'Excellent' }
 
 type LatestSession =
   | { source: 'synced'; log: WorkoutLog }

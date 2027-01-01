@@ -27,6 +27,8 @@ import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
 import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
 import { OneRmTab } from '@/components/admin/program/OneRmTab'
+import { OverviewTab } from '@/components/admin/program/OverviewTab'
+import { StartDateField } from '@/components/admin/program/StartDateField'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
 import { PhysicalTestsTab } from '@/components/admin/program/PhysicalTestsTab'
 import { PostureTab } from '@/components/admin/program/PostureTab'
@@ -38,6 +40,7 @@ import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
 import { useSaveConflict } from '@/hooks/useSaveConflict'
 import { discardUnsavedChanges, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { programLimits } from '@/lib/limits'
+import { cn } from '@/lib/utils'
 import { mergeChanges } from '@/lib/merge-changes'
 import { normalizeProgram } from '@/lib/program-defaults'
 
@@ -54,7 +57,7 @@ const WeeklyTrackingTab = lazy(() =>
 /** Délai entre deux vérifications de l'accord santé, tant que le client n'a pas répondu. */
 const CONSENT_CHECK_MS = 10_000
 
-const VISIBLE = ['sessions', 'phases', 'weeklySchedule', 'nutrition'] as const
+const VISIBLE = ['startDate', 'sessions', 'phases', 'weeklySchedule', 'nutrition'] as const
 
 const PART_LABELS: Partial<Record<keyof ProgramData, string>> = {
   objectives: 'Objectifs',
@@ -63,6 +66,7 @@ const PART_LABELS: Partial<Record<keyof ProgramData, string>> = {
   painPoints: 'Douleurs',
   postureProtocol: 'Bilan postural',
   physicalTests: 'Tests physiques',
+  startDate: 'Date de début',
   phases: 'Phases',
   weeklySchedule: 'Planning',
   sessions: 'Séances',
@@ -77,6 +81,42 @@ const PART_LABELS: Partial<Record<keyof ProgramData, string>> = {
 
 /** Partie du programme que voit le client, pour savoir si quelque chose change pour lui. */
 const visiblePart = (program: ProgramData) => JSON.stringify(VISIBLE.map((key) => program[key]))
+
+/** Quatre rubriques au lieu de treize onglets côte à côte. */
+function tabGroups(minor: boolean) {
+  const only = (shown: boolean, id: string, label: string) => (shown ? [{ id, label }] : [])
+  return [
+    { label: 'Aperçu', tabs: [{ id: 'overview', label: 'Aperçu' }] },
+    {
+      label: 'Programme',
+      tabs: [
+        { id: 'sessions', label: 'Séances' },
+        { id: 'schedule', label: 'Planning' },
+        { id: 'phases', label: 'Phases' },
+        { id: 'nutrition', label: 'Nutrition' },
+      ],
+    },
+    {
+      label: 'Suivi',
+      tabs: [
+        ...only(!minor, 'messages', 'Échanges'),
+        { id: 'history', label: 'Historique' },
+        { id: 'progress', label: 'Progression' },
+        { id: 'tracking', label: 'Suivi hebdo' },
+        ...only(!minor, 'monthly', 'Bilan mensuel'),
+      ],
+    },
+    {
+      label: 'Profil et bilan',
+      tabs: [
+        { id: 'profile', label: 'Profil' },
+        { id: 'posture', label: minor ? 'Douleurs' : 'Bilan postural' },
+        ...only(!minor, 'physical', 'Tests physiques'),
+        ...only(!minor, 'onerm', '1RM'),
+      ],
+    },
+  ]
+}
 
 function TabFallback() {
   return <p className="text-sm text-muted-foreground">Chargement…</p>
@@ -95,7 +135,7 @@ export function ClientDetailPage() {
   const { conflict, resolve, cancel } = useSaveConflict<ProgramData>()
   const [profileDirty, setProfileDirty] = useState(false)
   const [replyDirty, setReplyDirty] = useState(false)
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [askMeals, setAskMeals] = useState(false)
@@ -316,6 +356,11 @@ export function ClientDetailPage() {
   if (!client || !program) return <p className="text-muted-foreground">Client introuvable.</p>
 
   const minor = isMinor(client.age)
+  const groups = tabGroups(minor)
+  const wanted = params.get('onglet')
+  const tab = groups.some((group) => group.tabs.some(({ id }) => id === wanted)) ? (wanted as string) : 'overview'
+  const currentGroup = groups.find((group) => group.tabs.some(({ id }) => id === tab)) ?? groups[0]
+  const openTab = (next: string) => setParams({ onglet: next }, { replace: true })
 
   return (
     <div className="flex flex-col gap-4">
@@ -382,22 +427,35 @@ export function ClientDetailPage() {
 
       {minor ? <MinorRules /> : null}
 
-      <Tabs defaultValue={params.get('onglet') ?? 'profile'}>
-        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
-          <TabsTrigger value="profile">Profil</TabsTrigger>
-          {minor ? null : <TabsTrigger value="messages">Échanges</TabsTrigger>}
-          <TabsTrigger value="posture">{minor ? 'Douleurs' : 'Bilan postural'}</TabsTrigger>
-          {minor ? null : <TabsTrigger value="physical">Tests physiques</TabsTrigger>}
-          <TabsTrigger value="phases">Phases</TabsTrigger>
-          <TabsTrigger value="schedule">Planning</TabsTrigger>
-          <TabsTrigger value="sessions">Séances</TabsTrigger>
-          <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
-          <TabsTrigger value="progress">Progression</TabsTrigger>
-          <TabsTrigger value="tracking">Suivi hebdo</TabsTrigger>
-          {minor ? null : <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>}
-          {minor ? null : <TabsTrigger value="onerm">1RM</TabsTrigger>}
-          <TabsTrigger value="history">Historique</TabsTrigger>
-        </TabsList>
+      <Tabs value={tab} onValueChange={openTab}>
+        <nav aria-label="Parties de la fiche" className="flex gap-1 overflow-x-auto border-b">
+          {groups.map((group) => (
+            <button
+              key={group.label}
+              type="button"
+              aria-current={group === currentGroup ? 'true' : undefined}
+              onClick={() => openTab(group.tabs[0].id)}
+              className={cn(
+                'min-h-11 shrink-0 border-b-2 px-3 text-sm font-medium',
+                group === currentGroup ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {group.label}
+            </button>
+          ))}
+        </nav>
+        {currentGroup.tabs.length > 1 ? (
+          <TabsList className="w-full max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-11 sm:w-fit">
+            {currentGroup.tabs.map(({ id, label }) => (
+              <TabsTrigger key={id} value={id} className="px-3">
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        ) : null}
+        <TabsContent value="overview">
+          <OverviewTab client={client} program={program} shownProgram={shownProgram ?? program} minor={minor} onOpen={openTab} />
+        </TabsContent>
         {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}
         <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden">
           <ProfileTab
@@ -421,6 +479,7 @@ export function ClientDetailPage() {
           <PhysicalTestsTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="phases">
+          <StartDateField program={program} onChange={handleProgramChange} />
           <PhasesTab program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="schedule">
@@ -431,7 +490,9 @@ export function ClientDetailPage() {
             clientId={clientId}
             program={program}
             limits={programLimits(program, client.healthConsent.status === 'granted')}
-            onChange={handleProgramChange} />
+            nextMonth={minor ? undefined : { healthAllowed: client.healthConsent.status === 'granted', ageKnown: client.age !== null }}
+            onChange={handleProgramChange}
+          />
         </TabsContent>
         <TabsContent value="nutrition">
           <NutritionTab client={client} program={program} onChange={handleProgramChange} />

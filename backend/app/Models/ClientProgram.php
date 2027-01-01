@@ -18,7 +18,7 @@ class ClientProgram extends Model
     ];
 
     /** Ce que le client voit et que le coach peut préparer en brouillon. Bilan, santé et mesures s'enregistrent toujours. */
-    public const DRAFT_KEYS = ['sessions', 'phases', 'weeklySchedule', 'nutrition'];
+    public const DRAFT_KEYS = ['startDate', 'sessions', 'phases', 'weeklySchedule', 'nutrition'];
 
     protected function casts(): array
     {
@@ -38,7 +38,13 @@ class ClientProgram extends Model
     /** Version vue par le client, seulement si elle diffère de celle du coach. */
     public function clientVersion(): ?array
     {
-        return $this->draft === null ? null : Arr::only($this->data ?? [], self::DRAFT_KEYS);
+        return $this->draft === null ? null : $this->visibleData();
+    }
+
+    /** Partie vue par le client. Date absente d'un ancien dossier : vide, pour ne pas laisser passer celle du brouillon. */
+    public function visibleData(): array
+    {
+        return ['startDate' => null, ...Arr::only($this->data ?? [], self::DRAFT_KEYS)];
     }
 
     public function client()

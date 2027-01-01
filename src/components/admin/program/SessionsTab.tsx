@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, BookmarkPlus, Copy, LayoutTemplate, Library, Replace, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, LayoutTemplate, Library, Replace, TrendingUp, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { FieldCard, type CardField } from '@/components/admin/FieldCard'
 import { CopySessionsDialog, type CopyRequest } from '@/components/admin/program/CopySessionsDialog'
 import { ExerciseLibraryPicker } from '@/components/admin/program/ExerciseLibraryPicker'
 import { LimitsNote } from '@/components/admin/program/LimitsNote'
+import { NextMonthDialog } from '@/components/admin/program/NextMonthDialog'
 import { ReplaceExerciseDialog } from '@/components/admin/program/ReplaceExerciseDialog'
 import { ChooseTemplateDialog } from '@/components/admin/templates/ChooseTemplateDialog'
 import { SaveTemplateDialog } from '@/components/admin/templates/SaveTemplateDialog'
@@ -16,6 +17,7 @@ import type { ProgramBlock, ProgramExerciseRow, ProgramSession } from '@/api/coa
 import { useExerciseLibrary, type ExerciseLibrary } from '@/hooks/useExerciseLibrary'
 import { addRows, hasExercise, rowFromLibrary } from '@/lib/library'
 import { replaceRow } from '@/lib/exercise-movement'
+import { changeText } from '@/lib/next-month'
 import type { Limit } from '@/lib/limits'
 import { appendSessions, blockHasContent, copySchedule, hasContent, newSessionId, nextSessionLabel, plannedDays, removeSession, renameSession, type PlanData } from '@/lib/sessions'
 import { hasPlan } from '@/lib/templates'
@@ -26,6 +28,8 @@ interface SessionsTabProps {
   program: PlanData
   /** Points à garder sous les yeux pour ce client. */
   limits?: Limit[]
+  /** Accord santé du client. Absent pour un mineur ou un modèle : pas de suite proposée. */
+  nextMonth?: { healthAllowed: boolean; ageKnown: boolean }
   onChange: (patch: Partial<PlanData>) => void
 }
 
@@ -42,11 +46,11 @@ const emptyRow: ProgramExerciseRow = {
 
 const NO_LIMITS: Limit[] = []
 
-export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }: SessionsTabProps) {
+export function SessionsTab({ clientId, program, limits = NO_LIMITS, nextMonth, onChange }: SessionsTabProps) {
   const sessions = program.sessions
   const library = useExerciseLibrary()
   const [activeIndex, setActiveIndex] = useState(0)
-  const [dialog, setDialog] = useState<'copy' | 'template' | 'save' | null>(null)
+  const [dialog, setDialog] = useState<'copy' | 'template' | 'save' | 'next' | null>(null)
   const clampedIndex = Math.min(activeIndex, Math.max(sessions.length - 1, 0))
   const active = sessions[clampedIndex]
 
@@ -79,7 +83,7 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }:
     onChange(mode === 'replace' ? plan : { sessions: appendSessions(sessions, plan.sessions, { keepPersonal: true }) })
     setActiveIndex(mode === 'replace' ? 0 : sessions.length)
     setDialog(null)
-    toast.success('Modèle ajouté. Relisez chaque séance et choisissez les charges, puis publiez.')
+    toast.success('Modèle ajouté. Relisez chaque séance et choisissez les charges et la date de début (onglet Phases), puis publiez.')
   }
 
   const close = () => setDialog(null)
@@ -87,6 +91,23 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }:
     <>
       {dialog === 'copy' && clientId !== undefined ? <CopySessionsDialog clientId={clientId} onClose={close} onCopy={copyFromClient} /> : null}
       {dialog === 'template' ? <ChooseTemplateDialog limits={limits} hasProgram={hasPlan(program)} onClose={close} onUse={applyTemplate} /> : null}
+      {dialog === 'next' && clientId !== undefined && nextMonth ? (
+        <NextMonthDialog
+          clientId={clientId}
+          sessions={sessions}
+          limits={limits}
+          healthAllowed={nextMonth.healthAllowed}
+          onClose={close}
+          onApply={(next, applied) => {
+            updateSessions(next)
+            close()
+            toast.success('Séances modifiées. Relisez, puis publiez.', {
+              description: applied.map((item) => `${item.exercise} : ${changeText(item)}`).join(' ; '),
+              duration: 12000,
+            })
+          }}
+        />
+      ) : null}
       {dialog === 'save' ? <SaveTemplateDialog plan={program} library={library.exercises ?? []} onClose={close} /> : null}
     </>
   )
@@ -161,6 +182,12 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }:
       </div>
       {clientId === undefined ? null : (
         <div className="flex flex-wrap gap-2">
+          {nextMonth ? (
+            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => (nextMonth.ageKnown ? setDialog('next') : toast.info('Indiquez d’abord l’âge du client dans son profil.'))}>
+              <TrendingUp />
+              Préparer la suite
+            </Button>
+          ) : null}
           <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('template')}>
             <LayoutTemplate />
             Partir d’un modèle

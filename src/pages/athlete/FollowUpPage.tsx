@@ -11,6 +11,7 @@ import { useClientProgram } from '@/hooks/useClientProgram'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { formatNumber, macroTargets, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
 import { MEASURE_GROUPS, measureLines } from '@/lib/measures'
+import { positionText, programPosition } from '@/lib/program-weeks'
 import { filledDays, weekDay } from '@/lib/schedule'
 
 const VIEWS = [
@@ -92,27 +93,31 @@ function PhasesView({ program }: ViewProps) {
   const phases = program.phases ?? []
   if (phases.length === 0) return <Empty>Votre coach n’a pas encore rempli les phases de votre programme.</Empty>
   const weeks = phaseWeeks(phases)
+  const position = programPosition(program.startDate, phases, new Date())
 
   return (
-    <ol className="flex flex-col gap-2">
-      {phases.map((phase, index) => (
-        <li key={index}>
-          <Card>
-            <CardContent className="flex gap-3">
-              <ColorBar color={phase.color} />
-              <div className="min-w-0 flex-1 break-words">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-base font-medium">{phase.label || `Phase ${index + 1}`}</p>
-                  {phase.intensityPct ? <Badge variant="secondary">Intensité {phase.intensityPct} %</Badge> : null}
+    <>
+      {position ? <p className="mb-3 font-medium text-primary">{positionText(position)}</p> : null}
+      <ol className="flex flex-col gap-2">
+        {phases.map((phase, index) => (
+          <li key={index}>
+            <Card>
+              <CardContent className="flex gap-3">
+                <ColorBar color={phase.color} />
+                <div className="min-w-0 flex-1 break-words">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-base font-medium">{phase.label || `Phase ${index + 1}`}</p>
+                    {phase.intensityPct ? <Badge variant="secondary">Intensité {phase.intensityPct} %</Badge> : null}
+                  </div>
+                  {weeks[index] ? <p className="mt-0.5 text-muted-foreground">{weeks[index]}</p> : null}
+                  {phase.description ? <p className="mt-2 whitespace-pre-line">{phase.description}</p> : null}
                 </div>
-                {weeks[index] ? <p className="mt-0.5 text-muted-foreground">{weeks[index]}</p> : null}
-                {phase.description ? <p className="mt-2 whitespace-pre-line">{phase.description}</p> : null}
-              </div>
-            </CardContent>
-          </Card>
-        </li>
-      ))}
-    </ol>
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ol>
+    </>
   )
 }
 
