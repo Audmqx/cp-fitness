@@ -73,8 +73,8 @@ export function HealthConsentPage() {
         </p>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           <strong className="text-foreground">Vous avez moins de 18 ans ?</strong> Lisez cette page avec un parent ou votre représentant légal. Vous
-          devez être d’accord tous les deux. Sans l’accord écrit de votre parent, votre coach ne note aucune information de santé. Vous ou votre
-          parent pouvez changer d’avis à tout moment.
+          devez être d’accord tous les deux. Sans l’accord écrit de votre parent, votre coach ne note aucune information de santé. Avec
+          votre accord, il note seulement les blessures, les douleurs, les allergies et la fatigue. Vous ou votre parent pouvez changer d’avis à tout moment.
         </p>
       </div>
 

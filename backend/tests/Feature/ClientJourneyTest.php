@@ -46,7 +46,7 @@ class ClientJourneyTest extends TestCase
     /** @return array{id: int, invite: string} */
     private function inviteClient(string $coachToken): array
     {
-        $response = $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'email' => 'client@example.com'], $coachToken)
+        $response = $this->api('POST', '/coach/clients', ['name' => 'Client Test', 'email' => 'client@example.com', 'age' => 30], $coachToken)
             ->assertOk();
 
         return ['id' => $response->json('client.id'), 'invite' => basename($response->json('inviteLink'))];
@@ -197,6 +197,67 @@ class ClientJourneyTest extends TestCase
         $this->api('PUT', '/client/program', $shown, $token)->assertStatus(405);
     }
 
+    public function test_a_minor_needs_the_parents_agreement(): void
+    {
+        $coach = $this->coachToken();
+        $minor = ['name' => 'Jeune Test', 'age' => 16];
+
+        $this->api('POST', '/coach/clients', ['name' => 'Sans âge'], $coach)->assertJsonValidationErrors('age');
+        $this->api('POST', '/coach/clients', $minor, $coach)->assertJsonValidationErrors('parentalConsent');
+        $this->api('POST', '/coach/clients', [...$minor, 'parentalConsent' => false], $coach)->assertJsonValidationErrors('parentalConsent');
+        $created = $this->api('POST', '/coach/clients', [...$minor, 'parentalConsent' => true], $coach)->assertOk();
+
+        // Fiche déjà mineure : pas de nouvelle confirmation. Fiche d'adulte qui devient mineure : confirmation.
+        $this->api('PUT', '/coach/clients/'.$created->json('client.id'), $minor, $coach)->assertOk();
+        $this->api('PUT', '/coach/clients/'.$created->json('client.id'), ['age' => null], $coach)->assertJsonValidationErrors('age');
+        $adult = $this->inviteClient($coach);
+        $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 31], $coach)->assertOk();
+        $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 16], $coach)->assertJsonValidationErrors('parentalConsent');
+        $this->api('PUT', '/coach/clients/'.$adult['id'], ['age' => 16, 'parentalConsent' => true], $coach)->assertOk();
+    }
+
+    public function test_a_minor_never_sees_supplements(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $token = $this->activate($client['invite'])->assertOk()->json('token');
+        $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
+        $program['nutrition']['supplements'] = [['name' => 'Créatine', 'dose' => '3 g', 'timing' => '', 'note' => '']];
+        $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
+
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonCount(1, 'nutrition.supplements');
+        $this->api('PUT', '/coach/clients/'.$client['id'], ['age' => 16, 'parentalConsent' => true], $coach)->assertOk();
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('nutrition.supplements', []);
+    }
+
+    public function test_only_useful_health_data_is_saved_for_a_minor(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $url = '/coach/clients/'.$client['id'];
+        $token = $this->activate($client['invite'])->assertOk()->json('token');
+        $this->api('POST', '/client/health-consent', ['granted' => true, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+        $this->api('PUT', $url, ['age' => 16, 'parentalConsent' => true, 'weightKg' => 60], $coach)->assertOk()->assertJsonPath('weightKg', null);
+
+        $program = $this->api('GET', $url, [], $coach)->json('program');
+        $program['healthAnamnesis'] = [...$program['healthAnamnesis'], 'injuries' => 'entorse de test', 'smoking' => 'Quotidien', 'medications' => 'traitement de test'];
+        $program['nutritionAnamnesis']['allergies'] = ['arachide'];
+        $program['measurements']['waist'] = 70;
+        $this->api('PUT', $url.'/program', $program, $coach)->assertOk();
+
+        $this->api('GET', $url, [], $coach)->assertOk()
+            ->assertJsonPath('program.healthAnamnesis.injuries', 'entorse de test')
+            ->assertJsonPath('program.nutritionAnamnesis.allergies', ['arachide'])
+            ->assertJsonPath('program.healthAnamnesis.smoking', '')
+            ->assertJsonPath('program.healthAnamnesis.medications', '')
+            ->assertJsonPath('program.measurements.waist', null);
+        // Vide et non null : null ferait redemander l'accord santé pour un poids qui ne sera jamais noté.
+        $empty = ['metrics' => [], 'records' => []];
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', $empty);
+        $this->api('POST', '/client/health-consent', ['granted' => false, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('measureLog', $empty);
+    }
+
     public function test_the_example_day_is_chosen_by_the_coach_and_only_shown_to_adults(): void
     {
         $coach = $this->coachToken();
@@ -207,12 +268,14 @@ class ClientJourneyTest extends TestCase
 
         $this->assertNull($shown());
 
+        // Ancienne fiche, créée avant que l'âge soit obligatoire.
+        Client::whereKey($client['id'])->update(['age' => null]);
         $program['nutrition']['exampleDay'] = 'masse';
         $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
         $this->assertNull($shown(), 'Sans âge, rien n’est montré.');
 
         foreach ([17 => null, 18 => 'masse'] as $age => $expected) {
-            $this->api('PUT', '/coach/clients/'.$client['id'], ['name' => 'Client Test', 'age' => $age], $coach)->assertOk();
+            $this->api('PUT', '/coach/clients/'.$client['id'], ['name' => 'Client Test', 'age' => $age, 'parentalConsent' => true], $coach)->assertOk();
             $this->assertSame($expected, $shown());
         }
 
@@ -257,7 +320,7 @@ class ClientJourneyTest extends TestCase
         $this->assertNull($stored(), 'Rien n’est enregistré sans accord santé.');
 
         $consent(true);
-        $body = fn (float $weight, int $age = 30) => $this->api('PUT', $url, ['name' => 'Client Test', 'age' => $age, 'heightCm' => 178, 'weightKg' => $weight], $coach)->assertOk();
+        $body = fn (float $weight, int $age = 30) => $this->api('PUT', $url, ['name' => 'Client Test', 'age' => $age, 'heightCm' => 178, 'weightKg' => $weight, 'parentalConsent' => true], $coach)->assertOk();
         $body(75);
         $save($program);
         $this->assertSame(['kcal' => 2550, 'protein' => 135], $shown());

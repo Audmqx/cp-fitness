@@ -42,6 +42,22 @@ class HealthData
         return $program;
     }
 
+    /**
+     * Client mineur : seules les blessures, douleurs, allergies et la fatigue se notent. Le reste garde sa valeur
+     * enregistrée, pour ne rien perdre si l'âge a été mal saisi.
+     */
+    public static function forMinor(array $program, array $stored): array
+    {
+        $kept = self::replaceWith($program, $stored);
+
+        $kept['painPoints'] = $program['painPoints'] ?? [];
+        $kept['healthAnamnesis']['injuries'] = $program['healthAnamnesis']['injuries'] ?? '';
+        $kept['nutritionAnamnesis']['allergies'] = $program['nutritionAnamnesis']['allergies'] ?? [];
+        $kept['weeklyTracking'] = $program['weeklyTracking'] ?? [];
+
+        return $kept;
+    }
+
     public static function without(array $program): array
     {
         $program = self::replaceWith($program, ProgramDefaults::emptyData());
