@@ -105,7 +105,7 @@ export function TemplatesPage() {
           Points de départ pour un adulte en bonne santé, sans charge : un échauffement général, puis directement la séance. Ajoutez la mobilité ou
           les étirements utiles à chaque personne. Blessure, maladie, grossesse ou traitement : avis d’un médecin d’abord.
         </p>
-        <div className="max-w-xl">
+        <div className="mt-2 max-w-xl">
           <TemplateFilterBar filters={filters} onChange={setFilters} />
         </div>
         <ul className="grid items-start gap-2 lg:grid-cols-2">

@@ -8,7 +8,7 @@ const ALL = 'tous'
 
 const FIELDS: { key: keyof TemplateFilters; label: string; all: string }[] = [
   { key: 'level', label: 'Niveau', all: 'Tous les niveaux' },
-  { key: 'days', label: 'Séances par semaine', all: '2 à 5 séances' },
+  { key: 'days', label: 'Jours par semaine', all: 'Jours : tous' },
   { key: 'format', label: 'Format', all: 'Tous les formats' },
   { key: 'place', label: 'Lieu', all: 'Tous les lieux' },
 ]
@@ -34,7 +34,7 @@ export function TemplateFilterBar({ filters, onChange }: TemplateFilterBarProps)
               <SelectItem value={ALL}>{all}</SelectItem>
               {filterOptions(STARTER_TEMPLATES, filters, key).map((value) => (
                 <SelectItem key={value} value={value}>
-                  {key === 'days' ? `${value} séances` : value}
+                  {key === 'days' ? `${value} jours` : value}
                 </SelectItem>
               ))}
             </SelectContent>

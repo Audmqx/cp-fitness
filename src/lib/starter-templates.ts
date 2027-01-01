@@ -38,7 +38,8 @@ function row([name, sets, changes]: Line): ProgramExerciseRow {
 function approach(name: string, rest: string, first: boolean, level: Level): string {
   const equipment = EXERCISE_CATALOG.find((item) => item.name === name)?.equipment ?? ''
   if (/^Barre( \+|$)/.test(equipment) && parseInt(rest, 10) >= 120) return 'D’abord 2 à 4 séries de plus en plus lourdes, non comptées. '
-  if (!first) return ''
+  // Charge lourde malgré un repos plus court, et rarement placée en premier.
+  if (!first) return /^Hip thrust (barre|machine)$/.test(name) ? 'D’abord 1 ou 2 séries plus légères, non comptées. ' : ''
   if (/^(Poids du corps|Élastique|Barre de traction)/.test(equipment)) return 'D’abord 1 série en version plus facile, non comptée. '
   return level === 'Débutant' ? 'D’abord 1 série légère, non comptée. ' : 'D’abord 1 ou 2 séries plus légères, non comptées. '
 }
@@ -73,7 +74,8 @@ const circuit =
           `Circuit ${letter} : ${rounds} tours`,
           group.map(([name, reps], index) => {
             const item = row([name, rounds, { rest: index === group.length - 1 ? '90 s' : '20 s' }])
-            const note = groupIndex === 0 && index === 0 ? `D’abord 1 série légère, non comptée. Puis une série de chaque exercice du circuit, à la suite. ${item.note}` : item.note
+            const order = 'Une série de chaque exercice du circuit, à la suite, puis recommencer. '
+            const note = index > 0 ? item.note : `${groupIndex === 0 ? 'D’abord 1 série légère, non comptée. ' : ''}${order}${item.note}`
             return { ...item, exercise: `${letter}${index + 1} ${name}`, reps: reps ?? item.reps, rir: item.rir && '3', note }
           }),
         )
@@ -97,7 +99,7 @@ const BEGINNER_PHASES = [
 
 const HOME_PHASES = [
   phase('Apprendre les gestes', 2, 'Gestes lents, amplitude confortable.', 55),
-  phase('Progresser', 4, 'Ajouter une ou deux répétitions, puis une troisième série, puis choisir une version plus difficile.', 65, GREEN),
+  phase('Progresser', 4, 'Ajouter une ou deux répétitions, puis une troisième série sur un ou deux exercices au plus, puis choisir une version plus difficile.', 65, GREEN),
 ]
 
 const INTERMEDIATE_PHASES = [
@@ -270,7 +272,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ],
     phases: [
       phase('Reprendre le rythme', 2, 'Finir chaque séance en se sentant capable d’en faire plus.', 50),
-      phase('Construire', 4, 'Ajouter une série aux exercices bien maîtrisés, et 5 minutes de marche.', 60, GREEN),
+      phase('Construire', 4, 'Ajouter une série aux exercices bien maîtrisés, et 5 minutes de marche par semaine, jusqu’à 40.', 60, GREEN),
     ],
   }),
   template({
@@ -324,7 +326,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     format: 'Corps entier',
     level: 'Intermédiaire',
     place: 'Salle',
-    description: 'Chaque muscle travaille trois fois par semaine. Il faut savoir faire le squat à la barre.',
+    description: 'Chaque muscle travaille trois fois par semaine. Il faut savoir faire le squat à la barre. Prévoir un élastique ou une poulie pour le Pallof press.',
     sessions: [
       session('1', 'Corps entier 1', 'Squat et poussée', [
         ['Squat barre (back squat)', 3, { rir: '3' }],
@@ -379,7 +381,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       session('3', 'Haltères 3', 'Fentes, épaules, dos', [
         ['Fentes arrière haltères', 3],
         ['Développé militaire haltères', 3],
-        ['Pull-over haltère', 3],
+        ['Rowing haltère un bras', 3],
         ['Soulevé de terre roumain une jambe', 2],
         ['Développé couché au sol haltères', 2],
         ['Extension triceps haltère au-dessus de la tête', 2],
@@ -393,7 +395,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     format: 'Haut / bas',
     level: 'Intermédiaire',
     place: 'Salle',
-    description: 'Une séance pour le haut, une pour le bas, puis un rappel de tout le corps.',
+    description: 'Une séance pour le haut, une pour le bas, puis un rappel de tout le corps. Il faut savoir faire le squat à la barre. Prévoir un élastique ou une poulie pour le Pallof press.',
     sessions: [
       session('1', 'Haut du corps', 'Poussée et tirage', [
         ['Développé couché haltères', 3],
@@ -428,7 +430,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     format: 'Haut / bas',
     level: 'Intermédiaire',
     place: 'Salle',
-    description: 'Deux séances pour le haut, deux pour le bas. Il faut savoir faire le squat à la barre.',
+    description: 'Deux séances pour le haut, deux pour le bas. Il faut savoir faire le squat à la barre. Prévoir un élastique ou une poulie pour le Pallof press.',
     sessions: [
       session('1', 'Haut 1', 'Poussée, tirage, bras', [
         ['Développé couché haltères', 3],
@@ -470,11 +472,11 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     format: 'Circuit',
     level: 'Intermédiaire',
     place: 'Salle',
-    description: 'Des exercices enchaînés avec peu de repos, sans sauts ni barre lourde. À faire quand la salle est calme, pour garder les postes.',
+    description: 'Des exercices enchaînés avec peu de repos, sans sauts ni barre lourde. À faire quand la salle est calme, pour garder les postes. Prévoir un élastique ou une poulie pour le Pallof press.',
     sessions: [
       circuit('1', 'Circuit 1', 'Squat, poussée, tirage', 3, [
         [['Squat gobelet'], ['Développé couché haltères', '10–12'], ['Tirage horizontal câble']],
-        [['SDT roumain haltères'], ['Élévations latérales', '12–15'], ['Planche ventrale', '30 s']],
+        [['SDT roumain haltères'], ['Planche ventrale', '30 s'], ['Élévations latérales', '12–15']],
       ]),
       circuit('2', 'Circuit 2', 'Fentes, épaules, dos', 3, [
         [['Fentes arrière haltères'], ['Développé militaire haltères'], ['Tirage vertical poitrine']],
@@ -518,7 +520,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ],
     phases: [
       phase('Prendre ses marques', 2, 'Gestes propres, allure facile.', 60),
-      phase('Progresser', 4, 'Élastique plus fort ou quelques répétitions en plus, et 5 minutes d’endurance.', 70, GREEN),
+      phase('Progresser', 4, 'Élastique plus fort ou quelques répétitions en plus. Course : 5 minutes de plus par semaine, jusqu’à 40.', 70, GREEN),
     ],
   }),
   template({
@@ -526,7 +528,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     format: 'Endurance',
     level: 'Intermédiaire',
     place: 'Salle',
-    description: 'Deux séances de renforcement et deux d’endurance facile, pour le souffle sans oublier les muscles.',
+    description: 'Deux séances de renforcement et deux d’endurance facile, pour le souffle sans oublier les muscles. Prévoir un élastique ou une poulie pour le Pallof press.',
     days: ['Lundi', 'Mardi', 'Jeudi', 'Samedi'],
     sessions: [
       session('1', 'Renforcement 1', 'Squat, poussée, tirage', [
@@ -549,7 +551,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ],
     phases: [
       phase('Installer le rythme', 2, 'Allure facile, même si elle paraît lente.', 60),
-      phase('Progresser', 3, 'Ajouter 5 minutes à une seule séance d’endurance par semaine.', 70, GREEN),
+      phase('Progresser', 3, 'Chaque semaine, ajouter 5 minutes à une seule séance d’endurance, sans dépasser 45.', 70, GREEN),
       phase('Semaine légère', 1, 'Endurance plus courte, une ou deux séries de moins par exercice.', 55),
     ],
   }),
@@ -558,7 +560,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     format: 'Force',
     level: 'Confirmé',
     place: 'Salle',
-    description: 'Squat, développé et soulevé de terre avec peu de répétitions. Pour une personne qui maîtrise déjà ces gestes, avec sécurités ou pareur. Aucun test de charge maximale.',
+    description: 'Squat, développé et soulevé de terre avec peu de répétitions. Pour une personne qui maîtrise déjà ces gestes, avec sécurités ou pareur. Aucun test de charge maximale. Prévoir un élastique ou une poulie pour le Pallof press.',
     sessions: [
       session('1', 'Force 1', 'Squat et développé couché', [
         ['Squat barre (back squat)', 4, { reps: '4–6' }],
@@ -583,7 +585,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       ]),
     ],
     phases: [
-      phase('Poser les charges', 2, 'Garder au moins 3 répétitions en réserve, gestes identiques à chaque série.', 75),
+      phase('Poser les charges', 2, 'Garder au moins 3 répétitions en réserve, même si la fiche en indique 2. Gestes identiques à chaque série.', 75),
       phase('Monter en force', 3, 'Ajouter le plus petit poids possible quand toutes les séries sont propres.', 83, GREEN),
       phase('Semaine légère', 1, 'Moitié moins de séries, charges plus faciles.', 65),
     ],

@@ -78,8 +78,7 @@ export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: Cho
         <DialogHeader>
           <DialogTitle>Partir d’un modèle</DialogTitle>
           <DialogDescription>
-            Séances, planning et phases se remplissent. Vous adaptez ensuite : rien n’est montré au client avant que vous publiiez. Blessure,
-            maladie, grossesse ou traitement : avis d’un médecin d’abord.
+            Il remplit séances, planning et phases, à adapter avant de publier. Blessure, maladie, grossesse ou traitement : avis d’un médecin d’abord.
           </DialogDescription>
         </DialogHeader>
         <LimitsNote compact limits={limits} />

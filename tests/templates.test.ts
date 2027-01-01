@@ -9,7 +9,7 @@ import { STARTER_TEMPLATES } from '../src/lib/starter-templates.ts'
 import { filterOptions, filterTemplates, NO_FILTER } from '../src/lib/template-filters.ts'
 import { exerciseCode, planFromTemplate, templateFromPlan } from '../src/lib/templates.ts'
 import { currentWeek } from '../src/lib/today.ts'
-import { plannedExercises } from '../src/lib/workout.ts'
+import { buildWorkoutPages, findLastPerformance, plannedExercises } from '../src/lib/workout.ts'
 
 const names = (list: { name: string }[]) => list.map((item) => item.name)
 
@@ -144,4 +144,12 @@ test('remplacer garde le superset et le nombre de séries, pas la charge', () =>
 test('la séance envoyée garde l’objectif prévu, sans les notes du coach', () => {
   const planned = plannedExercises({ id: 'A', label: '', subtitle: '', blocks: [{ title: '', isText: false, rows: [{ exercise: 'Squat', sets: '3', reps: '8', rir: '2', rest: '90 s', load: '60', note: 'Genou', videoUrl: '' }] }] })
   assert.deepEqual(planned, [{ exercise: 'Squat', sets: '3', reps: '8', load: '60', rir: '2' }])
+})
+
+test('un circuit se suit sur une page, et retrouve les charges du même exercice fait seul', () => {
+  const circuit = STARTER_TEMPLATES.find((item) => item.format === 'Circuit')!
+  const pages = buildWorkoutPages(circuit.sessions[0])
+  assert.deepEqual(pages.map((page) => (page.type === 'exercise' ? page.items.length : 0)), [1, 3, 3])
+  const done = { exercise: 'Squat gobelet', performedAt: '2027-01-01T10:00:00Z', sets: [{ load: '12', reps: '10', note: '' }] }
+  assert.equal(findLastPerformance('A1 Squat gobelet', [done], []), done)
 })

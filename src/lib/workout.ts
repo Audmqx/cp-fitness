@@ -1,4 +1,5 @@
 import type { PlannedExercise, ProgramBlock, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
+import { exerciseCode } from './templates.ts'
 
 export function parseDurationSeconds(text: string): number | null {
   const trimmed = text.trim().toLowerCase()
@@ -256,12 +257,14 @@ export function findLastPerformance(
   synced: LastPerformance[],
   queued: { performedAt: string; sets: Record<string, LoggedSet[]> }[],
 ): LastPerformance | null {
-  const wanted = exercise.trim().toLowerCase()
+  // « A1 Squat » dans un circuit et « Squat » seul : le même exercice.
+  const plain = (name: string) => exerciseCode(name).name.toLowerCase()
+  const wanted = plain(exercise)
   const pending = queued.flatMap((log) =>
     Object.entries(log.sets).map(([name, sets]) => ({ exercise: name, performedAt: log.performedAt, sets })),
   )
   return [...synced, ...pending]
-    .filter((item) => item.exercise.trim().toLowerCase() === wanted)
+    .filter((item) => plain(item.exercise) === wanted)
     .reduce<LastPerformance | null>(
       (latest, item) => (!latest || Date.parse(item.performedAt) > Date.parse(latest.performedAt) ? item : latest),
       null,
