@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { fetchTodo, markMessagesRead, markPainHandled } from '@/api/coachApi'
 import { LoadError } from '@/components/LoadError'
 import { Button } from '@/components/ui/button'
-import type { TodoItem } from '@/lib/messages'
+import { messageDetails, type TodoItem } from '@/lib/messages'
 import { cn } from '@/lib/utils'
 
 const REFRESH_MS = 120_000
@@ -20,7 +20,7 @@ const KINDS = {
 const keyOf = (item: TodoItem) => `${item.type}-${item.messageId ?? ''}-${item.logId ?? ''}-${item.clientId}`
 
 function linkOf(item: TodoItem): string {
-  return `/admin/clients/${item.clientId}?onglet=${item.logId ? 'history' : 'messages'}`
+  return `/admin/clients/${item.clientId}?onglet=${item.canReply ? 'messages' : 'history'}`
 }
 
 /** Ce qui attend une réponse du coach, le plus important d'abord. */
@@ -69,7 +69,8 @@ export function TodoList() {
         <ul className="divide-y rounded-xl border">
           {items.map((item) => {
             const { label, Icon } = KINDS[item.type]
-            const details = [item.zone, item.exercise, item.text].filter(Boolean).join(' · ')
+            const answers = item.data?.energy ? messageDetails({ kind: 'checkin', data: item.data }) : [item.zone]
+            const details = [...answers, item.exercise, item.text].filter(Boolean).join(' · ')
             return (
               <li key={keyOf(item)} className="flex items-center gap-2 pr-2">
                 <Link to={linkOf(item)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm">

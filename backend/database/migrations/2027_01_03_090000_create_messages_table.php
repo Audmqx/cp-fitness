@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -30,6 +31,10 @@ return new class extends Migration
         Schema::table('workout_sessions_log', function (Blueprint $table) {
             $table->timestamp('pain_handled_at')->nullable();
         });
+
+        // Les douleurs anciennes ne remplissent pas la liste « À faire » le jour de la mise en ligne.
+        DB::table('workout_sessions_log')->where('pain_present', true)->where('performed_at', '<', now()->subDays(14))
+            ->update(['pain_handled_at' => now()]);
     }
 
     public function down(): void

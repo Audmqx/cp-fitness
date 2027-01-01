@@ -95,9 +95,9 @@ export function ResumePage() {
           {log.sessionLabel ? <p className="font-medium">{log.sessionLabel}</p> : null}
           <p className="text-sm text-muted-foreground">{new Date(log.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</p>
           <div className="grid w-full grid-cols-4 gap-2">
-            <StatTile value={totalSets} label="séries" />
+            <StatTile value={totalSets} label={totalSets > 1 ? 'séries' : 'série'} />
             <StatTile value={totalKg ?? '—'} label="kg total" />
-            <StatTile value={Object.keys(sets).length} label="exercices" />
+            <StatTile value={Object.keys(sets).length} label={Object.keys(sets).length > 1 ? 'exercices' : 'exercice'} />
             <StatTile value={durationMinutes !== null ? `${durationMinutes}m` : '—'} label="durée" />
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">

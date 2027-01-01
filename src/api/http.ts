@@ -60,11 +60,15 @@ export const CLIENT_ID_KEY = 'client_id'
 /** Réponse du client sur ses données de santé, gardée pour l'écran de fin de séance sans réseau. */
 export const HEALTH_CONSENT_KEY = 'cp-health-consent'
 
+/** Messages en cours d'écriture, dans l'onglet seulement. */
+export const DRAFTS_KEY = 'cp-brouillons'
+
 /** Ne laisse sur l'appareil ni connexion, ni numéro de client, ni réponse santé. */
 export function forgetClientSession(): void {
   removeStoredToken(CLIENT_TOKEN_KEY)
   removeStoredToken(CLIENT_ID_KEY)
   localStorage.removeItem(HEALTH_CONSENT_KEY)
+  sessionStorage.removeItem(DRAFTS_KEY)
 }
 
 /** Connexions coupées par le serveur : numéro du client → date. Ses séances en attente lui laissent le temps de revenir. */

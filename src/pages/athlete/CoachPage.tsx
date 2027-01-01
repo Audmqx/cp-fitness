@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Check, ChevronRight, HeartPulse, Send } from 'lucide-react'
-import { toast } from 'sonner'
 import { CheckinDialog } from '@/components/athlete/CheckinDialog'
 import { DiscomfortDialog } from '@/components/athlete/DiscomfortDialog'
 import { postMessage } from '@/components/athlete/send-message'
@@ -9,8 +8,12 @@ import { LoadError } from '@/components/LoadError'
 import { MessageItem } from '@/components/MessageItem'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { getCachedProgram } from '@/db/local'
+import type { QueuedMessage } from '@/db/messages'
+import { useDraft } from '@/hooks/useDraft'
 import { useQueuedMessages } from '@/hooks/useQueuedMessages'
 import type { ClosedReason } from '@/lib/messages'
+import { useHealthConsent } from '@/stores/useHealthConsent'
 import { useMessages } from '@/stores/useMessages'
 
 const REFRESH_MS = 60_000
@@ -19,7 +22,10 @@ const REFRESH_MS = 60_000
 export function CoachPage() {
   const { thread, failed, load, markRead } = useMessages()
   const queued = useQueuedMessages()
-  const [text, setText] = useState('')
+  const [text, setText, clearText] = useDraft('question', '')
+  const consent = useHealthConsent((state) => state.consent?.status)
+  // Sans réseau : ce que disait le programme gardé sur l'appareil.
+  const [openOffline, setOpenOffline] = useState(false)
   const [sending, setSending] = useState(false)
   const [dialog, setDialog] = useState<'checkin' | 'discomfort' | null>(null)
 
@@ -40,25 +46,35 @@ export function CoachPage() {
     if (!document.hidden) void markRead()
   }, [thread, markRead])
 
+  useEffect(() => {
+    if (failed) void getCachedProgram().then((program) => setOpenOffline(program?.messagesOpen === true), () => undefined)
+  }, [failed])
+
   async function handleSend() {
     setSending(true)
-    const kept = await postMessage({ kind: 'question', body: text.trim() })
+    const kept = await postMessage({ kind: 'question', body: text.trim() }, 'Message envoyé.')
     setSending(false)
     if (!kept) return
-    if (navigator.onLine) toast.success('Message envoyé.')
-    setText('')
+    clearText()
   }
 
   if (!thread && !failed) return <p className="text-sm text-muted-foreground">Chargement…</p>
 
   const waiting = queued.filter((message) => !thread?.messages.some((item) => item.clientUuid === message.clientUuid))
+  const closed = thread?.closed ?? (consent === 'granted' ? null : 'consent')
+  const refused = waiting.filter((message) => message.refused)
   const checkinDone = thread?.checkinDone || waiting.some((message) => message.kind === 'checkin')
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-4">
       <h1 className="text-xl font-semibold">Mon coach</h1>
-      {thread?.closed ? (
-        <Closed reason={thread.closed} />
+      {closed ? (
+        <>
+          <Closed reason={closed} />
+          {refused.length > 0 ? <ul className="flex flex-col gap-3" aria-label="Messages non envoyés">{refused.map(waitingItem)}</ul> : null}
+        </>
+      ) : !thread && !openOffline ? (
+        <LoadError message="Vos échanges n’ont pas pu se charger." onRetry={() => void load()} />
       ) : (
         <>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -92,24 +108,16 @@ export function CoachPage() {
             />
             <Button type="submit" className="h-11 gap-2 self-end" disabled={sending || !text.trim()}>
               <Send className="size-4" aria-hidden />
-              Envoyer
+              {sending ? 'Envoi…' : 'Envoyer'}
             </Button>
+            <p className="text-xs text-muted-foreground">Ce n’est pas une messagerie en direct : la réponse arrivera ici.</p>
           </form>
 
           {failed ? <LoadError message="Vos échanges n’ont pas pu se charger." onRetry={() => void load()} /> : null}
 
           {/* Le plus récent en haut, sous la question. */}
           <ul className="flex flex-col gap-3" aria-label="Échanges avec votre coach">
-            {[...waiting].reverse().map((message) => (
-              <MessageItem
-                key={message.clientUuid}
-                mine
-                author=""
-                date={message.writtenAt}
-                message={{ kind: message.kind, exercise: message.exercise ?? null, body: message.body ?? null, data: message.data ?? null }}
-                note={message.refused ? 'non envoyé, prévenez votre coach autrement' : 'sur ce téléphone, partira avec le réseau'}
-              />
-            ))}
+            {[...waiting].reverse().map(waitingItem)}
             {[...(thread?.messages ?? [])].reverse().map((message) => (
               <MessageItem key={message.id} mine={!message.fromCoach} author="Charles" date={message.createdAt} message={message} />
             ))}
@@ -123,6 +131,19 @@ export function CoachPage() {
       {dialog === 'checkin' ? <CheckinDialog onClose={() => setDialog(null)} /> : null}
       {dialog === 'discomfort' ? <DiscomfortDialog onClose={() => setDialog(null)} /> : null}
     </div>
+  )
+}
+
+function waitingItem(message: QueuedMessage) {
+  return (
+    <MessageItem
+      key={message.clientUuid}
+      mine
+      author=""
+      date={message.writtenAt}
+      message={{ kind: message.kind, exercise: message.exercise ?? null, body: message.body ?? null, data: message.data ?? null }}
+      note={message.refused ? 'non reçu, prévenez votre coach autrement' : 'sur ce téléphone, partira avec le réseau'}
+    />
   )
 }
 
@@ -163,7 +184,7 @@ function Closed({ reason }: { reason: ClosedReason }) {
             </Link>
             .
           </p>
-          <p className="text-muted-foreground">Sans cet accord, vous pouvez toujours lui écrire à {email}.</p>
+          <p className="text-muted-foreground">Sans cet accord, vous pouvez toujours lui écrire à {email}, sans parler de votre santé.</p>
         </>
       ) : reason === 'minor' ? (
         <p>Pour une question, parlez-en à Charles pendant la séance ou demandez à un parent de lui écrire : {email}.</p>

@@ -52,20 +52,22 @@ class MessageController extends Controller
                 $client->messages()->where('client_uuid', $data['clientUuid'])->exists() => 'duplicate',
                 // Écrit avant un refus, arrivé après : ce que le client a fait effacer ne revient pas.
                 $this->writtenBeforeRefusal($client, $data['writtenAt']) => 'dropped',
-                $data['kind'] === 'checkin' && $this->checkinDone($client) => 'duplicate',
                 default => 'created',
             };
 
             if ($status === 'created') {
                 // Un seul e-mail tant que le coach n'a pas ouvert la première demande.
                 $alreadyWaiting = $client->messages()->where('from_coach', false)->whereNull('read_at')->exists();
-                $client->messages()->create([
+                $message = $client->messages()->make([
                     'client_uuid' => $data['clientUuid'],
                     'kind' => $data['kind'],
                     'exercise' => $data['exercise'] ?? null,
                     'body' => $data['body'] ?? null,
                     'data' => $data['data'] ?? null,
                 ]);
+                // Date d'écriture : un point fait dimanche sans réseau compte pour sa semaine, même reçu lundi.
+                $message->created_at = Carbon::parse($data['writtenAt'])->utc()->min(now())->max(now()->subDays(30));
+                $message->save();
                 if (! $alreadyWaiting || $data['kind'] === 'discomfort' || ($data['data']['pain'] ?? false)) {
                     RequestAlerts::toCoach($client);
                 }
@@ -90,7 +92,7 @@ class MessageController extends Controller
         return $refusal !== null && Carbon::parse($writtenAt)->lte($refusal->created_at);
     }
 
-    /** Un point par semaine, du lundi au dimanche, à l'heure de Paris. */
+    /** Proposé une fois par semaine, du lundi au dimanche, à l'heure de Paris. */
     private function checkinDone(Client $client): bool
     {
         return $client->messages()->where('kind', 'checkin')

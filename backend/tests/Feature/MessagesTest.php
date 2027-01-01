@@ -137,7 +137,7 @@ class MessagesTest extends TestCase
         $this->send();
         $checkin = ['kind' => 'checkin', 'body' => null, 'data' => ['energy' => 3, 'difficulty' => 'right', 'pain' => false]];
         $this->send($checkin)->assertJson(['status' => 'created']);
-        $this->send($checkin)->assertJson(['status' => 'duplicate']);
+        $this->asClient('GET', '/messages')->assertJson(['checkinDone' => true]);
         $this->send(['kind' => 'checkin', 'body' => null])->assertUnprocessable();
         $this->send(['kind' => 'discomfort', 'body' => null])->assertUnprocessable();
         $this->send(['kind' => 'discomfort', 'body' => null, 'data' => ['zone' => 'zone de test']])->assertJson(['status' => 'created']);
@@ -150,6 +150,27 @@ class MessagesTest extends TestCase
 
         $this->travelTo('2027-01-11 10:00:00');
         $this->asClient('GET', '/messages')->assertJson(['checkinDone' => false]);
+
+        // Écrit dimanche sans réseau, reçu lundi : compte pour dimanche, et un second point n'est jamais perdu.
+        $this->send([...$checkin, 'writtenAt' => '2027-01-10T18:00:00Z'])->assertJson(['status' => 'created']);
+        $this->asClient('GET', '/messages')->assertJson(['checkinDone' => false]);
+        $this->send($checkin);
+        $this->send([...$checkin, 'data' => ['energy' => 2, 'difficulty' => 'hard', 'pain' => true, 'zone' => 'zone B']])->assertJson(['status' => 'created']);
+        $todo = $this->asCoach('GET', '/todo')->json();
+        $this->assertSame(['discomfort', 'zone B', true], [$todo[1]['type'], $todo[1]['zone'], $todo[1]['canReply']]);
+    }
+
+    public function test_session_from_before_a_refusal_brings_nothing_back(): void
+    {
+        $this->consent();
+        $before = now()->subMinute()->toJSON();
+        $this->consent(false);
+        $this->travel(5)->minutes();
+        $this->consent();
+        $this->asClient('POST', '/workout-logs/sync', ['logs' => [['clientUuid' => 's1', 'performedAt' => $before, 'sets' => [], 'painPresent' => true, 'painZone' => 'zone', 'comment' => 'texte']]])->assertOk();
+        $log = $this->client->workoutSessionLogs()->first();
+        $this->assertSame([null, null, null], [$log->pain_present, $log->pain_zone, $log->comment]);
+        Mail::assertNothingSent();
     }
 
     public function test_pain_noted_in_a_session_waits_for_the_coach(): void

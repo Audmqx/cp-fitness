@@ -40,6 +40,10 @@ export interface TodoItem {
   text: string | null
   zone: string | null
   exercise: string | null
+  /** Réponses du point de la semaine. */
+  data: MessageData | null
+  /** Échanges écrits ouverts : le coach peut répondre tout de suite. */
+  canReply: boolean
   date: string
 }
 

@@ -81,6 +81,7 @@ class MessageController extends Controller
                 'text' => $message->body,
                 'zone' => $message->data['zone'] ?? null,
                 'exercise' => $message->exercise,
+                'data' => $message->data,
                 'date' => $message->created_at->toJSON(),
             ];
         }
@@ -97,6 +98,7 @@ class MessageController extends Controller
                 'text' => $log->comment,
                 'zone' => $log->pain_zone,
                 'exercise' => $log->session_label,
+                'data' => null,
                 'date' => $log->performed_at->toJSON(),
             ];
         }
@@ -116,6 +118,7 @@ class MessageController extends Controller
                     'text' => null,
                     'zone' => null,
                     'exercise' => null,
+                    'data' => null,
                     'date' => $since->toJSON(),
                 ];
             }
@@ -124,7 +127,9 @@ class MessageController extends Controller
         $order = array_flip(['discomfort', 'question', 'checkin', 'silent']);
         usort($items, fn ($a, $b) => [$order[$a['type']], $a['date']] <=> [$order[$b['type']], $b['date']]);
 
-        return response()->json($items);
+        $open = $clients->map(fn (Client $client) => $client->messagingClosed() === null);
+
+        return response()->json(array_map(fn ($item) => [...$item, 'canReply' => $open[$item['clientId']]], $items));
     }
 
     public function painHandled(Request $request, WorkoutSessionLog $log)

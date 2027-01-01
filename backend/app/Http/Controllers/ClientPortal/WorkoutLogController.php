@@ -23,9 +23,9 @@ class WorkoutLogController extends Controller
         $client = $request->user();
         $results = [];
         $healthConsent = $client->hasHealthConsent();
-        $answer = $client->latestHealthConsent();
         $pain = false;
-        $refusedAt = $answer && ! $answer->granted ? $answer->created_at : null;
+        // Même si l'accord a été redonné depuis : ce qui a été effacé ne revient pas.
+        $refusedAt = $client->healthConsents()->where('granted', false)->latest('id')->first()?->created_at;
 
         foreach ($request->validated('logs') as $log) {
             $exists = $client->workoutSessionLogs()->where('client_uuid', $log['clientUuid'])->exists();
@@ -49,14 +49,14 @@ class WorkoutLogController extends Controller
                 'total_sets' => $log['totalSets'] ?? 0,
                 'total_kg' => $log['totalKg'] ?? null,
                 'rating' => $log['rating'] ?? null,
-                'pain_present' => $healthConsent ? ($log['painPresent'] ?? null) : null,
-                'pain_zone' => $healthConsent ? ($log['painZone'] ?? null) : null,
+                'pain_present' => $healthConsent && ! $eraseTexts ? ($log['painPresent'] ?? null) : null,
+                'pain_zone' => $healthConsent && ! $eraseTexts ? ($log['painZone'] ?? null) : null,
                 'comment' => $eraseTexts ? null : ($log['comment'] ?? null),
                 'created_at' => now(),
             ]);
 
             $results[] = ['clientUuid' => $log['clientUuid'], 'status' => 'created'];
-            $pain = $pain || ($healthConsent && ($log['painPresent'] ?? false));
+            $pain = $pain || ($healthConsent && ! $eraseTexts && ($log['painPresent'] ?? false));
         }
 
         if ($pain) {

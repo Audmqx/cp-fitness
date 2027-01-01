@@ -7,6 +7,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
 import { syncNow, useOfflineSync } from '@/hooks/useOfflineSync'
 import { useQueuedLogs } from '@/hooks/useQueuedLogs'
+import { useQueuedMessages } from '@/hooks/useQueuedMessages'
 import { clearLocalData, currentOwner, getQueuedLogs, getSavedProgress, removeExpiredData } from '@/db/local'
 import { clearQueuedMessages, getQueuedMessages, removeExpiredMessages } from '@/db/messages'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,9 @@ const NAV_ITEMS = [
 export function AthleteLayout() {
   useOfflineSync()
   const queuedLogs = useQueuedLogs() ?? []
-  const refused = queuedLogs.some((log) => log.refused)
+  const queuedMessages = useQueuedMessages()
+  const waitingCount = queuedLogs.length + queuedMessages.length
+  const refused = [...queuedLogs, ...queuedMessages].some((item) => item.refused)
   const logout = useClientAuth((state) => state.logout)
   const location = useLocation()
   const consent = useHealthConsent((state) => state.consent)
@@ -71,10 +74,10 @@ export function AthleteLayout() {
           Charles Pennone
         </span>
         <div className="flex items-center">
-          {queuedLogs.length > 0 ? (
-            <Link to="/entrainement/suivi?vue=historique" className="flex min-h-11 items-center px-1">
+          {waitingCount > 0 ? (
+            <Link to={queuedLogs.length > 0 ? '/entrainement/suivi?vue=historique' : '/entrainement/coach'} className="flex min-h-11 items-center px-1">
               <Badge variant={refused ? 'destructive' : 'outline'}>
-                {refused ? 'Envoi refusé' : `${queuedLogs.length} en attente`}
+                {refused ? 'Envoi refusé' : `${waitingCount} en attente`}
               </Badge>
             </Link>
           ) : null}

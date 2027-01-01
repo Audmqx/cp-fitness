@@ -20,10 +20,18 @@ export async function syncNow({ retryRefused = false }: SyncOptions = {}): Promi
     remove: removeQueuedLog,
     markRefused: markLogRefused,
   })
+  await syncMessages({ retryRefused })
+}
+
+export async function syncMessages({ retryRefused = false }: SyncOptions = {}): Promise<void> {
+  if (!navigator.onLine) return
   await sendLogs({
     logs: (await getQueuedMessages()).filter((message) => retryRefused || !message.refused),
     currentOwner,
-    send: sendMessage,
+    send: async (message) => {
+      // Pas gardé par le serveur : le client doit le savoir, comme pour un refus.
+      if ((await sendMessage(message)).status === 'dropped') throw { response: { status: 422 } }
+    },
     remove: removeQueuedMessage,
     markRefused: markMessageRefused,
   })

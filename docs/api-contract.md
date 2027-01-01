@@ -146,13 +146,13 @@ Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
 
 Échanges (fermés — 403 `{message,closed}` — pour un mineur `minor`, si le coach les ferme `coach`, sans accord santé `consent`) :
-- `GET /api/coach/todo` → `[{type:"discomfort"|"question"|"checkin"|"silent",clientId,clientName,messageId,logId,text,zone,exercise,date}]`, gênes d'abord ; `silent` : client actif avec des séances, sans séance depuis plus de 7 jours
+- `GET /api/coach/todo` → `[{type:"discomfort"|"question"|"checkin"|"silent",clientId,clientName,messageId,logId,text,zone,exercise,data,canReply,date}]`, gênes d'abord ; `silent` : client actif avec des séances, sans séance depuis plus de 7 jours
 - `POST /api/coach/workout-logs/{id}/pain-handled` → 204 ; la douleur notée en séance quitte la liste
 - `GET /api/coach/clients/{id}/messages` → `{closed,messages:[{id,clientUuid,fromCoach,kind,exercise,body,data,read,createdAt}]}`
 - `POST /api/coach/clients/{id}/messages` `{body,upTo?}` → même forme ; les demandes jusqu'à `upTo` passent en lues, sauf une gêne, qui attend `messages/read`
 - `POST /api/coach/clients/{id}/messages/read` `{ids}` → 204
 - `GET /api/client/messages` → `{closed,checkinDone,messages}` (`messages` vide si fermé)
-- `POST /api/client/messages` `{clientUuid,kind,writtenAt,exercise?,body?,data?}` → `{status:"created"|"duplicate"|"dropped"}` ; un `checkin` par semaine (lundi, heure de Paris) ; `dropped` : écrit avant un refus santé ; 40 par heure
+- `POST /api/client/messages` `{clientUuid,kind,writtenAt,exercise?,body?,data?}` → `{status:"created"|"duplicate"|"dropped"}` ; la date gardée est `writtenAt` (30 jours en arrière au plus) ; `checkinDone` : un `checkin` écrit cette semaine (lundi, heure de Paris) ; `dropped` : écrit avant un refus santé ; 40 par heure
 - `POST /api/client/messages/read` `{upTo}` → 204 ; réponses du coach vues
 - E-mails neutres (ni nom, ni contenu) : au coach pour une première demande non lue et pour chaque gêne, au client pour une première réponse non lue
 

@@ -18,7 +18,7 @@ class RequestAlerts
 
     public static function toClient(Client $client): void
     {
-        self::send($client->email, 'Une réponse vous attend', 'Votre coach vous a répondu dans votre espace.', '/entrainement/coach');
+        self::send($client->email, 'Un message vous attend', 'Un message vous attend dans votre espace.', '/entrainement/coach');
     }
 
     /** Après la réponse : un e-mail lent ou en panne ne bloque pas l'envoi. */

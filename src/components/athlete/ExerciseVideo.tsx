@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CirclePlay, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { videoEmbed } from '@/lib/video-embed'
@@ -22,12 +23,22 @@ export function ExerciseVideo({ link, exercise }: { link: string; exercise: stri
     )
   }
 
+  const host = embed.includes('vimeo') ? 'Vimeo' : 'YouTube'
+
   if (!open) {
     return (
+      <div>
       <Button variant="link" className="h-11 w-fit gap-2 px-0" onClick={() => setOpen(true)}>
         <CirclePlay className="size-4" />
-        Voir la vidéo
+        Voir la vidéo ({host})
       </Button>
+        <p className="text-xs text-muted-foreground">
+          {host} reçoit alors votre adresse IP et peut déposer des cookies.{' '}
+          <Link to="/confidentialite" className="underline underline-offset-4">
+            En savoir plus
+          </Link>
+        </p>
+      </div>
     )
   }
 

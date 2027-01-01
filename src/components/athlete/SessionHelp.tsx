@@ -6,6 +6,7 @@ import { postMessage } from '@/components/athlete/send-message'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { useDraft } from '@/hooks/useDraft'
 import { Textarea } from '@/components/ui/textarea'
 
 interface SessionHelpProps {
@@ -24,24 +25,30 @@ interface SessionHelpProps {
 export function SessionHelp({ exercises, canNotePain, messagesOpen, hasNext, onPain, onNext, onStop }: SessionHelpProps) {
   const [open, setOpen] = useState<'pain' | 'question' | null>(null)
   const [zone, setZone] = useState('')
-  const [question, setQuestion] = useState('')
+  const [question, setQuestion, clearQuestion] = useDraft('session-question', '')
+  const [sending, setSending] = useState(false)
   const [exercise, setExercise] = useState('')
   const about = exercise || exercises[0] || ''
 
-  function leavePain(then?: () => void) {
+  function leavePain(then: () => void) {
     if (canNotePain) {
-      onPain(zone.trim())
-      toast.success('C’est noté. Votre coach le verra avec votre séance.')
+      onPain(zone.trim() || 'Zone non précisée')
+      toast.success('C’est noté. Envoyez votre bilan en fin de séance pour prévenir votre coach.')
     }
     setZone('')
     setOpen(null)
-    then?.()
+    then()
   }
 
   async function handleQuestion() {
-    if (!(await postMessage({ kind: 'question', exercise: about.slice(0, 255) || null, body: question.trim() }))) return
-    if (navigator.onLine) toast.success('Question envoyée. La réponse arrivera dans « Mon coach ».')
-    setQuestion('')
+    setSending(true)
+    const kept = await postMessage(
+      { kind: 'question', exercise: about.slice(0, 255) || null, body: question.trim() },
+      'Question envoyée. La réponse arrivera dans « Mon coach ».',
+    )
+    setSending(false)
+    if (!kept) return
+    clearQuestion()
     setOpen(null)
   }
 
@@ -81,21 +88,24 @@ export function SessionHelp({ exercises, canNotePain, messagesOpen, hasNext, onP
           <DialogHeader>
             <DialogTitle>Une douleur ou une gêne ?</DialogTitle>
             <DialogDescription>
-              {canNotePain ? 'Arrêtez cet exercice. Vous pouvez passer au suivant ou finir ici.' : 'Arrêtez cet exercice et parlez-en directement à votre coach.'}
+              Arrêtez cet exercice. Si la gêne disparaît, vous pouvez passer au suivant.{canNotePain ? '' : ' Parlez-en aussi directement à votre coach.'}
             </DialogDescription>
           </DialogHeader>
           {canNotePain ? (
             <Input className="h-11" maxLength={120} aria-label="Zone concernée" placeholder="Où ? Ex. : genou droit" value={zone} onChange={(event) => setZone(event.target.value)} />
           ) : null}
+          <p className="text-sm">
+            Douleur forte ou dans la poitrine, vertige, malaise, essoufflement inhabituel : arrêtez la séance et demandez un avis médical sans attendre.
+          </p>
           <PainAdvice />
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            {canNotePain && !zone.trim() ? <p className="text-sm text-muted-foreground">Dites où pour que votre coach puisse adapter.</p> : null}
+            {canNotePain && hasNext && !zone.trim() ? <p className="text-sm text-muted-foreground">Dites où avant de passer à la suite, pour que votre coach puisse adapter.</p> : null}
             {hasNext ? (
               <Button className="h-11 w-full" disabled={canNotePain && !zone.trim()} onClick={() => leavePain(onNext)}>
                 Passer à l’exercice suivant
               </Button>
             ) : null}
-            <Button variant={hasNext ? 'outline' : 'default'} className="h-11 w-full" disabled={canNotePain && !zone.trim()} onClick={() => leavePain(onStop)}>
+            <Button variant={hasNext ? 'outline' : 'default'} className="h-11 w-full" onClick={() => leavePain(onStop)}>
               Arrêter la séance ici
             </Button>
           </DialogFooter>
@@ -111,8 +121,8 @@ export function SessionHelp({ exercises, canNotePain, messagesOpen, hasNext, onP
           {picker}
           <Textarea maxLength={2000} aria-label="Votre question" placeholder="Votre question" value={question} onChange={(event) => setQuestion(event.target.value)} />
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button className="h-11 w-full" disabled={!question.trim()} onClick={() => void handleQuestion()}>
-              Envoyer ma question
+            <Button className="h-11 w-full" disabled={sending || !question.trim()} onClick={() => void handleQuestion()}>
+              {sending ? 'Envoi…' : 'Envoyer ma question'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -394,6 +394,7 @@ export function SessionPage() {
           performed={performed}
           today={today}
           resuming={resumeRecord !== null}
+          canAsk={program.messagesOpen === true && consent === 'granted'}
           onStart={startSession}
         />
       ) : null}

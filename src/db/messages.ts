@@ -58,7 +58,7 @@ export async function clearQueuedMessages(owner: string): Promise<void> {
   if (waiting.length > 0) notify()
 }
 
-/** Messages d'un autre client, ou de plus de 30 jours. Ne crée pas la base chez un simple visiteur. */
+/** Messages de plus de 30 jours, connecté ou non. Ne crée pas la base chez un simple visiteur. */
 export async function removeExpiredMessages(): Promise<void> {
   const existing = await indexedDB.databases?.()
   if (existing && !existing.some((database) => database.name === DB_NAME)) return
