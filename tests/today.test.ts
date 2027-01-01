@@ -92,3 +92,12 @@ test('garde les 20 dernières séances, la plus récente d’abord', () => {
   assert.equal(kept.length, 20)
   assert.equal(kept[0].performedAt, all[24].performedAt)
 })
+
+test('une séance renommée reste faite, et le planning suit la séance choisie', () => {
+  const linked = [{ day: 'Lundi', description: 'Grosse séance', color: '', sessionId: 'B' }]
+  const done = { sessionId: 'B', sessionLabel: 'Ancien nom', performedAt: day(4).toISOString() }
+  assert.equal(currentWeek(linked, sessions, [], day(4))?.[0].sessionId, 'B')
+  assert.equal(currentWeek(linked, sessions, [done], day(5))?.[0].doneAt?.getDate(), 4)
+  // Identifiant inconnu : le nom sert encore, pour les séances d'avant ce changement.
+  assert.equal(currentWeek(schedule, sessions, [{ ...did('Haut du corps', 4), sessionId: 'Z' }], day(5))?.[0].doneAt?.getDate(), 4)
+})

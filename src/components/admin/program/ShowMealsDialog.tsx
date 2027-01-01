@@ -32,16 +32,16 @@ export function ShowMealsDialog({ onClose, onSave }: ShowMealsDialogProps) {
           <DialogTitle>Montrer ces repas au client ?</DialogTitle>
           <DialogDescription>
             Avant l’avis d’un juriste, ne montrez pas de repas personnalisé : ce conseil peut relever du métier de diététicien.
-            Sans les repas nouveaux ou modifiés, tout le reste est enregistré, mais ces repas seront perdus si vous fermez la
-            page. Un repas modifié disparaît aussi de l’espace du client.
+            Sans les repas nouveaux ou modifiés, tout le reste est publié et ces repas restent
+            dans votre brouillon. Un repas modifié disparaît aussi de l’espace du client.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" className="h-11" onClick={() => onSave(true)}>
-            Enregistrer et montrer les repas
+            Publier avec les repas
           </Button>
           <Button ref={safeChoice} className="h-11" onClick={() => onSave(false)}>
-            Enregistrer sans les repas
+            Publier sans les repas
           </Button>
         </DialogFooter>
       </DialogContent>

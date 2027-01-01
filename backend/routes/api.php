@@ -5,6 +5,7 @@ use App\Http\Controllers\Coach\AuthController as CoachAuthController;
 use App\Http\Controllers\Coach\ClientController as CoachClientController;
 use App\Http\Controllers\Coach\LibraryController as CoachLibraryController;
 use App\Http\Controllers\Coach\PasswordController as CoachPasswordController;
+use App\Http\Controllers\Coach\ProgramTemplateController as CoachProgramTemplateController;
 use App\Http\Controllers\ClientPortal\AuthController as ClientAuthController;
 use App\Http\Controllers\ClientPortal\HealthConsentController as ClientHealthConsentController;
 use App\Http\Controllers\ClientPortal\PasswordResetController as ClientPasswordResetController;
@@ -31,12 +32,18 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
     Route::put('/clients/{client}', [CoachClientController::class, 'update']);
     Route::delete('/clients/{client}', [CoachClientController::class, 'destroy']);
     Route::put('/clients/{client}/program', [CoachClientController::class, 'saveProgram']);
+    Route::delete('/clients/{client}/draft', [CoachClientController::class, 'discardDraft']);
     Route::delete('/clients/{client}/health-data', [CoachClientController::class, 'eraseHealthData']);
     Route::post('/clients/{client}/invite/resend', [CoachClientController::class, 'resendInvite']);
     Route::get('/clients/{client}/workout-logs', [CoachClientController::class, 'workoutLogs']);
 
     Route::get('/library', [CoachLibraryController::class, 'show']);
     Route::put('/library', [CoachLibraryController::class, 'update']);
+
+    Route::get('/templates', [CoachProgramTemplateController::class, 'index']);
+    Route::post('/templates', [CoachProgramTemplateController::class, 'store']);
+    Route::put('/templates/{template}', [CoachProgramTemplateController::class, 'update'])->whereNumber('template');
+    Route::delete('/templates/{template}', [CoachProgramTemplateController::class, 'destroy'])->whereNumber('template');
 });
 
 Route::post('/client/activate', [ClientAuthController::class, 'activate']);

@@ -24,7 +24,7 @@ class ProgramController extends Controller
             ->orderByDesc('performed_at')
             ->orderByDesc('id')
             ->limit(self::RECENT_LOGS)
-            ->get(['id', 'performed_at', 'session_label', 'sets']);
+            ->get(['id', 'performed_at', 'session_id', 'session_label', 'sets']);
         $exampleDay = $this->exampleDay($client, $data);
 
         return response()->json([
@@ -53,6 +53,7 @@ class ProgramController extends Controller
             },
             'lastPerformances' => $this->lastPerformances($logs),
             'recentSessions' => $logs->take(self::RECENT_SESSIONS)->map(fn ($log) => [
+                'sessionId' => $log->session_id,
                 'sessionLabel' => $log->session_label,
                 'performedAt' => $log->performed_at->toJSON(),
             ])->all(),

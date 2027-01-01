@@ -2,6 +2,8 @@ import type { ProgramData, ProgramSession } from '@/api/coachApi'
 import { normalize } from './library.ts'
 
 export interface PerformedSession {
+  /** Absent d'une séance envoyée par une ancienne version. */
+  sessionId?: string | null
   sessionLabel: string | null
   performedAt: string
 }
@@ -57,6 +59,11 @@ export function matchSession<T extends SessionRef>(text: string, sessions: T[]):
     .reduce<T | null>((best, session) => (!best || words(session.label).length > words(best.label).length ? session : best), null)
 }
 
+/** Séance désignée par une ligne du planning : celle choisie par le coach, sinon celle nommée dans le texte. */
+export function linkedSession<T extends SessionRef>(item: Pick<Schedule[number], 'description' | 'sessionId'>, sessions: T[]): T | null {
+  return sessions.find((session) => session.id === item.sessionId) ?? matchSession(item.description ?? '', sessions)
+}
+
 export function sameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString()
 }
@@ -79,7 +86,7 @@ function plannedWeek(schedule: Schedule, sessions: SessionRef[], start: Date): W
       days[index].map((day) => ({
         date: addDays(start, day),
         text: item.description.trim(),
-        sessionId: matchSession(item.description, sessions)?.id ?? null,
+        sessionId: linkedSession(item, sessions)?.id ?? null,
         doneAt: null,
       })),
     )
@@ -87,7 +94,10 @@ function plannedWeek(schedule: Schedule, sessions: SessionRef[], start: Date): W
 }
 
 function sessionOf(performed: PerformedSession, sessions: SessionRef[]): SessionRef | undefined {
-  return sessions.find((session) => words(session.label) === words(performed.sessionLabel ?? ''))
+  return (
+    sessions.find((session) => session.id === performed.sessionId) ??
+    sessions.find((session) => words(session.label) === words(performed.sessionLabel ?? ''))
+  )
 }
 
 /**

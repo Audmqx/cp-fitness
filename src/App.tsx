@@ -26,6 +26,8 @@ const CoachLoginPage = lazy(() => import('@/pages/admin/CoachLoginPage').then((m
 const ClientsListPage = lazy(() => import('@/pages/admin/ClientsListPage').then((m) => ({ default: m.ClientsListPage })))
 const ClientDetailPage = lazy(() => import('@/pages/admin/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage })))
 const AccountPage = lazy(() => import('@/pages/admin/AccountPage').then((m) => ({ default: m.AccountPage })))
+const TemplatesPage = lazy(() => import('@/pages/admin/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
+const TemplateEditorPage = lazy(() => import('@/pages/admin/TemplateEditorPage').then((m) => ({ default: m.TemplateEditorPage })))
 const LibraryPage = lazy(() => import('@/pages/admin/LibraryPage').then((m) => ({ default: m.LibraryPage })))
 
 function AdminPageFallback() {
@@ -87,6 +89,22 @@ function AppRoutes() {
               element={
                 <Suspense fallback={<AdminPageFallback />}>
                   <LibraryPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/admin/library/modeles"
+              element={
+                <Suspense fallback={<AdminPageFallback />}>
+                  <TemplatesPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/admin/library/modeles/:id"
+              element={
+                <Suspense fallback={<AdminPageFallback />}>
+                  <TemplateEditorPage />
                 </Suspense>
               }
             />

@@ -4,12 +4,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { ProgramData } from '@/api/coachApi'
+import type { PlanData } from '@/lib/sessions'
 
 type Phase = ProgramData['phases'][number]
 
 interface PhasesTabProps {
-  program: ProgramData
-  onChange: (patch: Partial<ProgramData>) => void
+  program: PlanData
+  onChange: (patch: Partial<PlanData>) => void
 }
 
 const emptyPhase: Phase = { label: '', weeks: 1, description: '', intensityPct: 0, color: '#2563eb' }

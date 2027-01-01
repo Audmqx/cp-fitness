@@ -1,6 +1,6 @@
 import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, SESSION_EXPIRED } from './http'
 import type { DayNeeds } from '@/lib/meal-portions'
-import type { MeasureLog, ProgramData, ProgramSession } from './coachApi'
+import type { MeasureLog, PlannedExercise, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { PerformedSession } from '@/lib/today'
 import type { LastPerformance } from '@/lib/workout'
@@ -32,13 +32,16 @@ export interface ClientProgramView {
 export interface WorkoutLogEntry {
   clientUuid: string
   performedAt: string
+  sessionId?: string | null
   sessionLabel: string | null
   durationMinutes: number | null
   sets: Record<string, { load: string; reps: string; note: string }[]>
+  planned?: PlannedExercise[]
   totalSets: number
   totalKg: number | null
   rating: number | null
-  painPresent: boolean
+  /** null : pas de réponse, ou pas d'accord santé. */
+  painPresent: boolean | null
   painZone: string | null
   comment: string | null
 }

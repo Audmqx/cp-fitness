@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { LoadError } from '@/components/LoadError'
 import { WorkoutSetsDetail } from '@/components/WorkoutSetsDetail'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,17 +16,19 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState<number | null>(null)
 
   const load = useCallback(
     async (targetPage: number) => {
       setLoading(true)
+      setFailed(null)
       try {
         const data = await fetchClientWorkoutLogs(clientId, targetPage)
         setLogs(data.data)
         setPage(data.current_page)
         setLastPage(data.last_page)
       } catch {
-        toast.error("Impossible de charger l'historique.")
+        setFailed(targetPage)
       } finally {
         setLoading(false)
       }
@@ -39,6 +41,7 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
   }, [load])
 
   if (loading) return <p className="text-muted-foreground">Chargement...</p>
+  if (failed !== null) return <LoadError message="L’historique n’a pas pu se charger." onRetry={() => void load(failed)} />
   if (logs.length === 0) return <p className="text-muted-foreground">Aucune séance enregistrée.</p>
 
   return (
@@ -48,10 +51,10 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">
               {log.sessionLabel ? `${log.sessionLabel} · ` : ''}
-              {new Date(log.performedAt).toLocaleString('fr-FR')}
+              {new Date(log.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
             </span>
             <span className="text-sm text-muted-foreground">
-              {log.durationMinutes != null ? `${log.durationMinutes} min` : '—'} · {log.totalSets} séries
+              {log.durationMinutes != null ? `${log.durationMinutes} min` : '—'} · {log.totalSets} {log.totalSets > 1 ? 'séries' : 'série'}
               {log.totalKg != null ? ` · ${log.totalKg} kg` : ''}
             </span>
           </div>
@@ -59,10 +62,12 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
             {log.rating !== null ? <Badge variant="secondary">{RATING_LABELS[log.rating] ?? log.rating}</Badge> : null}
             {log.painPresent ? (
               <Badge variant="destructive">Douleur{log.painZone ? ` — ${log.painZone}` : ''}</Badge>
+            ) : log.painPresent === null ? (
+              <span className="text-sm text-muted-foreground">Douleur : pas de réponse</span>
             ) : null}
           </div>
           {log.comment && <p className="mt-1 text-sm text-muted-foreground">{log.comment}</p>}
-          <WorkoutSetsDetail sets={log.sets} open={index === 0} />
+          <WorkoutSetsDetail sets={log.sets} planned={log.planned} open={index === 0} />
         </div>
       ))}
       <div className="flex items-center justify-between pt-2">

@@ -4,6 +4,7 @@ import { hasUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import type { HealthConsent } from '@/lib/health-consent'
 import type { MealGoal } from '@/lib/meals'
 import type { SavedDayNeeds } from '@/lib/meal-portions'
+import type { ProgramTemplate, TemplateContent } from '@/lib/templates'
 import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/lib/protocols'
 
 export const coachApi = createApi(COACH_TOKEN_KEY, () => {
@@ -129,7 +130,7 @@ export interface ProgramData {
   }
   physicalTests: { cardio: CardioTestRow[]; strength: StrengthTestRow[] }
   phases: { label: string; weeks: number; description: string; intensityPct: number; color: string }[]
-  weeklySchedule: { day: string; description: string; color: string }[]
+  weeklySchedule: { day: string; description: string; color: string; sessionId?: string }[]
   sessions: ProgramSession[]
   nutrition: {
     macros: { kcal: number; protein: number; carbs: number; fat: number; fiber: number }
@@ -154,18 +155,32 @@ export interface ProgramData {
 export interface WorkoutLog {
   id: number
   performedAt: string
+  sessionId?: string | null
   sessionLabel: string | null
   durationMinutes: number | null
   sets: Record<string, { load: string; reps: string; note: string }[]>
+  /** Ce qui était prévu ce jour-là. Absent des anciennes séances. */
+  planned?: PlannedExercise[] | null
   totalSets: number
   totalKg: number | null
   rating: number | null
-  painPresent: boolean
+  /** null : pas de réponse, ou pas d'accord santé. */
+  painPresent: boolean | null
   painZone: string | null
   comment: string | null
 }
 
+export interface PlannedExercise {
+  exercise: string
+  sets: string | null
+  reps: string | null
+  load: string | null
+  rir: string | null
+}
+
 export interface LibraryData {
+  /** Version enregistrée, renvoyée telle quelle à l'enregistrement. */
+  revision?: number
   exercises: {
     name: string
     muscleGroup: string
@@ -223,6 +238,25 @@ export async function uploadCoachLogo(file: File) {
   return data.logoUrl
 }
 
+/** Partie du programme que le client voit et qui peut rester en brouillon. */
+export type ClientVersion = Pick<ProgramData, 'sessions' | 'phases' | 'weeklySchedule' | 'nutrition'>
+
+export interface ClientFile {
+  client: ClientProfile
+  /** Avec le brouillon du coach s'il y en a un. */
+  program: ProgramData
+  /** Augmente à chaque enregistrement. */
+  revision: number
+  /** Ce que voit le client tant qu'un brouillon attend ; null : il voit `program`. */
+  clientVersion: ClientVersion | null
+}
+
+/** Version enregistrée entre-temps sur un autre écran, si c'est la raison du refus. */
+export function savedElsewhere<T>(error: unknown): T | null {
+  const response = (error as { response?: { status?: number; data?: { current?: T } } }).response
+  return response?.status === 409 ? (response.data?.current ?? null) : null
+}
+
 export async function fetchClients() {
   const { data } = await coachApi.get<ClientSummary[]>('/coach/clients')
   return data
@@ -237,7 +271,7 @@ export async function createClient(payload: Partial<ClientProfile> & { parentalC
 }
 
 export async function fetchClient(id: number) {
-  const { data } = await coachApi.get<{ client: ClientProfile; program: ProgramData }>(`/coach/clients/${id}`)
+  const { data } = await coachApi.get<ClientFile>(`/coach/clients/${id}`)
   return data
 }
 
@@ -251,14 +285,23 @@ export async function deleteClient(id: number) {
 }
 
 export async function eraseHealthData(id: number) {
-  const { data } = await coachApi.delete<{ client: ClientProfile; program: ProgramData }>(`/coach/clients/${id}/health-data`)
+  const { data } = await coachApi.delete<ClientFile>(`/coach/clients/${id}/health-data`)
   return data
 }
 
-export async function saveProgram(id: number, program: ProgramData) {
-  const { data } = await coachApi.put<ProgramData & Pick<ClientProfile, 'healthConsent'>>(`/coach/clients/${id}/program`, program)
-  const { healthConsent, ...saved } = data
-  return { program: saved as ProgramData, healthConsent }
+export async function saveProgram(id: number, program: ProgramData, { revision, draft }: { revision: number; draft: boolean }) {
+  const { data } = await coachApi.put<ProgramData & Omit<ClientFile, 'client' | 'program'> & Pick<ClientProfile, 'healthConsent'>>(
+    `/coach/clients/${id}/program`,
+    { ...program, revision, draft },
+  )
+  const { healthConsent, revision: savedRevision, clientVersion, ...saved } = data
+  return { program: saved as ProgramData, revision: savedRevision, clientVersion, healthConsent }
+}
+
+/** Abandonne le brouillon et repart de ce que voit le client. */
+export async function discardDraft(id: number, revision: number) {
+  const { data } = await coachApi.delete<ClientFile>(`/coach/clients/${id}/draft`, { params: { revision } })
+  return data
 }
 
 export async function resendInvite(id: number) {
@@ -284,4 +327,23 @@ export async function fetchLibrary() {
 export async function saveLibrary(library: LibraryData) {
   const { data } = await coachApi.put<LibraryData>('/coach/library', library)
   return data
+}
+
+export async function fetchTemplates() {
+  const { data } = await coachApi.get<ProgramTemplate[]>('/coach/templates')
+  return data
+}
+
+export async function createTemplate(template: TemplateContent) {
+  const { data } = await coachApi.post<ProgramTemplate>('/coach/templates', template)
+  return data
+}
+
+export async function updateTemplate({ id, ...template }: ProgramTemplate) {
+  const { data } = await coachApi.put<ProgramTemplate>(`/coach/templates/${id}`, template)
+  return data
+}
+
+export async function deleteTemplate(id: number) {
+  await coachApi.delete(`/coach/templates/${id}`)
 }

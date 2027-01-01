@@ -17,6 +17,11 @@ class SyncWorkoutLogsRequest extends FormRequest
             'logs' => ['present', 'array'],
             'logs.*.clientUuid' => ['required', 'string', 'max:255'],
             'logs.*.performedAt' => ['required', 'date'],
+            // Facultatifs : absents d'une séance gardée hors ligne par une ancienne version.
+            'logs.*.sessionId' => ['nullable', 'string', 'max:255'],
+            'logs.*.planned' => ['nullable', 'array', 'max:200'],
+            'logs.*.planned.*' => ['array:exercise,sets,reps,load,rir'],
+            'logs.*.planned.*.*' => ['nullable', 'string', 'max:255'],
             'logs.*.sessionLabel' => ['nullable', 'string', 'max:255'],
             'logs.*.durationMinutes' => ['nullable', 'integer', 'min:0'],
             'logs.*.sets' => ['present', 'array'],

@@ -13,6 +13,7 @@ coach
   id, name, email (unique), password, phone, logo_path (nullable),
   library JSON  -- { exercises: [{name,muscleGroup,equipment?,sets,reps,rir,rest,note,videoUrl}],
                 --   foods: [{name,category,protein,carbs,fat,fiber,kcal}] }
+  library_revision int default 0  -- +1 à chaque enregistrement
   timestamps
 
 clients
@@ -25,16 +26,23 @@ clients
 
 client_programs
   id, client_id (FK clients.id, unique — relation 1:1),
-  data JSON,  -- voir "Forme de program_data" ci-dessous
+  data JSON,  -- voir "Forme de program_data" ci-dessous ; sessions, phases, weeklySchedule et nutrition : version vue par le client
+  draft JSON nullable,  -- { sessions, phases, weeklySchedule, nutrition } préparés par le coach, pas encore publiés
+  revision int default 0,  -- +1 à chaque enregistrement du coach et à chaque effacement des données de santé
   timestamps
+
+program_templates  -- programmes types du coach, sans donnée de client
+  id, coach_id (FK coach.id), name, data JSON { description, level, sessions, phases, weeklySchedule }, revision int, timestamps
 
 workout_sessions_log
   id, client_id (FK clients.id),
   client_uuid (string, unique per client_id — clé d'idempotence pour la synchro offline),
   performed_at datetime, duration_minutes int,
+  session_id string nullable, session_label string nullable,  -- séance du programme ; nom au moment de la séance
+  planned JSON nullable,  -- [{exercise,sets,reps,load,rir}] prévus ce jour-là, sans les notes du coach
   sets JSON,  -- { "<nom exercice>": [{load, reps, note}, ...], ... }
   total_sets int, total_kg decimal(8,2) nullable,
-  rating tinyint nullable, pain_present boolean default false, pain_zone string nullable,
+  rating tinyint nullable, pain_present boolean nullable (null : pas de réponse ou pas d'accord santé), pain_zone string nullable,
   comment text nullable,
   created_at
   UNIQUE (client_id, client_uuid)
@@ -61,10 +69,11 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
   "postureProtocol": { "mobility": [], "muscle": [] },
   "physicalTests": { "cardio": [], "strength": [] },
   "phases": [{ "label": "", "weeks": 0, "description": "", "intensityPct": 0, "color": "" }],
-  "weeklySchedule": [{ "day": "", "description": "", "color": "" }],
+  "weeklySchedule": [{ "day": "", "description": "", "color": "", "sessionId": "A" }], // sessionId facultatif : sinon, séance cherchée dans description
   "sessions": [
     {
-      "id": "A", "label": "Séance A", "subtitle": "",
+      "id": "s-3f2a…", // jamais réutilisé (anciennes séances : A, B, C…)
+      "label": "Séance A", "subtitle": "",
       "blocks": [
         { "title": "", "isText": false, "rows": [{ "exercise": "", "sets": "", "reps": "", "rir": "", "rest": "", "load": "", "note": "", "videoUrl": "" }] },
         { "title": "", "isText": true, "lines": ["..."] }
@@ -121,23 +130,29 @@ Auth client (guard `sanctum`, ability `client`):
 Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients` → liste `[{id,name,email,status,level,updatedAt}]`
 - `POST /api/coach/clients` `{name,email,phone,sex,age,level,programDurationWeeks,parentalConsent?}` (`age` obligatoire ; sous 18 ans, `parentalConsent: true` exigé, non enregistré ; même règle au `PUT` quand la fiche devient celle d'un mineur, et un âge connu ne peut plus être vidé ; pour un mineur, seuls blessures, douleurs, allergies et fatigue sont enregistrés parmi les données de santé) → crée + génère `inviteLink`
-- `GET /api/coach/clients/{id}` → profil + `program` (contenu de `client_programs.data`)
-- `PUT /api/coach/clients/{id}` → met à jour les champs de profil
+- `GET /api/coach/clients/{id}` → `{client,program,revision,clientVersion}` ; `program` = dossier avec le brouillon s'il y en a un ; `clientVersion` = `{sessions,phases,weeklySchedule,nutrition}` vus par le client tant qu'un brouillon attend, sinon `null`
+- `PUT /api/coach/clients/{id}` → met à jour les champs de profil envoyés (le front n'envoie que les champs modifiés) ; changer `email` annule l'invitation et le lien « mot de passe oublié » en attente
 - `DELETE /api/coach/clients/{id}`
-- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data... }` → remplace tout le document (sauvegarde globale). Réponse : le document enregistré, plus `healthConsent` à jour (l'accord a pu être retiré pendant la saisie). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
-- `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, renvoie comme `GET /api/coach/clients/{id}`
+- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data..., revision?, draft? }` → remplace tout le document (sauvegarde globale). `revision` différente de celle enregistrée : 409 `{message,current}` (`current` comme `GET /api/coach/clients/{id}`), rien n'est écrit ; absente (page ouverte avant une mise à jour) : 409 seulement si un brouillon attend. `draft: true` : sessions, phases, weeklySchedule et nutrition restent en brouillon, le reste du dossier est enregistré ; sinon tout est publié et le brouillon disparaît. Réponse : le document enregistré, plus `revision`, `clientVersion` et `healthConsent` à jour (l'accord a pu être retiré pendant la saisie). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
+- `DELETE /api/coach/clients/{id}/draft?revision=` → 409 si la version n'est plus la bonne ; abandonne le brouillon, renvoie comme `GET /api/coach/clients/{id}`
+- `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, brouillon compris, renvoie comme `GET /api/coach/clients/{id}`
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
 
 Coach — bibliothèque perso:
-- `GET /api/coach/library` → `{exercises:[],foods:[]}`
-- `PUT /api/coach/library` → remplace tout (comme l'export/import "profil coach" actuel)
+- `GET /api/coach/library` → `{exercises:[],foods:[],revision}`
+- `PUT /api/coach/library` `{exercises,foods,revision?}` → remplace tout ; 409 `{message,current}` si `revision` n'est plus la bonne
+
+Coach — modèles de programmes:
+- `GET /api/coach/templates` → `[{id,name,description,level,sessions,phases,weeklySchedule,revision,updatedAt}]`
+- `POST /api/coach/templates`, `PUT /api/coach/templates/{id}` (`revision` obligatoire, 409 si elle n'est plus la bonne) → le modèle enregistré
+- `DELETE /api/coach/templates/{id}` → 204
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements,exampleDay,exampleDayNeeds:{kcal,protein}|null},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}],recentSessions:[{sessionLabel,performedAt}]}` (dernières séries de chaque exercice ; nom et date des 20 dernières séances, pour ouvrir sur la séance du jour). Lecture seule ; `nutrition.macros` est toujours `null` ; `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5, ou sous 20 pour `perte`) ; `exampleDayNeeds` = cibles qui servent à adapter les quantités, sans le poids ni les réglages : `null` (quantités générales) sans accord santé, avec un problème de santé noté autre que `ortho`, ou si le poids s'écarte de plus de 3 kg de celui du calcul ; `nutrition.supplements` est vide pour un mineur ; `measureLog` est `null` sans accord santé, toujours vide (`metrics` et `records` vides) pour un mineur, et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements,exampleDay,exampleDayNeeds:{kcal,protein}|null},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}],recentSessions:[{sessionId,sessionLabel,performedAt}]}` (dernières séries de chaque exercice ; nom et date des 20 dernières séances, pour ouvrir sur la séance du jour). Lecture seule ; `nutrition.macros` est toujours `null` ; `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5, ou sous 20 pour `perte`) ; `exampleDayNeeds` = cibles qui servent à adapter les quantités, sans le poids ni les réglages : `null` (quantités générales) sans accord santé, avec un problème de santé noté autre que `ortho`, ou si le poids s'écarte de plus de 3 kg de celui du calcul ; `nutrition.supplements` est vide pour un mineur ; `measureLog` est `null` sans accord santé, toujours vide (`metrics` et `records` vides) pour un mineur, et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `weeklySchedule` : un jour de la semaine (« Lundi »…) sans `description` est une ligne pas encore remplie ; le front ne la montre pas au client.
 - `GET /api/client/workout-logs?page=` → propre historique
-- `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
+- `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionId?,planned?,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
 Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`

@@ -1,22 +1,32 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, BookmarkPlus, Copy, Library, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, LayoutTemplate, Library, Replace, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { FieldCard, type CardField } from '@/components/admin/FieldCard'
 import { CopySessionsDialog, type CopyRequest } from '@/components/admin/program/CopySessionsDialog'
 import { ExerciseLibraryPicker } from '@/components/admin/program/ExerciseLibraryPicker'
+import { LimitsNote } from '@/components/admin/program/LimitsNote'
+import { ReplaceExerciseDialog } from '@/components/admin/program/ReplaceExerciseDialog'
+import { ChooseTemplateDialog } from '@/components/admin/templates/ChooseTemplateDialog'
+import { SaveTemplateDialog } from '@/components/admin/templates/SaveTemplateDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import type { ProgramBlock, ProgramData, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
+import type { ProgramBlock, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
 import { useExerciseLibrary, type ExerciseLibrary } from '@/hooks/useExerciseLibrary'
 import { addRows, hasExercise, rowFromLibrary } from '@/lib/library'
-import { appendSessions, nextSessionId } from '@/lib/sessions'
+import { replaceRow } from '@/lib/exercise-movement'
+import type { Limit } from '@/lib/limits'
+import { appendSessions, blockHasContent, copySchedule, hasContent, newSessionId, nextSessionLabel, plannedDays, removeSession, renameSession, type PlanData } from '@/lib/sessions'
+import { hasPlan } from '@/lib/templates'
 
 interface SessionsTabProps {
-  clientId: number
-  program: ProgramData
-  onChange: (patch: Partial<ProgramData>) => void
+  /** Absent quand on modifie un modèle : ni copie depuis un client, ni modèle à choisir. */
+  clientId?: number
+  program: PlanData
+  /** Points à garder sous les yeux pour ce client. */
+  limits?: Limit[]
+  onChange: (patch: Partial<PlanData>) => void
 }
 
 const emptyRow: ProgramExerciseRow = {
@@ -30,11 +40,13 @@ const emptyRow: ProgramExerciseRow = {
   videoUrl: '',
 }
 
-export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
+const NO_LIMITS: Limit[] = []
+
+export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }: SessionsTabProps) {
   const sessions = program.sessions
   const library = useExerciseLibrary()
   const [activeIndex, setActiveIndex] = useState(0)
-  const [copyOpen, setCopyOpen] = useState(false)
+  const [dialog, setDialog] = useState<'copy' | 'template' | 'save' | null>(null)
   const clampedIndex = Math.min(activeIndex, Math.max(sessions.length - 1, 0))
   const active = sessions[clampedIndex]
 
@@ -43,8 +55,7 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
   }
 
   function addSession() {
-    const id = nextSessionId(sessions)
-    updateSessions([...sessions, { id, label: `Séance ${id}`, subtitle: '', blocks: [] }])
+    updateSessions([...sessions, { id: newSessionId(), label: nextSessionLabel(sessions), subtitle: '', blocks: [] }])
     setActiveIndex(sessions.length)
   }
 
@@ -54,21 +65,38 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
   }
 
   function copyFromClient({ sessions: added, keepPersonal, planFrom }: CopyRequest) {
+    const next = appendSessions(sessions, added, { keepPersonal })
     onChange({
-      sessions: appendSessions(sessions, added, { keepPersonal }),
-      ...(planFrom ? { phases: planFrom.phases, weeklySchedule: planFrom.weeklySchedule } : {}),
+      sessions: next,
+      ...(planFrom ? { phases: planFrom.phases, weeklySchedule: copySchedule(planFrom.weeklySchedule, added, next) } : {}),
     })
     if (added.length > 0) setActiveIndex(sessions.length)
-    setCopyOpen(false)
-    toast.info('Copie ajoutée. Vérifiez-la, puis cliquez sur Enregistrer.')
+    setDialog(null)
+    toast.info('Copie ajoutée. Vérifiez-la, puis gardez-la en brouillon ou publiez-la.')
   }
 
-  const copyDialog = copyOpen ? (
-    <CopySessionsDialog clientId={clientId} onClose={() => setCopyOpen(false)} onCopy={copyFromClient} />
-  ) : null
+  function applyTemplate(plan: PlanData, mode: 'replace' | 'append') {
+    onChange(mode === 'replace' ? plan : { sessions: appendSessions(sessions, plan.sessions, { keepPersonal: true }) })
+    setActiveIndex(mode === 'replace' ? 0 : sessions.length)
+    setDialog(null)
+    toast.success('Modèle ajouté. Relisez chaque séance et choisissez les charges, puis publiez.')
+  }
 
-  function removeSession(index: number) {
-    updateSessions(sessions.filter((_, i) => i !== index))
+  const close = () => setDialog(null)
+  const dialogs = (
+    <>
+      {dialog === 'copy' && clientId !== undefined ? <CopySessionsDialog clientId={clientId} onClose={close} onCopy={copyFromClient} /> : null}
+      {dialog === 'template' ? <ChooseTemplateDialog limits={limits} hasProgram={hasPlan(program)} onClose={close} onUse={applyTemplate} /> : null}
+      {dialog === 'save' ? <SaveTemplateDialog plan={program} library={library.exercises ?? []} onClose={close} /> : null}
+    </>
+  )
+
+  function deleteSession(session: ProgramSession) {
+    const days = plannedDays(program, session.id).filter(Boolean)
+    const planned = days.length > 0 ? ` Elle est prévue au planning : ${days.join(', ')}.` : ''
+    const name = session.label || 'cette séance'
+    if ((hasContent(session) || days.length > 0) && !window.confirm(`Supprimer « ${name} » et tous ses exercices ?${planned}`)) return
+    onChange(removeSession(program, session.id))
     setActiveIndex(0)
   }
 
@@ -88,51 +116,73 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
   if (sessions.length === 0) {
     return (
       <div className="flex flex-col gap-3">
+        <LimitsNote limits={limits} />
         <p className="text-sm text-muted-foreground">Aucune séance pour l'instant.</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={addSession}>
-            + Ajouter une séance
+          {clientId === undefined ? null : (
+            <Button className="h-11" onClick={() => setDialog('template')}>
+              <LayoutTemplate />
+              Partir d’un modèle
+            </Button>
+          )}
+          <Button variant="outline" className="h-11" onClick={addSession}>
+            + Séance vide
           </Button>
-          <Button variant="outline" onClick={() => setCopyOpen(true)}>
-            <Copy />
-            Copier depuis un autre client
-          </Button>
+          {clientId === undefined ? null : (
+            <Button variant="outline" className="h-11" onClick={() => setDialog('copy')}>
+              <Copy />
+              Copier depuis un autre client
+            </Button>
+          )}
         </div>
-        {copyDialog}
+        {dialogs}
       </div>
     )
   }
 
   return (
     <div className="flex flex-col gap-4">
+      <LimitsNote limits={limits} />
       <div className="flex flex-wrap items-center gap-2">
         {sessions.map((session, index) => (
           <Button
             key={session.id}
             type="button"
             variant={index === clampedIndex ? 'default' : 'outline'}
-            size="sm"
+            size="sm" className="h-11 sm:h-7"
             onClick={() => setActiveIndex(index)}
           >
-            {session.label || session.id}
+            {session.label || 'Séance sans nom'}
           </Button>
         ))}
-        <Button variant="outline" size="sm" onClick={addSession}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={addSession}>
           + Séance
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setCopyOpen(true)}>
-          <Copy />
-          Copier depuis un autre client
-        </Button>
       </div>
-      {copyDialog}
+      {clientId === undefined ? null : (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('template')}>
+            <LayoutTemplate />
+            Partir d’un modèle
+          </Button>
+          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('copy')}>
+            <Copy />
+            Copier depuis un autre client
+          </Button>
+          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('save')}>
+            <BookmarkPlus />
+            Garder comme modèle
+          </Button>
+        </div>
+      )}
+      {dialogs}
 
       {active && (
         <div className="flex flex-col gap-4 rounded-lg border p-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex basis-full flex-col gap-1.5 sm:basis-auto">
               <Label>Nom</Label>
-              <Input value={active.label} onChange={(event) => updateSession(clampedIndex, { label: event.target.value })} />
+              <Input value={active.label} onChange={(event) => onChange(renameSession(program, active.id, event.target.value))} />
             </div>
             <div className="flex flex-1 basis-full flex-col gap-1.5 sm:basis-0">
               <Label>Sous-titre</Label>
@@ -141,22 +191,22 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
                 onChange={(event) => updateSession(clampedIndex, { subtitle: event.target.value })}
               />
             </div>
-            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => moveSession(clampedIndex, -1)} disabled={clampedIndex === 0}>
+            <Button aria-label="Monter" variant="outline" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => moveSession(clampedIndex, -1)} disabled={clampedIndex === 0}>
               <ArrowUp />
             </Button>
             <Button
               aria-label="Descendre"
               variant="outline"
-              size="icon-sm"
+              size="icon-sm" className="size-11 shrink-0 sm:size-7"
               onClick={() => moveSession(clampedIndex, 1)}
               disabled={clampedIndex === sessions.length - 1}
             >
               <ArrowDown />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => duplicateSession(active)}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => duplicateSession(active)}>
               Dupliquer
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => removeSession(clampedIndex)}>
+            <Button variant="destructive" size="sm" className="h-11 sm:h-7" onClick={() => deleteSession(active)}>
               Supprimer la séance
             </Button>
           </div>
@@ -164,6 +214,7 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
           <BlocksEditor
             blocks={active.blocks}
             library={library}
+            limits={limits}
             onChange={(blocks) => updateSession(clampedIndex, { blocks })}
           />
         </div>
@@ -175,15 +226,18 @@ export function SessionsTab({ clientId, program, onChange }: SessionsTabProps) {
 interface BlocksEditorProps {
   blocks: ProgramBlock[]
   library: ExerciseLibrary
+  limits: Limit[]
   onChange: (blocks: ProgramBlock[]) => void
 }
 
-function BlocksEditor({ blocks, library, onChange }: BlocksEditorProps) {
+function BlocksEditor({ blocks, library, limits, onChange }: BlocksEditorProps) {
   function update(index: number, patch: Partial<ProgramBlock>) {
     onChange(blocks.map((block, i) => (i === index ? { ...block, ...patch } : block)))
   }
 
   function remove(index: number) {
+    const block = blocks[index]
+    if (blockHasContent(block) && !window.confirm(`Supprimer le bloc « ${block.title || 'sans titre'} » et tout son contenu ?`)) return
     onChange(blocks.filter((_, i) => i !== index))
   }
 
@@ -204,13 +258,13 @@ function BlocksEditor({ blocks, library, onChange }: BlocksEditorProps) {
               <Label>Titre du bloc</Label>
               <Input value={block.title} onChange={(event) => update(index, { title: event.target.value })} />
             </div>
-            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
+            <Button aria-label="Monter" variant="outline" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => move(index, -1)} disabled={index === 0}>
               <ArrowUp />
             </Button>
-            <Button aria-label="Descendre" variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === blocks.length - 1}>
+            <Button aria-label="Descendre" variant="outline" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => move(index, 1)} disabled={index === blocks.length - 1}>
               <ArrowDown />
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => remove(index)}>
+            <Button variant="destructive" size="sm" className="h-11 sm:h-7" onClick={() => remove(index)}>
               Supprimer le bloc
             </Button>
           </div>
@@ -218,16 +272,16 @@ function BlocksEditor({ blocks, library, onChange }: BlocksEditorProps) {
           {block.isText ? (
             <TextLinesEditor lines={block.lines ?? []} onChange={(lines) => update(index, { lines })} />
           ) : (
-            <ExerciseRowsEditor rows={block.rows ?? []} library={library} onChange={(rows) => update(index, { rows })} />
+            <ExerciseRowsEditor rows={block.rows ?? []} library={library} limits={limits} onChange={(rows) => update(index, { rows })} />
           )}
         </div>
       ))}
 
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => onChange([...blocks, { title: 'Nouveau bloc', isText: false, rows: [{ ...emptyRow }] }])}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => onChange([...blocks, { title: 'Nouveau bloc', isText: false, rows: [{ ...emptyRow }] }])}>
           + Bloc exercices
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onChange([...blocks, { title: 'Notes', isText: true, lines: [''] }])}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => onChange([...blocks, { title: 'Notes', isText: true, lines: [''] }])}>
           + Bloc texte
         </Button>
       </div>
@@ -241,6 +295,7 @@ function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (line
   }
 
   function remove(index: number) {
+    if (lines[index].trim() && !window.confirm(`Effacer « ${lines[index]} » ?`)) return
     onChange(lines.filter((_, i) => i !== index))
   }
 
@@ -249,12 +304,12 @@ function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (line
       {lines.map((line, index) => (
         <div key={index} className="flex items-center gap-2">
           <Input value={line} onChange={(event) => update(index, event.target.value)} />
-          <Button aria-label="Supprimer" variant="destructive" size="icon-sm" onClick={() => remove(index)}>
+          <Button aria-label="Supprimer" variant="destructive" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => remove(index)}>
             <X />
           </Button>
         </div>
       ))}
-      <Button variant="outline" size="sm" onClick={() => onChange([...lines, ''])} className="self-start">
+      <Button variant="outline" size="sm" onClick={() => onChange([...lines, ''])} className="h-11 self-start sm:h-7">
         + Ligne
       </Button>
     </div>
@@ -272,18 +327,31 @@ const ROW_FIELDS: CardField<keyof ProgramExerciseRow>[] = [
   { key: 'videoUrl', label: 'Vidéo', span: 'col-span-6' },
 ]
 
+/** Sur ordinateur : de la place pour le nom et la note, peu pour les chiffres. */
+const COLUMN_WIDTH: Partial<Record<keyof ProgramExerciseRow, string>> = {
+  exercise: 'min-w-52',
+  sets: 'w-14',
+  reps: 'w-28',
+  rir: 'w-14',
+  rest: 'w-20',
+  load: 'w-24',
+  note: 'min-w-44',
+}
+
 interface ExerciseRowsEditorProps {
   rows: ProgramExerciseRow[]
   library: ExerciseLibrary
+  limits: Limit[]
   onChange: (rows: ProgramExerciseRow[]) => void
 }
 
-function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps) {
+function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEditorProps) {
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [replacing, setReplacing] = useState<number | null>(null)
 
-  async function openPicker() {
+  async function openLibrary(open: () => void) {
     if ((await library.refresh()) || library.exercises) {
-      setPickerOpen(true)
+      open()
     } else {
       toast.error('Impossible de charger la bibliothèque.')
     }
@@ -294,15 +362,30 @@ function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps
   }
 
   function remove(index: number) {
+    const filled = Object.values(rows[index]).some((text) => (text ?? '').trim() !== '')
+    const name = rows[index].exercise?.trim() || 'cet exercice'
+    if (filled && !window.confirm(`Retirer « ${name} » de la séance ?`)) return
     onChange(rows.filter((_, i) => i !== index))
   }
 
   function rowActions(row: ProgramExerciseRow, index: number) {
     return (
-      <div className="flex gap-1">
+      <div className="flex gap-3 sm:gap-1">
+        {row.exercise?.trim() ? (
+          <Button
+            variant="outline"
+            size="sm" className="h-11 sm:h-7"
+            aria-label={`Remplacer ${row.exercise}`}
+            title="Remplacer par un exercice proche"
+            onClick={() => void openLibrary(() => setReplacing(index))}
+          >
+            <Replace />
+            Remplacer
+          </Button>
+        ) : null}
         <Button
           variant="destructive"
-          size="icon-sm"
+          size="icon-sm" className="size-11 shrink-0 sm:size-7"
           aria-label="Supprimer l'exercice"
           onClick={() => remove(index)}
         >
@@ -311,7 +394,7 @@ function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps
         {library.exercises && row.exercise.trim() && !hasExercise(library.exercises, row.exercise) ? (
           <Button
             variant="outline"
-            size="icon-sm"
+            size="icon-sm" className="size-11 shrink-0 sm:size-7"
             disabled={library.saving}
             aria-label="Ajouter à la bibliothèque"
             title="Ajouter à la bibliothèque"
@@ -354,7 +437,7 @@ function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps
                 {ROW_FIELDS.map((field) => (
                   <TableCell key={field.key}>
                     <Input
-                      className="min-w-24"
+                      className={COLUMN_WIDTH[field.key] ?? 'min-w-24'}
                       value={row[field.key]}
                       onChange={(event) => update(index, { [field.key]: event.target.value })}
                     />
@@ -369,17 +452,31 @@ function ExerciseRowsEditor({ rows, library, onChange }: ExerciseRowsEditorProps
         </Table>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => void openPicker()}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => void openLibrary(() => setPickerOpen(true))}>
           <Library />
           Choisir dans la bibliothèque
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onChange([...rows, { ...emptyRow }])}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => onChange([...rows, { ...emptyRow }])}>
           + Ligne vide
         </Button>
       </div>
+      {replacing !== null && rows[replacing] && library.exercises ? (
+        <ReplaceExerciseDialog
+          exercise={rows[replacing].exercise}
+          library={library.exercises}
+          others={rows.filter((_, index) => index !== replacing).map((row) => row.exercise)}
+          limits={limits}
+          onClose={() => setReplacing(null)}
+          onChoose={(exercise) => {
+            onChange(rows.map((row, index) => (index === replacing ? replaceRow(row, exercise) : row)))
+            setReplacing(null)
+          }}
+        />
+      ) : null}
       {pickerOpen && library.exercises ? (
         <ExerciseLibraryPicker
           exercises={library.exercises}
+          limits={limits}
           onClose={() => setPickerOpen(false)}
           onAdd={(exercises) => {
             onChange(addRows(rows, exercises.map(rowFromLibrary)))

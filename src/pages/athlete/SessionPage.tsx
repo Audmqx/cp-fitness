@@ -37,6 +37,7 @@ import {
   firstIncompletePage,
   missingSetCount,
   movedRowKeys,
+  plannedExercises,
   sessionEnd,
   sessionMinutes,
   setKey,
@@ -242,13 +243,15 @@ export function SessionPage() {
     const { sets, totalSets: totalSetsDone, totalKg } = summarizeSets(pages, slots)
 
     const finishedAt = endedAt ?? Date.now()
-    const painPresent = summary.painPresent === true && consent === 'granted'
+    const painPresent = consent === 'granted' ? summary.painPresent : null
     const entry: WorkoutLogEntry = {
       clientUuid: crypto.randomUUID(),
       performedAt: new Date(finishedAt).toISOString(),
-      sessionLabel: selectedSession?.label.trim().slice(0, 255) || null,
+      sessionId: selectedSession?.id ?? null,
+      sessionLabel: (selectedSession?.label ?? '').trim().slice(0, 255) || null,
       durationMinutes: sessionStartAt ? sessionMinutes(sessionStartAt, finishedAt) : null,
       sets,
+      planned: selectedSession ? plannedExercises(selectedSession) : [],
       totalSets: totalSetsDone,
       totalKg,
       rating: summary.rating,

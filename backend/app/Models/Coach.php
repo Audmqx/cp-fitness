@@ -26,6 +26,7 @@ class Coach extends Authenticatable
         'phone',
         'logo_path',
         'library',
+        'library_revision',
     ];
 
     protected $hidden = [
@@ -37,6 +38,7 @@ class Coach extends Authenticatable
         return [
             'password' => 'hashed',
             'library' => 'array',
+            'library_revision' => 'integer',
         ];
     }
 
@@ -57,5 +59,10 @@ class Coach extends Authenticatable
     public function clients()
     {
         return $this->hasMany(Client::class);
+    }
+
+    public function programTemplates()
+    {
+        return $this->hasMany(ProgramTemplate::class);
     }
 }

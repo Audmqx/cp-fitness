@@ -123,7 +123,7 @@ class HealthConsentTest extends TestCase
 
         $this->assertNoHealthData();
         $this->assertSame('Prise de muscle', $this->storedProgram()['objectives']['primary']);
-        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'avant', 'pain_present' => false, 'pain_zone' => null, 'comment' => 'commentaire de test']);
+        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'avant', 'pain_present' => null, 'pain_zone' => null, 'comment' => 'commentaire de test']);
     }
 
     public function test_health_data_is_saved_after_agreement_and_coach_sees_it(): void
@@ -178,7 +178,7 @@ class HealthConsentTest extends TestCase
 
         $this->assertNoHealthData();
         $this->assertSame('Prise de muscle', $this->storedProgram()['objectives']['primary']);
-        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'seance', 'pain_present' => false, 'pain_zone' => null, 'comment' => null]);
+        $this->assertDatabaseHas('workout_sessions_log', ['client_uuid' => 'seance', 'pain_present' => null, 'pain_zone' => null, 'comment' => null]);
         $this->assertSame(['Squat' => [['load' => '60', 'reps' => '8', 'note' => '']]], $this->client->workoutSessionLogs()->first()->sets);
         $this->assertSame(2, $this->client->healthConsents()->count());
 
