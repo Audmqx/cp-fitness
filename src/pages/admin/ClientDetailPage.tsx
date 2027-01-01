@@ -490,7 +490,9 @@ export function ClientDetailPage() {
             clientId={clientId}
             program={program}
             limits={programLimits(program, client.healthConsent.status === 'granted')}
-            onChange={handleProgramChange} />
+            nextMonth={minor ? undefined : { healthAllowed: client.healthConsent.status === 'granted', ageKnown: client.age !== null }}
+            onChange={handleProgramChange}
+          />
         </TabsContent>
         <TabsContent value="nutrition">
           <NutritionTab client={client} program={program} onChange={handleProgramChange} />

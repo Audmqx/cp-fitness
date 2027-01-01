@@ -174,7 +174,9 @@ export function PrivacyPage() {
       <LegalSection title="Décisions automatisées">
         <p>
           Aucune décision produisant des effets importants pour vous n’est prise de façon entièrement automatique. Les
-          calculs du site (calories, charges) sont des aides que votre coach vérifie et adapte.
+          calculs du site (calories, charges) sont des aides que votre coach vérifie et adapte. À partir de vos séances et,
+          avec votre accord, des gênes, de la fatigue et de la difficulté que vous signalez, le site lui propose aussi de garder, d’augmenter ou d’alléger vos
+          charges et vos répétitions : c’est lui qui décide. Vous pouvez lui demander une explication ou contester un choix.
         </p>
       </LegalSection>
     </LegalLayout>

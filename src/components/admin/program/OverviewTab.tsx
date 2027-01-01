@@ -11,8 +11,7 @@ import { programLimits } from '@/lib/limits'
 import { positionText, programPosition } from '@/lib/program-weeks'
 import { filledDays } from '@/lib/schedule'
 import { currentWeek } from '@/lib/today'
-
-const RATINGS: Record<number, string> = { 1: 'Difficile', 2: 'Correcte', 3: 'Bien', 4: 'Excellent' }
+import { RATING_LABELS } from '@/lib/workout'
 
 interface OverviewTabProps {
   client: ClientProfile
@@ -128,7 +127,7 @@ export function OverviewTab({ client, program, shownProgram, minor, onOpen }: Ov
                   <span className="font-medium">{log.sessionLabel ?? 'Séance'}</span>, {new Date(log.performedAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
                 </span>
                 <span className="flex flex-wrap gap-1">
-                  {log.rating ? <Badge variant="secondary">{RATINGS[log.rating] ?? log.rating}</Badge> : null}
+                  {log.rating ? <Badge variant="secondary">{RATING_LABELS[log.rating] ?? log.rating}</Badge> : null}
                   {healthAllowed && log.painPresent ? <Badge variant="destructive">Gêne{log.painZone ? ` : ${log.painZone}` : ''}</Badge> : null}
                 </span>
               </div>
