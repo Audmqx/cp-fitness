@@ -109,6 +109,42 @@ export function setKey(rowKey: string, slotIndex: number): string {
   return `${rowKey}#${slotIndex}`
 }
 
+/** Charge prévue par le coach quand c'est un simple nombre, avec ou sans « kg ». */
+function plannedKilos(load: string | null | undefined): string {
+  return /^(\d+(?:[.,]\d+)?)\s*(?:kg)?$/i.exec((load ?? '').trim())?.[1] ?? ''
+}
+
+/** Fourchette prévue : « 8–10 par jambe » donne 8 à 10. `null` pour « max », « 400 m » ou « 12-10-8 » : ne rien deviner. */
+function repsRange(reps: string): { low: number; high: number } | null {
+  const match = /^(\d+)(?:\s*(?:[–-]|à)\s*(\d+))?\s*(?:$|\/\s*(?!\d)|\(|(?:par|chaque|reps?|répétitions?)(?![\p{L}]))/iu.exec(reps.trim())
+  return match ? { low: Number(match[1]), high: Number(match[2] ?? match[1]) } : null
+}
+
+/**
+ * Chiffres proposés pour une série pas encore touchée ; le client les corrige ou les valide.
+ * Charge : série précédente du jour, sinon charge prévue, sinon dernière fois. Une charge prévue en texte (« léger »)
+ * laisse la case vide : reprendre l'ancienne charge contredirait le coach.
+ * Répétitions : série précédente du jour, sinon dernière fois à la même charge si elle reste dans la fourchette
+ * prévue, sinon bas de cette fourchette.
+ */
+export function proposedSet(
+  row: Pick<ProgramExerciseRow, 'reps' | 'load'>,
+  slotIndex: number,
+  done: SetSlot[],
+  last: LastPerformance | null,
+): SetDraft {
+  const previous = done.slice(0, slotIndex).findLast(Boolean)
+  if (previous) return { load: previous.load, reps: previous.reps, note: '' }
+  const before = last?.sets[slotIndex] ?? last?.sets.at(-1)
+  const planned = plannedKilos(row.load)
+  const load = (row.load ?? '').trim() ? planned : plannedKilos(before?.load)
+  const sameLoad = before !== undefined && parseNumber(before.load ?? '') === parseNumber(load)
+  const range = repsRange(row.reps)
+  const reached = sameLoad ? parseNumber(before.reps ?? '') : null
+  const reps = range && (reached !== null && reached >= range.low && reached <= range.high ? reached : range.low)
+  return { load, reps: reps ? String(reps) : '', note: '' }
+}
+
 export function countDoneSets(slots: Record<string, SetSlot[]>): number {
   return Object.values(slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
 }
@@ -132,6 +168,18 @@ export function unsavedSets(slots: Record<string, SetSlot[]>, drafts: Record<str
     const unsaved = done ? !sameSet(done, draft) : Boolean(draft.load.trim() || draft.reps.trim() || draft.note.trim())
     return unsaved ? [`${exerciseName(rowKey)}, série ${slotIndex + 1}`] : []
   })
+}
+
+/** Séries du programme pas validées, même jamais touchées : leurs cases déjà remplies ne sont pas envoyées. */
+export function missingSetCount(pages: WorkoutPage[], slots: Record<string, SetSlot[]>): number {
+  return pages
+    .flatMap((page) => (page.type === 'exercise' ? page.items : []))
+    .reduce((sum, { row, rowKey }) => sum + Math.max(0, rowSetCount(row) - (slots[rowKey] ?? []).filter(Boolean).length), 0)
+}
+
+/** Premier exercice avec une série pas validée, ou -1. */
+export function firstIncompletePage(pages: WorkoutPage[], slots: Record<string, SetSlot[]>): number {
+  return pages.findIndex((page) => missingSetCount([page], slots) > 0)
 }
 
 /** Séries validées dont l'exercice n'est plus à la même place : le coach a modifié la séance depuis. */
@@ -216,11 +264,40 @@ export function formatLoad(load: string | null): string {
   return /^\d+(?:[.,]\d+)?$/.test(text) ? `${text} kg` : text
 }
 
+/** « 3 séries de 8–10 répétitions », « 3 séries de 40 s ». */
+export function formatPlan(row: Pick<ProgramExerciseRow, 'sets' | 'reps'>): string {
+  const sets = row.sets.trim()
+  const reps = row.reps.trim()
+  const count = /^\d+$/.test(sets) ? `${sets} ${Number(sets) > 1 ? 'séries' : 'série'}` : sets
+  const target = /^\d+(\s*[–-]\s*\d+)?$/.test(reps) ? `${reps} répétitions` : reps
+  return [count, target].filter(Boolean).join(' de ')
+}
+
+/** « 90 s » devient « Repos : 90 s ». Vide pour un tiret. */
+export function formatRest(rest: string): string {
+  const text = rest.trim()
+  if (!/[\p{L}\p{N}]/u.test(text)) return ''
+  return /repos|récup/i.test(text) ? text : `Repos : ${text}`
+}
+
+/** Traduit le RIR (répétitions gardées en réserve) pour le client. */
+export function effortAdvice(rir: string): string {
+  const text = rir.trim()
+  const range = /^(\d+)(?:\s*(?:[–-]|à)\s*(\d+))?$/.exec(text)
+  if (!range) return text ? `Répétitions à garder en réserve : ${text}` : ''
+  const [, low, high] = range
+  if (!high && Number(low) === 0) return 'Aucune répétition en réserve : arrêtez-vous dès que vous ne pouvez plus en faire une propre.'
+  if (high && Number(low) === 0) return `Gardez ${high} répétition${Number(high) > 1 ? 's' : ''} en réserve au maximum : arrêtez-vous juste avant de ne plus pouvoir en faire une propre.`
+  const count = high ? `${low} à ${high}` : low
+  const plural = Number(high ?? low) > 1 ? 's' : ''
+  return `Gardez ${count} répétition${plural} en réserve : arrêtez-vous quand vous pourriez encore en faire ${count}.`
+}
+
 export function formatSet(set: LoggedSet): string {
   const load = formatLoad(set.load)
   const reps = (set.reps ?? '').trim()
   if (load) return `${load} × ${reps || '—'}`
-  return /^\d+$/.test(reps) ? `${reps} reps` : reps || '—'
+  return /^\d+$/.test(reps) ? `${reps} ${Number(reps) > 1 ? 'répétitions' : 'répétition'}` : reps || '—'
 }
 
 /** Lien de vidéo utilisable, ou `null`. Seules les adresses web sont acceptées. */

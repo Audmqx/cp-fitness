@@ -9,7 +9,7 @@ test('affiche une charge et une série lisibles', () => {
   assert.equal(formatLoad('60 kg'), '60 kg')
   assert.equal(formatLoad('poids du corps'), 'poids du corps')
   assert.equal(formatSet(done('22,5', '10')), '22,5 kg × 10')
-  assert.equal(formatSet({ load: null, reps: '12', note: null }), '12 reps')
+  assert.equal(formatSet({ load: null, reps: '12', note: null }), '12 répétitions')
   assert.equal(formatSet(done('', '30 sec')), '30 sec')
 })
 

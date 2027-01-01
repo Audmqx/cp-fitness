@@ -2,6 +2,7 @@ import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, S
 import type { DayNeeds } from '@/lib/meal-portions'
 import type { MeasureLog, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
+import type { PerformedSession } from '@/lib/today'
 import type { LastPerformance } from '@/lib/workout'
 
 export const clientApi = createApi(CLIENT_TOKEN_KEY, () => {
@@ -25,6 +26,7 @@ export interface ClientProgramView {
   /** null : pas d'accord santé en cours. */
   measureLog?: MeasureLog | null
   lastPerformances?: LastPerformance[]
+  recentSessions?: PerformedSession[]
 }
 
 export interface WorkoutLogEntry {

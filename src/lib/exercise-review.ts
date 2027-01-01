@@ -1,4 +1,4 @@
-import { EXERCISE_CATALOG, PREVIOUS_VALUES } from './exercise-catalog.ts'
+import { COACH_ONLY_NOTES, EXERCISE_CATALOG, PREVIOUS_VALUES } from './exercise-catalog.ts'
 import { hasExercise, type LibraryExercise } from './library.ts'
 
 export type ExerciseField = keyof LibraryExercise
@@ -34,6 +34,9 @@ export function exerciseFixes(library: LibraryExercise[]): ExerciseFix[] {
       // Ne pas créer un doublon si le nouveau nom est déjà pris.
       .filter((field) => field !== 'name' || !hasExercise(library, entry.name))
       .map((field) => ({ field, before: exercise[field] ?? '', after: entry[field] ?? '' }))
+    if (exercise.note?.trim() === COACH_ONLY_NOTES[entry.name]) {
+      changes.push({ field: 'note', before: exercise.note, after: entry.note })
+    }
     if (!exercise.equipment?.trim()) changes.push({ field: 'equipment', before: '', after: entry.equipment ?? '' })
     return changes.length > 0 ? [{ index, name: exercise.name, changes }] : []
   })

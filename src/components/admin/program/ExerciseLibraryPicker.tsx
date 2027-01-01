@@ -70,6 +70,12 @@ export function ExerciseLibraryPicker({ exercises, onClose, onAdd }: ExerciseLib
           </>
         )}
 
+        {selected.some((exercise) => /hiit/i.test(exercise.muscleGroup ?? '')) ? (
+          <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+            HIIT : seulement pour une personne déjà active, questionnaire de santé vérifié.
+          </p>
+        ) : null}
+
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             {isEmpty ? 'Fermer' : 'Annuler'}

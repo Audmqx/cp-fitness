@@ -3,10 +3,26 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { ProgramData } from '@/api/coachApi'
 import { DEFAULT_COLOR, scheduleItems, scheduleRows, weekDay, type ScheduleRow } from '@/lib/schedule'
+import { dayIndexes, matchSession } from '@/lib/today'
+import { cn } from '@/lib/utils'
 
 interface ScheduleTabProps {
   program: ProgramData
   onChange: (patch: Partial<ProgramData>) => void
+}
+
+/** Dit au coach ce que le client verra : sa séance du jour dépend de cette ligne. */
+function rowHint(row: ScheduleRow, sessions: ProgramData['sessions']): { text: string; ok: boolean } | null {
+  if (!row.description.trim()) {
+    return row.stored && weekDay(row.day) ? { ok: false, text: 'Sans description : pas encore montré au client.' } : null
+  }
+  if (dayIndexes(row.day).length === 0) {
+    return { ok: false, text: 'Jour non reconnu : écrivez par exemple « Lundi ». Sinon, la semaine ne s’affiche pas sur la page Séance du client.' }
+  }
+  const session = matchSession(row.description, sessions)
+  return session
+    ? { ok: true, text: `Séance reconnue : ${session.label}` }
+    : { ok: false, text: 'Aucune séance de ce nom : le client verra seulement ce texte.' }
 }
 
 export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
@@ -34,11 +50,17 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        Écrivez la description et choisissez la couleur. Un jour laissé sans description n’est pas montré au client.
+        Écrivez le nom exact de la séance : le client ouvre alors son espace sur la séance du jour. Un jour laissé sans description n’est pas montré au client.
       </p>
+      <datalist id="planning-seances">
+        {program.sessions.map((session) => (
+          <option key={session.id} value={session.label} />
+        ))}
+      </datalist>
       <ul className="flex flex-col gap-2">
         {rows.map((row, index) => {
           const day = weekDay(row.day)
+          const hint = rowHint(row, program.sessions)
           const name = day ?? (row.day || 'cette ligne')
           return (
             <li key={index} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 sm:gap-3">
@@ -55,6 +77,7 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
               )}
               <Input
                 className="order-last h-11 basis-full sm:order-none sm:flex-1 sm:basis-0"
+                list="planning-seances"
                 aria-label={`Description, ${name}`}
                 placeholder="Ex. : haut du corps, repos, marche"
                 value={row.description}
@@ -86,8 +109,8 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
               >
                 <X />
               </Button>
-              {row.stored && day && !row.description.trim() ? (
-                <p className="order-last basis-full text-sm text-primary">Sans description : pas encore montré au client.</p>
+              {hint ? (
+                <p className={cn('order-last basis-full text-sm', hint.ok ? 'text-muted-foreground' : 'text-primary')}>{hint.text}</p>
               ) : null}
             </li>
           )
