@@ -105,6 +105,16 @@ export function HealthConsentPage() {
         .
       </p>
 
+      {/* Information pour tous, à part de l'accord : la changer ne demande pas de nouvelle version du texte d'accord. */}
+      <section className="rounded-lg border border-border/70 px-4 py-3">
+        <h2 className="text-sm font-semibold">Pendant vos séances</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Avancez à votre rythme. Si vous ressentez quelque chose d’inhabituel (douleur, vertige, essoufflement), arrêtez-vous et
+          prévenez votre coach : il adaptera la suite avec vous. Si c’est fort ou si cela ne passe pas vite, demandez une aide
+          médicale sans attendre.
+        </p>
+      </section>
+
       <div className="flex flex-col gap-3">
         {status !== 'granted' ? (
           <Button size="lg" className="h-auto min-h-12 py-3 whitespace-normal" disabled={saving} onClick={() => handleAnswer(true)}>
