@@ -25,6 +25,12 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
     commit(rows.toSpliced(index + 1, 0, added))
   }
 
+  function clear(index: number) {
+    const { day, description } = rows[index]
+    if (description.trim() && !window.confirm(`Effacer « ${description} »${day ? ` (${day})` : ''} ?`)) return
+    commit(rows.filter((_, i) => i !== index))
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
@@ -35,7 +41,7 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
           const day = weekDay(row.day)
           const name = day ?? (row.day || 'cette ligne')
           return (
-            <li key={index} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 sm:flex-nowrap sm:gap-3">
+            <li key={index} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 sm:gap-3">
               {day ? (
                 <span className="flex-1 font-medium sm:w-28 sm:flex-none">{day}</span>
               ) : (
@@ -63,10 +69,9 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
               />
               <Button
                 variant="outline"
-                className="size-11 shrink-0"
+                className={`size-11 shrink-0 ${row.description.trim() ? '' : 'invisible'}`}
                 aria-label={`Ajouter une autre activité, ${name}`}
                 title="Ajouter une autre activité ce jour-là"
-                disabled={!row.description}
                 onClick={() => addSameDay(index)}
               >
                 <Plus />
@@ -77,10 +82,13 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
                 aria-label={`Effacer, ${name}`}
                 title="Effacer"
                 disabled={!row.stored}
-                onClick={() => commit(rows.filter((_, i) => i !== index))}
+                onClick={() => clear(index)}
               >
                 <X />
               </Button>
+              {row.stored && day && !row.description.trim() ? (
+                <p className="order-last basis-full text-sm text-primary">Sans description : pas encore montré au client.</p>
+              ) : null}
             </li>
           )
         })}

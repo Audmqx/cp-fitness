@@ -10,7 +10,7 @@ import { useClientProgram } from '@/hooks/useClientProgram'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { formatNumber, macroTargets, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
 import { MEASURE_GROUPS, measureLines } from '@/lib/measures'
-import { filledDays } from '@/lib/schedule'
+import { filledDays, weekDay } from '@/lib/schedule'
 
 const VIEWS = [
   { id: 'planning', label: 'Planning', View: ScheduleView },
@@ -75,7 +75,7 @@ function ScheduleView({ program }: ViewProps) {
             <CardContent className="flex gap-3">
               <ColorBar color={item.color} />
               <div className="min-w-0 break-words">
-                <p className="font-medium">{item.day}</p>
+                <p className="font-medium">{weekDay(item.day) ?? item.day}</p>
                 <p className="text-muted-foreground">{item.description}</p>
               </div>
             </CardContent>

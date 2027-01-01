@@ -198,7 +198,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
                 className="min-h-11 flex-1"
               />
               <Button
-                aria-label="Supprimer"
+                aria-label={`Supprimer le conseil ${index + 1}`}
                 variant="destructive"
                 className="size-11 shrink-0"
                 onClick={() => update({ rules: nutrition.rules.filter((_, i) => i !== index) })}
