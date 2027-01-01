@@ -80,6 +80,9 @@ test('propose d’abord le même geste avec un autre matériel', () => {
   assert.deepEqual(hinge, ['Soulevé de terre roumain barre', 'Soulevé de terre kettlebell', 'Soulevé de terre roumain élastique'])
   const home = similarExercises('Développé couché machine', EXERCISE_CATALOG, { available: 'Haltères 2 à 12 kg, élastique' }).slice(0, 5)
   assert.ok(home.every((item) => /^(Haltères|Élastique|Poids du corps)$/.test(item.equipment ?? '')), names(home).join())
+  const gym = similarExercises('Développé couché haltères', EXERCISE_CATALOG, { available: 'Salle de sport' })
+  assert.deepEqual(gym, similarExercises('Développé couché haltères', EXERCISE_CATALOG))
+  assert.match(similarExercises('Développé couché barre', EXERCISE_CATALOG, { available: 'Aucun' })[0].equipment ?? '', /Poids du corps/)
   assert.deepEqual(similarExercises('Inconnu', EXERCISE_CATALOG), [])
 })
 

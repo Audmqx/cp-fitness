@@ -238,6 +238,7 @@ export function ProfileTab({
           </Field>
           <Field label="Matériel disponible">
             <Textarea
+              placeholder="Seulement ce que le client a. Ex. : haltères, élastique"
               value={program.objectives.motivation}
               onChange={(event) => updateObjective('motivation', event.target.value)}
             />

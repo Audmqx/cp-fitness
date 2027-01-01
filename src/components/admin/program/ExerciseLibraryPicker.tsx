@@ -41,7 +41,7 @@ export function ExerciseLibraryPicker({ exercises, limits, onClose, onAdd }: Exe
           <DialogDescription>Les exercices s’ajoutent au bloc dans l’ordre où vous les choisissez.</DialogDescription>
         </DialogHeader>
 
-        <LimitsNote limits={limits} />
+        <LimitsNote compact limits={limits} />
 
         {isEmpty ? (
           <p className="text-sm text-muted-foreground">
@@ -82,11 +82,11 @@ export function ExerciseLibraryPicker({ exercises, limits, onClose, onAdd }: Exe
         ) : null}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" className="h-11" onClick={onClose}>
             {isEmpty ? 'Fermer' : 'Annuler'}
           </Button>
           {isEmpty ? null : (
-            <Button disabled={selected.length === 0} onClick={() => onAdd(selected)}>
+            <Button className="h-11" disabled={selected.length === 0} onClick={() => onAdd(selected)}>
               {selected.length > 1 ? `Ajouter ${selected.length} exercices` : 'Ajouter'}
             </Button>
           )}

@@ -77,7 +77,7 @@ export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: Cho
             Séances, planning et phases se remplissent. Vous adaptez ensuite : rien n’est montré au client avant que vous publiiez.
           </DialogDescription>
         </DialogHeader>
-        <LimitsNote limits={limits} />
+        <LimitsNote compact limits={limits} />
         <div className="-mx-1 flex max-h-[42vh] flex-col gap-4 overflow-y-auto px-1">
           {failed ? (
             <LoadError

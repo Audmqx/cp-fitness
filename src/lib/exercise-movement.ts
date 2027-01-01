@@ -139,10 +139,14 @@ export function similarExercises(name: string, library: LibraryExercise[], { exc
     .map((item) => item.exercise)
 }
 
+const KNOWN_EQUIPMENT = ['barre', 'haltere', 'banc', 'poulie', 'elastique', 'machine', 'kettlebell', 'sangle', 'ballon', 'medecine', 'velo', 'tapis', 'rameur', 'corde', 'poids du corps', 'support', 'chaise']
+
 /** Vrai si tout le matériel de l'exercice est cité dans le texte du coach, ou si ce texte est vide. */
 function canDo(exercise: LibraryExercise, available: string): boolean {
   const text = normalize(available)
-  if (text === '') return true
+  // « Salle de sport » ne cite aucun matériel : ne rien trier. « Aucun » ou « sans matériel » : poids du corps d'abord.
+  const named = KNOWN_EQUIPMENT.some((name) => text.includes(name)) || /\b(aucun|sans|rien)\b/.test(text)
+  if (!named) return true
   return (exercise.equipment ?? '').split('+').every((part) => {
     const name = normalize(part).replace(/s$/, '')
     if (name === '' || name === 'poids du corp') return true

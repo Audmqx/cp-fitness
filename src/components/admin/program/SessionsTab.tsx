@@ -362,8 +362,9 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
   }
 
   function remove(index: number) {
-    const name = rows[index].exercise?.trim()
-    if (name && !window.confirm(`Retirer « ${name} » de la séance ?`)) return
+    const filled = Object.values(rows[index]).some((text) => (text ?? '').trim() !== '')
+    const name = rows[index].exercise?.trim() || 'cet exercice'
+    if (filled && !window.confirm(`Retirer « ${name} » de la séance ?`)) return
     onChange(rows.filter((_, i) => i !== index))
   }
 

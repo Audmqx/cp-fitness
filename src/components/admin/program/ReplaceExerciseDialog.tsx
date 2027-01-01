@@ -43,7 +43,7 @@ export function ReplaceExerciseDialog({ exercise, library, others, limits, onClo
                 : 'Exercices pour les mêmes muscles. Le nombre de séries reste, la charge est à choisir de nouveau.'}
           </DialogDescription>
         </DialogHeader>
-        <LimitsNote limits={limits} />
+        <LimitsNote compact limits={limits} />
         {searching ? (
           <ExerciseFilters query={query} onQuery={setQuery} equipment={equipment} onEquipment={setEquipment} options={equipmentOptions(library)} />
         ) : null}
