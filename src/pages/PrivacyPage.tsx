@@ -45,7 +45,7 @@ export function PrivacyPage() {
           Pour adapter les séances et les repères alimentaires, limiter les risques et vous montrer votre progression, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, et des observations sur votre
           posture. Il peut aussi vous être demandé votre poids, votre taille, vos mensurations (taille, hanches, poitrine, bras, cuisses…), votre masse grasse, des tests physiques et cardio, des mesures de suivi,
-          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Vos objectifs de calories, protéines, glucides et lipides sont calculés à partir de ces informations et protégés de la même façon. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
+          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Pendant un bilan, votre coach peut vous montrer une estimation de vos besoins en calories, protéines et eau, calculée avec votre poids, votre taille, votre âge, votre sexe et votre activité. Il vous demande d’abord si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose. Cette réponse et cette estimation ne sont pas enregistrées. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>

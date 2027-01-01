@@ -28,7 +28,8 @@ export interface SavedSessionProgress {
 
 export interface SessionSummary {
   rating: number | null
-  painPresent: boolean
+  /** null : pas encore répondu. */
+  painPresent: boolean | null
   painZone: string
   comment: string
 }
@@ -160,7 +161,7 @@ export async function forgetLocalHealth({ texts }: { texts: boolean }): Promise<
   if (progress) {
     await db.put('progress', {
       ...progress,
-      summary: { ...progress.summary, painPresent: false, painZone: '', ...(texts ? { comment: '' } : {}) },
+      summary: { ...progress.summary, painPresent: null, painZone: '', ...(texts ? { comment: '' } : {}) },
       ...(texts
         ? {
             slots: mapValues(progress.slots, withoutNotes),
