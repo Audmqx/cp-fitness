@@ -1,58 +1,12 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowUpRight, ChevronDown, History, Mail, MessageCircle, Timer } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, History, Timer } from 'lucide-react'
 import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
 import { ClientAreaVideo } from '@/components/ClientAreaVideo'
+import { ContactButtons } from '@/components/ContactButtons'
 import { SiteFooter } from '@/components/SiteFooter'
-import { LEGAL_INFO } from '@/lib/legal-info'
-
-const CONTACT_GREETING = 'Bonjour Charles, je souhaite réserver mon bilan offert par téléphone.'
-// De quoi trier les demandes et préparer le bilan. Aucune question de santé : elle se pose plus tard, avec accord explicite.
-const CONTACT_FIELDS = [
-  'Mon objectif : ',
-  'Mon niveau (débutant, intermédiaire, confirmé) : ',
-  'Séances possibles par semaine : ',
-  'Je voudrais commencer (maintenant, dans le mois, plus tard) : ',
-  'Ma ville : ',
-  'Mes disponibilités pour l’appel : ',
-]
-const WHATSAPP_HREF = `https://wa.me/${LEGAL_INFO.phone.replace(/\s/g, '').replace(/^0/, '33')}?text=${encodeURIComponent(
-  [CONTACT_GREETING, '', ...CONTACT_FIELDS].join('\n'),
-)}`
-// Par e-mail, Charles n'a pas le numéro de la personne : il faut le demander pour pouvoir l'appeler.
-const EMAIL_HREF = `mailto:contact@cp-coaching.fr?subject=${encodeURIComponent('Mon bilan offert')}&body=${encodeURIComponent(
-  [CONTACT_GREETING, '', 'Mon numéro de téléphone : ', ...CONTACT_FIELDS].join('\r\n'),
-)}`
-
-function ContactButtons() {
-  return (
-    <div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <a
-          href={WHATSAPP_HREF}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          <MessageCircle className="size-5" aria-hidden />
-          Mon bilan offert sur WhatsApp
-        </a>
-        <a
-          href={EMAIL_HREF}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border px-6 text-base font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary hover:text-primary"
-        >
-          <Mail className="size-4" aria-hidden />
-          contact@cp-coaching.fr
-        </a>
-      </div>
-      <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Bilan offert, sans engagement : complétez le message déjà préparé, même en quelques mots. Charles vous appelle
-        ensuite à l’heure convenue, pour 15 à 30 minutes. Pas d’information de santé dans le message, merci.
-      </p>
-    </div>
-  )
-}
+import { IN_PERSON, ONLINE } from '@/lib/offers'
 
 // Trace une fibre en courbe douce (arcs alternés) plutôt qu'une ligne brisée — évoque un brin de fibre musculaire.
 function buildFiberPath(x: number, amplitude: number, height: number, waves: number): string {
@@ -118,12 +72,28 @@ const PILLARS = [
   {
     number: '02',
     title: 'Votre programme sur mesure',
-    text: 'Rien de générique. Chaque séance est pensée, ajustée et affinée en fonction de vos progrès réels.',
+    text: 'Rien de générique. Avec les 10 séances ou en ligne, votre programme est créé pour vous, selon votre objectif et votre niveau.',
   },
   {
     number: '03',
-    title: 'Vos séances et votre suivi',
-    text: 'Un coaching en présentiel, exigeant et attentif, et un espace client pour suivre vos progrès.',
+    title: 'Vos séances',
+    text: 'En personne avec Charles, ou en ligne dans votre espace client. Selon la formule, il vous suit et vous corrige chaque semaine.',
+  },
+]
+
+const WAYS = [
+  {
+    title: 'En personne, à Nice',
+    text: 'Seul, à deux ou en petit groupe : Charles vous guide et corrige vos mouvements pendant toute la séance.',
+    price: IN_PERSON[0].price,
+    priceDetail: 'la séance individuelle de 60 minutes',
+  },
+  {
+    title: 'En ligne, partout en France',
+    text: 'Un programme créé pour vous, à suivre dans votre espace client, seul ou avec un suivi chaque semaine.',
+    price: ONLINE[0].price,
+    priceDetail: `le premier mois, puis ${ONLINE[0].nextMonth} par mois si vous continuez`,
+    priceNote: `Avec suivi : ${ONLINE[1].price}, puis ${ONLINE[1].nextMonth} par mois`,
   },
 ]
 
@@ -138,7 +108,7 @@ const ABOUT = [
   },
   {
     title: 'Lieux',
-    text: 'À Nice et ses alentours : à domicile, en extérieur ou à votre hôtel.',
+    text: 'À Nice et ses alentours : à domicile, en extérieur, en salle si elle l’autorise, ou à votre hôtel. Et en ligne, partout en France.',
   },
 ]
 
@@ -156,7 +126,7 @@ const CLIENT_AREA = [
   {
     icon: History,
     title: 'Un historique partagé avec votre coach',
-    text: 'Vos charges, votre ressenti et vos commentaires lui sont transmis pour ajuster la suite.',
+    text: 'Vos charges, votre ressenti et vos commentaires lui sont transmis, pour ajuster la suite selon votre formule.',
   },
 ]
 
@@ -172,12 +142,18 @@ const FAQ = [
   },
   {
     question: 'Où se déroulent les séances ?',
-    answer: 'À Nice et dans ses alentours : chez vous, en extérieur ou à votre hôtel.',
+    answer:
+      'À Nice et dans ses alentours : chez vous, en extérieur, à votre hôtel, ou dans votre salle si elle accepte les coachs extérieurs. Vous pouvez aussi être accompagné en ligne, partout en France.',
+  },
+  {
+    question: 'Comment se passe le coaching en ligne ?',
+    answer:
+      'Après votre bilan, Charles crée votre programme et vous le retrouvez dans votre espace client, sur votre téléphone. Vous pouvez le suivre seul, ou choisir le suivi : un appel chaque semaine, la correction de vos vidéos et un bilan en fin de mois. Le coaching en ligne est réservé aux adultes.',
   },
   {
     question: 'Acceptez-vous les moins de 18 ans ?',
     answer:
-      'Oui, en présentiel, au cas par cas. Un parent signe le contrat et donne son accord écrit. Charles demande aussi un avis médical favorable avant la première séance : c’est une précaution qu’il a choisie. Un parent peut assister aux séances. Le coaching à distance est réservé aux adultes.',
+      'Oui, en personne, au cas par cas, en séance individuelle ou à deux. Un parent signe le contrat et donne son accord écrit. Charles demande aussi un avis médical favorable avant la première séance : c’est une précaution qu’il a choisie. Un parent peut assister aux séances. Le coaching à distance est réservé aux adultes.',
   },
   {
     question: 'J’ai une blessure ou un problème de santé, que faire ?',
@@ -202,12 +178,16 @@ export function HomePage() {
           Charles Pennone
         </span>
         <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-          <Link to="/recettes" className="text-xs text-muted-foreground transition-colors hover:text-primary">
-            Mes recettes
+          <Link to="/tarifs" className="inline-flex min-h-11 items-center text-xs text-muted-foreground transition-colors hover:text-primary">
+            Tarifs
+          </Link>
+          <Link to="/recettes" className="inline-flex min-h-11 items-center text-xs text-muted-foreground transition-colors hover:text-primary">
+            <span className="hidden sm:inline">Mes recettes</span>
+            <span className="sm:hidden">Recettes</span>
           </Link>
           <Link
             to="/login"
-            className="group flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-primary"
+            className="group flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-primary"
           >
             Espace client
             <ArrowUpRight className="hidden size-3.5 sm:block transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -222,9 +202,9 @@ export function HomePage() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mb-6 text-xs font-semibold tracking-[0.3em] text-primary uppercase"
+              className="mb-6 text-xs font-semibold tracking-[0.15em] text-primary uppercase sm:tracking-[0.3em]"
             >
-              Coach sportif — Nice et alentours
+              Coach sportif — à Nice et en ligne
             </motion.p>
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
@@ -232,7 +212,7 @@ export function HomePage() {
               transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="font-serif text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.04] font-light tracking-tight text-balance"
             >
-              Transformez votre physique, avec un coach qui vient à vous.
+              Transformez votre physique, avec un coach à vos côtés.
             </motion.h1>
             <motion.p
               initial={{ opacity: 0, y: 16 }}
@@ -241,7 +221,7 @@ export function HomePage() {
               className="mt-8 max-w-lg text-lg leading-relaxed text-muted-foreground"
             >
               Prise de muscle, perte de poids ou remise en forme — quel que soit votre point
-              de départ, Charles Pennone construit avec vous un programme exigeant, réaliste, et suivi de près.
+              de départ, Charles Pennone construit avec vous un programme exigeant et réaliste. Chez vous ou en extérieur à Nice, ou en ligne partout en France.
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -287,6 +267,33 @@ export function HomePage() {
         </section>
 
         <section className="border-t border-border/70 py-24">
+          <motion.div {...fadeUp} className="mb-12 max-w-lg">
+            <h2 className="font-serif text-2xl leading-snug text-balance sm:text-3xl">En personne ou en ligne</h2>
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+              Le même coach et la même exigence. Vous choisissez la formule qui vous convient après votre bilan offert.
+            </p>
+          </motion.div>
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+            {WAYS.map((way) => (
+              <motion.div key={way.title} {...fadeUp} className="flex flex-col rounded-2xl border border-border/70 bg-card p-6 sm:p-8">
+                <h3 className="text-lg font-semibold">{way.title}</h3>
+                <p className="mt-3 text-base leading-relaxed text-muted-foreground">{way.text}</p>
+                <p className="mt-6 font-serif text-3xl text-primary">{way.price}</p>
+                <p className="mt-1 text-base">{way.priceDetail}</p>
+                {way.priceNote && <p className="mt-2 text-base text-muted-foreground">{way.priceNote}</p>}
+              </motion.div>
+            ))}
+          </div>
+          <Link
+            to="/tarifs"
+            className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border px-6 text-base font-medium transition-colors hover:border-primary hover:text-primary"
+          >
+            Voir les offres et tarifs
+            <ArrowUpRight className="size-4" aria-hidden />
+          </Link>
+        </section>
+
+        <section className="border-t border-border/70 py-24">
           <motion.h2 {...fadeUp} className="mb-12 font-serif text-2xl leading-snug text-balance sm:text-3xl">
             Votre coach, Charles Pennone
           </motion.h2>
@@ -303,10 +310,10 @@ export function HomePage() {
         <section className="border-t border-border/70 py-24">
           <motion.div {...fadeUp} className="mb-12 max-w-lg">
             <h2 className="font-serif text-2xl leading-snug text-balance sm:text-3xl">
-              Votre suivi continue entre les séances
+              Votre programme, toujours avec vous
             </h2>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-              Chaque client dispose de son espace personnel en ligne.
+              Votre espace client est inclus avec les 10 séances, seul ou à deux, et avec les programmes en ligne.
             </p>
           </motion.div>
           <ul className="grid gap-10 sm:grid-cols-3 sm:gap-8">

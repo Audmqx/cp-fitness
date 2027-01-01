@@ -9,6 +9,7 @@ import { HomePage } from '@/pages/HomePage'
 import { RecipesPage } from '@/pages/RecipesPage'
 import { LegalNoticePage } from '@/pages/LegalNoticePage'
 import { CrashPage, NotFoundPage } from '@/pages/MessagePage'
+import { PricingPage } from '@/pages/PricingPage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ActivatePage } from '@/pages/athlete/ActivatePage'
 import { LoginPage } from '@/pages/athlete/LoginPage'
@@ -39,6 +40,7 @@ function AppRoutes() {
     <>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/tarifs" element={<PricingPage />} />
         <Route path="/recettes" element={<RecipesPage />} />
         <Route path="/mentions-legales" element={<LegalNoticePage />} />
         <Route path="/confidentialite" element={<PrivacyPage />} />

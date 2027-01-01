@@ -6,7 +6,7 @@ const path = require('node:path')
 const args = process.argv.slice(2)
 const base = (args.find((a) => !a.startsWith('--')) ?? 'https://cp-coaching.fr').replace(/\/$/, '')
 const withApi = !args.includes('--sans-api')
-const pages = ['/', '/recettes', '/login', '/mentions-legales', '/confidentialite']
+const pages = ['/', '/tarifs', '/recettes', '/login', '/mentions-legales', '/confidentialite']
 const widths = [375, 1280]
 const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'controle-site-'))
 
