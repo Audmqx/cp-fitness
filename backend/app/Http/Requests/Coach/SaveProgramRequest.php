@@ -14,6 +14,10 @@ class SaveProgramRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Version ouverte par le coach. Absente d'une page restée ouverte pendant une mise à jour du site.
+            'revision' => ['sometimes', 'nullable', 'integer'],
+            // Vrai : le client continue de voir la version précédente.
+            'draft' => ['sometimes', 'boolean'],
             'objectives' => ['present', 'array'],
             'measurements' => ['present', 'array'],
             // Facultatif : une page coach restée ouverte pendant une mise à jour doit pouvoir enregistrer.

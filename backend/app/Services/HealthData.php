@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Client;
+use App\Models\ClientProgram;
+use Illuminate\Support\Arr;
 
 /**
  * Données de santé contenues dans le dossier d'un client (article 9 du RGPD) :
@@ -78,10 +80,13 @@ class HealthData
         $program = $client->program()->first();
 
         if ($program) {
-            $program->update(['data' => self::without($program->data ?? [])]);
+            $program->update([
+                'data' => self::without($program->data ?? []),
+                'draft' => $program->draft === null ? null : Arr::only(self::without($program->workingData()), ClientProgram::DRAFT_KEYS),
+            ]);
         }
 
-        $client->workoutSessionLogs()->update(['pain_present' => false, 'pain_zone' => null, 'comment' => null]);
+        $client->workoutSessionLogs()->update(['pain_present' => null, 'pain_zone' => null, 'comment' => null]);
 
         $client->workoutSessionLogs()->select(['id', 'sets'])->lazyById()->each(function ($log) {
             $sets = self::withoutNotes($log->sets ?? []);

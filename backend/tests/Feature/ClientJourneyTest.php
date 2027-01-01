@@ -176,7 +176,7 @@ class ClientJourneyTest extends TestCase
         $this->assertCount(20, $recent);
         $this->assertSame('Séance 22', $recent[0]['sessionLabel']);
         $this->assertStringStartsWith('2026-01-22T10:00:00', $recent[0]['performedAt']);
-        $this->assertSame(['sessionLabel', 'performedAt'], array_keys($recent[0]));
+        $this->assertSame(['sessionId', 'sessionLabel', 'performedAt'], array_keys($recent[0]));
     }
 
     public function test_client_sees_their_follow_up_but_not_the_rest_of_their_file(): void

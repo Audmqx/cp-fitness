@@ -22,7 +22,7 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
-            programmes (séances, planning, phases, idées de repas), séances réalisées, charges, notes et commentaires. Ces données servent à créer votre compte, à
+            programmes (séances, planning, phases, idées de repas), séances réalisées (avec ce qui était prévu ce jour-là), charges, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>

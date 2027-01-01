@@ -8,6 +8,7 @@ use App\Http\Requests\Coach\StoreClientRequest;
 use App\Http\Requests\Coach\UpdateClientRequest;
 use App\Mail\ClientInviteMail;
 use App\Models\Client;
+use App\Models\ClientProgram;
 use App\Services\HealthData;
 use App\Services\PasswordResetLinks;
 use App\Services\ProgramDefaults;
@@ -61,10 +62,7 @@ class ClientController extends Controller
     {
         $this->authorizeClient($request, $client);
 
-        return response()->json([
-            'client' => $client->toProfileArray(),
-            'program' => optional($client->program)->data ?? ProgramDefaults::emptyData(),
-        ]);
+        return response()->json($this->file($client));
     }
 
     public function update(UpdateClientRequest $request, Client $client)
@@ -101,6 +99,7 @@ class ClientController extends Controller
         // Un lien déjà envoyé à l'ancienne adresse ne doit plus servir.
         if ($client->wasChanged('email')) {
             PasswordResetLinks::forClients()->forget($client);
+            $client->update(['invite_token' => null]);
         }
 
         return response()->json($client->toProfileArray());
@@ -119,12 +118,20 @@ class ClientController extends Controller
     {
         $this->authorizeClient($request, $client);
 
-        $data = $request->validated();
+        $data = Arr::except($request->validated(), ['revision', 'draft']);
+        $revision = $request->validated('revision');
+        $asDraft = $request->boolean('draft');
 
-        $data = DB::transaction(function () use ($client, $data) {
+        return DB::transaction(function () use ($client, $data, $revision, $asDraft) {
             $client = Client::lockForUpdate()->findOrFail($client->id);
+            $program = $client->program ?? $client->program()->make(['data' => ProgramDefaults::emptyData(), 'revision' => 0]);
 
-            $stored = $client->program?->data ?? ProgramDefaults::emptyData();
+            // Enregistré entre-temps sur un autre écran : au coach de choisir, rien n'est écrasé en silence.
+            if ($revision !== null && $revision !== $program->revision) {
+                return response()->json(['message' => 'Cette fiche a été modifiée sur un autre écran.', 'current' => $this->file($client)], 409);
+            }
+
+            $stored = $program->workingData();
 
             // Niveaux d'activité ou mesures non envoyés : garder ceux déjà enregistrés.
             foreach (['metabolism', 'measureLog'] as $key) {
@@ -140,13 +147,37 @@ class ClientController extends Controller
                 $data = HealthData::forMinor($data, $stored);
             }
 
-            $client->program()->updateOrCreate(['client_id' => $client->id], ['data' => $data]);
+            $visible = Arr::only($program->data, ClientProgram::DRAFT_KEYS);
+            $program->fill([
+                'data' => $asDraft ? [...$data, ...$visible] : $data,
+                'draft' => $asDraft ? Arr::only($data, ClientProgram::DRAFT_KEYS) : null,
+                'revision' => $program->revision + 1,
+            ])->save();
 
-            // Le coach doit savoir si l'accord a changé pendant sa saisie.
-            return [...$data, 'healthConsent' => $client->toProfileArray()['healthConsent']];
+            return response()->json([
+                ...$data,
+                'revision' => $program->revision,
+                'clientVersion' => $program->clientVersion(),
+                // Le coach doit savoir si l'accord a changé pendant sa saisie.
+                'healthConsent' => $client->toProfileArray()['healthConsent'],
+            ]);
+        });
+    }
+
+    /** Abandonne le brouillon : le coach repart de ce que voit le client. */
+    public function discardDraft(Request $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        DB::transaction(function () use ($client) {
+            $program = $client->program()->lockForUpdate()->first();
+
+            if ($program?->draft !== null) {
+                $program->update(['draft' => null, 'revision' => $program->revision + 1]);
+            }
         });
 
-        return response()->json($data);
+        return $this->show($request, $client->fresh());
     }
 
     public function eraseHealthData(Request $request, Client $client)
@@ -155,6 +186,8 @@ class ClientController extends Controller
 
         DB::transaction(function () use ($client) {
             HealthData::erase(Client::lockForUpdate()->findOrFail($client->id));
+            // Un autre écran encore ouvert ne doit pas remettre ce qui vient d'être effacé.
+            $client->program()->increment('revision');
         });
 
         return $this->show($request, $client->fresh());
@@ -188,6 +221,18 @@ class ClientController extends Controller
         $logs = $client->workoutSessionLogs()->orderBy('performed_at', 'desc')->paginate(20);
 
         return response()->json($logs->through(fn ($log) => $log->toApiArray()));
+    }
+
+    private function file(Client $client): array
+    {
+        $program = $client->program;
+
+        return [
+            'client' => $client->toProfileArray(),
+            'program' => $program?->workingData() ?? ProgramDefaults::emptyData(),
+            'revision' => $program->revision ?? 0,
+            'clientVersion' => $program?->clientVersion(),
+        ];
     }
 
     private function authorizeClient(Request $request, Client $client): void

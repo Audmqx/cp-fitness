@@ -132,7 +132,7 @@ export async function removeQueuedLog(clientUuid: string): Promise<void> {
   const tx = db.transaction(['outbox', 'program'], 'readwrite')
   const log = await tx.objectStore('outbox').get(clientUuid)
   if (log) {
-    const sent = { sessionLabel: log.sessionLabel, performedAt: log.performedAt }
+    const sent = { sessionId: log.sessionId ?? null, sessionLabel: log.sessionLabel, performedAt: log.performedAt }
     sentLogs.push({ ...sent, owner: log.owner })
     const entry = await tx.objectStore('program').get(log.owner)
     if (entry) {
@@ -198,7 +198,7 @@ export async function forgetLocalHealth({ texts }: { texts: boolean }): Promise<
   for (const log of await getQueuedLogs(owner)) {
     await db.put('outbox', {
       ...log,
-      painPresent: false,
+      painPresent: null,
       painZone: null,
       ...(texts ? { comment: null, sets: mapValues(log.sets, withoutNotes) } : {}),
     })

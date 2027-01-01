@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { LoadError } from '@/components/LoadError'
 import { MinorRules } from '@/components/admin/MinorRules'
 import { isMinor } from '@/lib/minors'
 import { createClient, fetchClients, type ClientProfile, type ClientSummary } from '@/api/coachApi'
@@ -42,6 +43,7 @@ export function ClientsListPage() {
   const navigate = useNavigate()
   const [clients, setClients] = useState<ClientSummary[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [parentalConsent, setParentalConsent] = useState(false)
@@ -51,10 +53,11 @@ export function ClientsListPage() {
 
   async function loadClients() {
     setLoading(true)
+    setFailed(false)
     try {
       setClients(await fetchClients())
     } catch {
-      toast.error('Impossible de charger les clients.')
+      setFailed(true)
     } finally {
       setLoading(false)
     }
@@ -226,6 +229,8 @@ export function ClientsListPage() {
 
       {loading ? (
         <p className="text-muted-foreground">Chargement...</p>
+      ) : failed ? (
+        <LoadError message="Vos clients n’ont pas pu se charger." onRetry={() => void loadClients()} />
       ) : clients.length === 0 ? (
         <p className="text-muted-foreground">Aucun client pour l'instant.</p>
       ) : (

@@ -1,0 +1,142 @@
+import type { ProgramExerciseRow } from '@/api/coachApi'
+import { normalize, rowFromLibrary, type LibraryExercise } from './library.ts'
+import { exerciseCode } from './templates.ts'
+
+/** Exercices du catalogue rangés par geste : ceux d'une même famille se remplacent entre eux. */
+export const MOVEMENTS = {
+  'Pousser devant soi': [
+    'Développé couché barre', 'Développé couché haltères', 'Développé incliné haltères', 'Développé incliné barre', 'Développé couché au sol haltères',
+    'Développé couché machine', 'Développé debout élastique', 'Pompes', 'Pompes sur les genoux', 'Pompes mains surélevées', 'Pompes pieds surélevés',
+    'Pompes avec élastique', 'Pompes aux sangles', 'Dips aux barres parallèles', 'Dips lestés', 'Développé couché prise serrée', 'Pompes serrées',
+  ],
+  'Écarter les bras': ['Écarté haltères couché', 'Écarté poulie vis-à-vis', 'Pec deck machine'],
+  'Pousser au-dessus de la tête': [
+    'Développé militaire barre', 'Développé militaire haltères', 'Développé militaire prise serrée', 'Développé Arnold', 'Développé landmine un bras',
+    'Développé kettlebell un bras', 'Développé épaules élastique', 'Presse militaire machine', 'Pompes piquées',
+  ],
+  'Tirer vers le bas': [
+    'Traction pronation', 'Traction supination', 'Traction prise neutre', 'Traction assistée élastique', 'Traction excentrique', 'Tirage vertical poitrine',
+    'Tirage vertical prise neutre', 'Tirage vertical élastique', 'Pull-over câble debout', 'Pull-over haltère',
+  ],
+  'Tirer vers soi': [
+    'Tirage horizontal câble', 'Tirage horizontal élastique', 'Rowing machine', 'Rowing barre buste penché', 'Rowing barre Yates', 'Rowing haltère un bras',
+    'Rowing haltères poitrine appuyée', 'Rowing kettlebell un bras', 'Rowing inversé aux sangles', 'Rowing inversé barre basse',
+  ],
+  'Élever les bras sur le côté': ['Élévations latérales', 'Élévations latérales poulie', 'Élévations latérales élastique', 'Upright row barre'],
+  "Arrière de l'épaule": ['Oiseau haltères', 'Oiseau machine', 'Écarté arrière élastique', 'Face pull câble', 'Face pull élastique', 'Rotation externe élastique'],
+  'Hausser les épaules': ['Shrug barre', 'Shrug haltères'],
+  'Plier les bras': [
+    'Curl barre EZ', 'Curl haltères alternés', 'Curl marteau', 'Curl incliné haltères', 'Concentration curl', 'Curl poulie basse', 'Curl élastique',
+    'Curl aux sangles', 'Curl au pupitre',
+  ],
+  'Tendre les bras': [
+    'Extension triceps poulie haute', 'Extension triceps élastique', 'Extension triceps haltère au-dessus de la tête', 'Skullcrusher',
+    'Extension triceps allongé haltères', 'Dips sur banc', 'Kickback triceps câble',
+  ],
+  'Squat sur deux jambes': [
+    'Squat au poids du corps', 'Squat sur chaise', 'Squat gobelet', 'Squat élastique', 'Squat barre (back squat)', 'Squat avant (front squat)',
+    'Hack squat machine', 'Presse à cuisses', 'Squat guidé (Smith machine)', 'Chaise contre un mur', 'Sumo squat haltère',
+  ],
+  'Jambe par jambe': [
+    'Fentes arrière', 'Fentes arrière haltères', 'Fentes marchées', 'Fente statique', 'Bulgarian split squat', 'Montée sur banc', 'Descente de marche lente',
+    'Leg press unilatéral',
+  ],
+  'Tendre la jambe': ['Leg extension'],
+  'Basculer les hanches': [
+    'Soulevé de terre', 'Soulevé de terre trap bar', 'SDT roumain haltères', 'Soulevé de terre roumain barre', 'Soulevé de terre roumain une jambe',
+    'Soulevé de terre kettlebell', 'Soulevé de terre roumain élastique', 'Good morning barre',
+  ],
+  'Monter le bassin': [
+    'Pont fessier', 'Pont fessier une jambe', 'Pont fessier élastique', 'Hip thrust barre', 'Hip thrust haltère', 'Hip thrust machine', 'Glute kickback câble',
+    'Kickback fessier au sol',
+  ],
+  'Écarter la jambe': ['Abduction machine', 'Abduction debout élastique', 'Marche latérale élastique', 'Coquillage élastique'],
+  'Serrer les jambes': ['Adduction machine', 'Adduction avec ballon'],
+  'Plier la jambe': ['Leg curl couché', 'Leg curl assis machine', 'Leg curl au sol talons glissés', 'Leg curl aux sangles', 'Nordic curl'],
+  Mollets: ['Extension mollets debout', 'Extension mollets assis', 'Calf raise leg press', 'Extension mollets sur marche', 'Extension mollets une jambe'],
+  'Bas du dos': ['Extension lombaires', 'Superman au sol'],
+  'Gainage sans bouger': [
+    'Planche ventrale', 'Planche sur les genoux', 'Planche latérale', "Planche touches d'épaules", 'Gainage dynamique (Dead bug)', 'Bird dog', 'Hollow hold',
+    'Pallof press',
+  ],
+  'Enrouler le buste': ['Crunch au sol', 'Crunch câble', 'Crunch inversé', 'Relevé de genoux suspendu', 'Relevé de jambes suspendu', 'Wheel rollout'],
+  'Tourner le buste': ['Russian twist lesté', 'Rotation bûcheron élastique'],
+  'Porter en marchant': ['Marche du fermier', 'Marche du fermier un bras'],
+  'Cardio facile': ['Marche rapide', 'Course Zone 2', 'Vélo allure facile', 'Rameur allure régulière'],
+  'Cardio intense': ['HIIT vélo / rameur', 'Fractionné en côte', 'Corde à sauter HIIT', 'Burpees', 'Mountain climbers'],
+  'Mouvement explosif': ['Squat sauté', 'Swing kettlebell', 'Lancer de médecine-ball au sol'],
+  'Corps entier': ['Thruster haltères', 'Relevé turc kettlebell', "Marche de l'ours", 'Montée de genoux sur place'],
+  'Mobilité des hanches et des jambes': [
+    'Mobilité cheville au mur', 'Mobilité hanches 90/90', 'Étirement fléchisseurs de hanche', 'Étirement ischio-jambiers', 'Étirement mollets au mur',
+  ],
+  'Mobilité du dos et des épaules': ['Rotation thoracique à quatre pattes', 'Chat-vache', "Glissés d'épaules au mur", 'Étirement pectoraux au mur', 'Suspension active à la barre'],
+} satisfies Record<string, string[]>
+
+export type Movement = keyof typeof MOVEMENTS
+
+/** Familles assez proches pour compléter la liste quand la première manque de choix. */
+const NEAR: Partial<Record<Movement, Movement[]>> = {
+  'Tirer vers le bas': ['Tirer vers soi'],
+  'Tirer vers soi': ['Tirer vers le bas'],
+  'Squat sur deux jambes': ['Jambe par jambe'],
+  'Jambe par jambe': ['Squat sur deux jambes'],
+  'Tendre la jambe': ['Jambe par jambe', 'Squat sur deux jambes'],
+  'Écarter les bras': ['Pousser devant soi'],
+  'Basculer les hanches': ['Monter le bassin'],
+  'Monter le bassin': ['Basculer les hanches'],
+  'Plier la jambe': ['Basculer les hanches'],
+  'Enrouler le buste': ['Gainage sans bouger'],
+  'Tourner le buste': ['Gainage sans bouger'],
+  'Mouvement explosif': ['Corps entier'],
+}
+
+const BY_NAME = new Map(Object.entries(MOVEMENTS).flatMap(([movement, names]) => names.map((name) => [normalize(name), movement as Movement])))
+
+export function movementOf(name: string): Movement | null {
+  return BY_NAME.get(normalize(exerciseCode(name).name)) ?? null
+}
+
+/**
+ * Exercices de la bibliothèque proches de `name`, les plus proches d'abord. À proximité égale, un matériel différent
+ * passe devant : on remplace le plus souvent parce que le matériel manque ou qu'un geste gêne.
+ */
+export function similarExercises(name: string, library: LibraryExercise[], excluded: string[] = []): LibraryExercise[] {
+  const wanted = normalize(exerciseCode(name).name)
+  const source = library.find((exercise) => normalize(exercise.name) === wanted)
+  const movement = movementOf(name)
+  const near = movement ? (NEAR[movement] ?? []) : []
+  const muscle = normalize(source?.muscleGroup)
+  const skip = new Set([wanted, ...excluded.map((item) => normalize(exerciseCode(item).name))])
+
+  const rank = (exercise: LibraryExercise): number => {
+    const other = movementOf(exercise.name)
+    if (movement && other === movement) return 0
+    if (other && near.includes(other)) return 1
+    // Exercice ajouté par le coach : pas de geste connu, on se fie au muscle.
+    return muscle !== '' && normalize(exercise.muscleGroup) === muscle && (!movement || !other) ? 2 : 3
+  }
+  const ranked = library
+    .filter((exercise) => normalize(exercise.name) !== '' && !skip.has(normalize(exercise.name)))
+    .map((exercise) => ({ exercise, rank: rank(exercise) }))
+    .filter((item) => item.rank < 3)
+
+  // Un exercice par matériel avant d'en proposer un second avec le même.
+  const seen = new Map<string, number>()
+  return ranked
+    .map((item) => {
+      const key = `${item.rank}|${normalize(item.exercise.equipment)}`
+      const sameEquipment = normalize(item.exercise.equipment) === normalize(source?.equipment)
+      const turn = seen.get(key) ?? (sameEquipment ? 1 : 0)
+      seen.set(key, turn + 1)
+      return { ...item, turn }
+    })
+    .sort((a, b) => a.rank - b.rank || a.turn - b.turn)
+    .map((item) => item.exercise)
+}
+
+/** Ligne remplacée : le repère de superset et le nombre de séries restent, la charge est à choisir de nouveau. */
+export function replaceRow(row: ProgramExerciseRow, exercise: LibraryExercise): ProgramExerciseRow {
+  const next = rowFromLibrary(exercise)
+  const { code } = exerciseCode(row.exercise)
+  return { ...next, exercise: code ? `${code} ${next.exercise}` : next.exercise, sets: (row.sets ?? '').trim() || next.sets }
+}

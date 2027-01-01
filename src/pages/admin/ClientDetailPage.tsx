@@ -1,19 +1,27 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   deleteClient,
+  discardDraft,
   eraseHealthData,
   fetchClient,
   resendInvite,
+  savedElsewhere,
   saveProgram,
   updateClient,
+  type ClientFile,
   type ClientProfile,
+  type ClientVersion,
   type ProgramData,
 } from '@/api/coachApi'
 import { MinorRules } from '@/components/admin/MinorRules'
+import { SaveConflictDialog } from '@/components/admin/SaveConflictDialog'
+import { LoadError } from '@/components/LoadError'
 import { isMinor } from '@/lib/minors'
 import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
 import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
@@ -26,7 +34,10 @@ import { ProfileTab } from '@/components/admin/program/ProfileTab'
 import { ScheduleTab } from '@/components/admin/program/ScheduleTab'
 import { SessionsTab } from '@/components/admin/program/SessionsTab'
 import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
+import { useSaveConflict } from '@/hooks/useSaveConflict'
 import { discardUnsavedChanges, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { programLimits } from '@/lib/limits'
+import { mergeChanges } from '@/lib/merge-changes'
 import { normalizeProgram } from '@/lib/program-defaults'
 
 // Chargées à la demande : ces onglets embarquent chart.js, inutile tant que le coach
@@ -42,6 +53,30 @@ const WeeklyTrackingTab = lazy(() =>
 /** Délai entre deux vérifications de l'accord santé, tant que le client n'a pas répondu. */
 const CONSENT_CHECK_MS = 10_000
 
+const VISIBLE = ['sessions', 'phases', 'weeklySchedule', 'nutrition'] as const
+
+const PART_LABELS: Partial<Record<keyof ProgramData, string>> = {
+  objectives: 'Objectifs',
+  healthAnamnesis: 'Santé',
+  nutritionAnamnesis: 'Nutrition',
+  painPoints: 'Douleurs',
+  postureProtocol: 'Bilan postural',
+  physicalTests: 'Tests physiques',
+  phases: 'Phases',
+  weeklySchedule: 'Planning',
+  sessions: 'Séances',
+  nutrition: 'Nutrition',
+  weeklyTracking: 'Suivi hebdo',
+  loadProgress: 'Progression',
+  measureLog: 'Progression',
+  measurements: 'Mensurations',
+  wellbeing: 'Bilan mensuel',
+  monthlyMetrics: 'Bilan mensuel',
+}
+
+/** Partie du programme que voit le client, pour savoir si quelque chose change pour lui. */
+const visiblePart = (program: ProgramData) => JSON.stringify(VISIBLE.map((key) => program[key]))
+
 function TabFallback() {
   return <p className="text-sm text-muted-foreground">Chargement…</p>
 }
@@ -53,6 +88,10 @@ export function ClientDetailPage() {
   const [client, setClient] = useState<ClientProfile | null>(null)
   const [program, setProgram] = useState<ProgramData | null>(null)
   const [savedProgram, setSavedProgram] = useState<ProgramData | null>(null)
+  const [revision, setRevision] = useState(0)
+  const [clientVersion, setClientVersion] = useState<ClientVersion | null>(null)
+  const [failed, setFailed] = useState(false)
+  const { conflict, resolve, cancel } = useSaveConflict<ProgramData>()
   const [profileDirty, setProfileDirty] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -64,20 +103,38 @@ export function ClientDetailPage() {
   )
   useUnsavedChanges(programDirty || profileDirty)
 
+  // Ce que voit le client en ce moment.
+  const shownProgram = useMemo(
+    () => (savedProgram && clientVersion ? normalizeProgram({ ...savedProgram, ...clientVersion }) : savedProgram),
+    [savedProgram, clientVersion],
+  )
+  const clientWouldSee = useMemo(
+    () => program !== null && shownProgram !== null && visiblePart(program) !== visiblePart(shownProgram),
+    [program, shownProgram],
+  )
+  const canPublish = clientWouldSee || clientVersion !== null
+
+  /** Affiche la fiche telle que le serveur vient de l'envoyer. */
+  const showFile = useCallback((file: ClientFile) => {
+    const loaded = normalizeProgram(file.program)
+    setClient(file.client)
+    setProgram(loaded)
+    setSavedProgram(loaded)
+    setRevision(file.revision)
+    setClientVersion(file.clientVersion)
+  }, [])
+
   const load = useCallback(async () => {
     setLoading(true)
+    setFailed(false)
     try {
-      const data = await fetchClient(clientId)
-      const loaded = normalizeProgram(data.program)
-      setClient(data.client)
-      setProgram(loaded)
-      setSavedProgram(loaded)
-    } catch {
-      toast.error('Impossible de charger ce client.')
+      showFile(await fetchClient(clientId))
+    } catch (error) {
+      setFailed((error as { response?: { status?: number } }).response?.status !== 404)
     } finally {
       setLoading(false)
     }
-  }, [clientId])
+  }, [clientId, showFile])
 
   useEffect(() => {
     load()
@@ -125,19 +182,22 @@ export function ClientDetailPage() {
   }
 
   function handleSaveClick() {
-    if (program && showsNewMeals(program, savedProgram)) setAskMeals(true)
-    else void handleSaveProgram(true)
+    if (program && showsNewMeals(program, shownProgram)) setAskMeals(true)
+    else void handleSaveProgram({ showMeals: true, draft: false })
   }
 
-  async function handleSaveProgram(showMeals: boolean) {
-    if (!program) return
+  async function handleSaveProgram({ showMeals, draft }: { showMeals: boolean; draft: boolean }) {
+    if (!program || !savedProgram) return
     setAskMeals(false)
     setSaving(true)
     try {
-      const { program: data, healthConsent } = await saveProgram(
+      const { program: data, healthConsent, ...file } = await saveProgram(
         clientId,
-        showMeals ? program : withMeals(program, unchangedMeals(program, savedProgram)),
+        showMeals ? program : withMeals(program, unchangedMeals(program, shownProgram)),
+        { revision, draft },
       )
+      setRevision(file.revision)
+      setClientVersion(file.clientVersion)
       const saved = normalizeProgram(data)
       setSavedProgram(saved)
       // Garder ce qui a été tapé pendant l'enregistrement.
@@ -147,11 +207,44 @@ export function ClientDetailPage() {
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
       setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
-      notifySaved(showMeals ? 'Programme enregistré.' : 'Enregistré. Le client ne voit pas les repas nouveaux ou modifiés.', healthConsent)
-    } catch {
-      toast.error("Échec de l'enregistrement du programme.")
+      const done = draft
+        ? 'Brouillon gardé. Le client voit toujours l’ancienne version.'
+        : canPublish
+          ? 'Publié : le client voit cette version.'
+          : 'Programme enregistré.'
+      notifySaved(showMeals ? done : 'Publié. Le client ne voit pas les repas nouveaux ou modifiés.', healthConsent)
+    } catch (error) {
+      const other = savedElsewhere<ClientFile>(error)
+      if (!other) {
+        toast.error('Rien n’a été enregistré. Votre saisie est toujours là, réessayez.')
+        return
+      }
+      resolve({
+        base: savedProgram,
+        mine: program,
+        theirs: normalizeProgram(other.program),
+        labels: PART_LABELS,
+        rebase: (next, latest) => {
+          setClient(other.client)
+          // Garder ce qui a été tapé pendant l'enregistrement.
+          setProgram((current) => (current ? mergeChanges(program, current, next).merged : next))
+          setSavedProgram(latest)
+          setRevision(other.revision)
+          setClientVersion(other.clientVersion)
+        },
+      })
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleDiscardDraft() {
+    if (!window.confirm('Revenir à la version que voit le client ? Votre brouillon sera effacé, séances, planning, phases et nutrition compris.')) return
+    try {
+      showFile(await discardDraft(clientId))
+      toast.success('Brouillon effacé. Vous voyez la même version que le client.')
+    } catch {
+      toast.error('Le brouillon n’a pas été effacé. Réessayez.')
     }
   }
 
@@ -184,11 +277,7 @@ export function ClientDetailPage() {
     )
     if (!confirmed) return
     try {
-      const data = await eraseHealthData(clientId)
-      const loaded = normalizeProgram(data.program)
-      setClient(data.client)
-      setProgram(loaded)
-      setSavedProgram(loaded)
+      showFile(await eraseHealthData(clientId))
       toast.success('Données de santé effacées.')
     } catch {
       toast.error("Échec de l'effacement.")
@@ -208,6 +297,7 @@ export function ClientDetailPage() {
   }
 
   if (loading) return <p className="text-muted-foreground">Chargement...</p>
+  if (failed) return <LoadError message="Cette fiche n’a pas pu se charger." onRetry={() => void load()} />
   if (!client || !program) return <p className="text-muted-foreground">Client introuvable.</p>
 
   const minor = isMinor(client.age)
@@ -225,20 +315,51 @@ export function ClientDetailPage() {
               {programDirty ? 'Programme non enregistré' : 'Profil non enregistré'}
             </span>
           ) : null}
-          <Button variant="outline" size="sm" onClick={handleResendInvite}>
-            Renvoyer l'invitation
-          </Button>
-          <Button variant="destructive" size="sm" onClick={handleDelete}>
-            Supprimer
-          </Button>
-          <Button size="sm" onClick={handleSaveClick} disabled={saving}>
-            {saving ? 'Enregistrement…' : 'Enregistrer'}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-11 sm:h-9" aria-label="Autres actions sur ce client">
+                Autres
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto">
+              <DropdownMenuItem className="min-h-11" onSelect={() => void handleResendInvite()}>
+                Renvoyer l’invitation
+              </DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" variant="destructive" onSelect={() => void handleDelete()}>
+                Supprimer ce client
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {canPublish ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-11 sm:h-9"
+              disabled={saving || !programDirty}
+              onClick={() => void handleSaveProgram({ showMeals: true, draft: true })}
+            >
+              Garder en brouillon
+            </Button>
+          ) : null}
+          <Button size="sm" className="h-11 sm:h-9" onClick={handleSaveClick} disabled={saving}>
+            {saving ? 'Enregistrement…' : canPublish ? 'Publier au client' : 'Enregistrer'}
           </Button>
         </div>
+        {clientVersion ? (
+          <p role="status" className="flex basis-full flex-wrap items-center gap-x-3 text-sm">
+            Brouillon : le client voit encore l’ancienne version.
+            <Button variant="link" className="h-11 px-0 sm:h-8" onClick={() => void handleDiscardDraft()}>
+              Revenir à sa version
+            </Button>
+          </p>
+        ) : null}
       </div>
 
+      {conflict ? <SaveConflictDialog parts={conflict.parts} onKeepMine={conflict.keepMine} onTakeOther={conflict.takeOther} onClose={cancel} /> : null}
+
       {askMeals ? (
-        <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram(showMeals)} />
+        <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram({ showMeals, draft: false })} />
       ) : null}
 
       {minor ? <MinorRules /> : null}
@@ -282,7 +403,11 @@ export function ClientDetailPage() {
           <ScheduleTab program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="sessions">
-          <SessionsTab clientId={clientId} program={program} onChange={handleProgramChange} />
+          <SessionsTab
+            clientId={clientId}
+            program={program}
+            limits={programLimits(program, client.healthConsent.status === 'granted')}
+            onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="nutrition">
           <NutritionTab client={client} program={program} onChange={handleProgramChange} />

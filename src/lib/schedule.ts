@@ -2,6 +2,8 @@ export interface ScheduleItem {
   day: string
   description: string
   color: string
+  /** Séance choisie dans la liste. Absent : elle est cherchée dans le texte. */
+  sessionId?: string
 }
 
 /** Ligne affichée au coach. `stored` est faux pour un jour proposé, pas encore rempli. */

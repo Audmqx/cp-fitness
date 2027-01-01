@@ -1,15 +1,20 @@
 import { Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ProgramData } from '@/api/coachApi'
+import type { PlanData } from '@/lib/sessions'
 import { DEFAULT_COLOR, scheduleItems, scheduleRows, weekDay, type ScheduleRow } from '@/lib/schedule'
-import { dayIndexes, matchSession } from '@/lib/today'
+import { dayIndexes, linkedSession } from '@/lib/today'
 import { cn } from '@/lib/utils'
 
 interface ScheduleTabProps {
-  program: ProgramData
-  onChange: (patch: Partial<ProgramData>) => void
+  program: PlanData
+  onChange: (patch: Partial<PlanData>) => void
 }
+
+/** Radix refuse une valeur vide. */
+const NO_SESSION = 'aucune'
 
 /** Dit au coach ce que le client verra : sa séance du jour dépend de cette ligne. */
 function rowHint(row: ScheduleRow, sessions: ProgramData['sessions']): { text: string; ok: boolean } | null {
@@ -19,10 +24,8 @@ function rowHint(row: ScheduleRow, sessions: ProgramData['sessions']): { text: s
   if (dayIndexes(row.day).length === 0) {
     return { ok: false, text: 'Jour non reconnu : écrivez par exemple « Lundi ». Sinon, la semaine ne s’affiche pas sur la page Séance du client.' }
   }
-  const session = matchSession(row.description, sessions)
-  return session
-    ? { ok: true, text: `Séance reconnue : ${session.label}` }
-    : { ok: false, text: 'Aucune séance de ce nom : le client verra seulement ce texte.' }
+  if (linkedSession(row, sessions)) return null
+  return { ok: true, text: 'Le client verra seulement ce texte, sans séance à ouvrir.' }
 }
 
 export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
@@ -34,6 +37,19 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
 
   function update(index: number, patch: Partial<ScheduleRow>) {
     commit(rows.map((row, i) => (i === index ? { ...row, ...patch, stored: true } : row)))
+  }
+
+  /** La description se remplit avec le nom de la séance, sauf si le coach a écrit autre chose. */
+  function chooseSession(index: number, id: string) {
+    const row = rows[index]
+    const before = linkedSession(row, program.sessions)
+    const named = !row.description.trim() || row.description.trim() === before?.label.trim()
+    const session = program.sessions.find((item) => item.id === id)
+    update(index, {
+      sessionId: session?.id,
+      // Sans séance, garder un texte qui la nomme la relierait aussitôt.
+      description: session ? (named ? session.label : row.description) : before && linkedSession({ description: row.description }, program.sessions) ? '' : row.description,
+    })
   }
 
   function addSameDay(index: number) {
@@ -50,13 +66,8 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        Écrivez le nom exact de la séance : le client ouvre alors son espace sur la séance du jour. Un jour laissé sans description n’est pas montré au client.
+        Choisissez la séance de chaque jour : le client ouvre alors son espace dessus. Pour un repos ou une marche, écrivez simplement le texte. Un jour laissé vide n’est pas montré au client.
       </p>
-      <datalist id="planning-seances">
-        {program.sessions.map((session) => (
-          <option key={session.id} value={session.label} />
-        ))}
-      </datalist>
       <ul className="flex flex-col gap-2">
         {rows.map((row, index) => {
           const day = weekDay(row.day)
@@ -75,9 +86,23 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
                   onChange={(event) => update(index, { day: event.target.value })}
                 />
               )}
+              {program.sessions.length > 0 ? (
+                <Select value={linkedSession(row, program.sessions)?.id ?? NO_SESSION} onValueChange={(value) => chooseSession(index, value)}>
+                  <SelectTrigger aria-label={`Séance, ${name}`} className="order-last w-full data-[size=default]:h-11 sm:order-none sm:w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_SESSION}>Pas de séance</SelectItem>
+                    {program.sessions.map((session) => (
+                      <SelectItem key={session.id} value={session.id}>
+                        {session.label || 'Séance sans nom'}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
               <Input
                 className="order-last h-11 basis-full sm:order-none sm:flex-1 sm:basis-0"
-                list="planning-seances"
                 aria-label={`Description, ${name}`}
                 placeholder="Ex. : haut du corps, repos, marche"
                 value={row.description}

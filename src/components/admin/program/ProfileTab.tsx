@@ -72,20 +72,29 @@ export function ProfileTab({
     }
     const becomesMinor = isMinor(Number(form.age)) && !isMinor(client.age)
     if (becomesMinor && !window.confirm('Client mineur : avez-vous l’accord parental signé, sur papier ?')) return
+    // N'envoyer que ce qui a changé ici : un autre écran a pu modifier le reste.
+    const before = formFromClient(client)
+    const changed = (Object.keys(form) as (keyof typeof form)[]).filter((key) => form[key] !== before[key])
+    const values: Partial<ClientProfile> = {
+      name: form.name,
+      email: form.email || null,
+      phone: form.phone || null,
+      sex: form.sex || null,
+      age: form.age ? Number(form.age) : null,
+      heightCm: form.heightCm ? Number(form.heightCm) : null,
+      weightKg: form.weightKg ? Number(form.weightKg) : null,
+      level: form.level || null,
+      programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
+    }
     setSavingClient(true)
     try {
       const updated = await onSaveClient({
-        name: form.name,
-        email: form.email || null,
-        phone: form.phone || null,
-        sex: form.sex || null,
-        age: form.age ? Number(form.age) : null,
+        ...Object.fromEntries(changed.map((key) => [key, values[key]])),
         ...(becomesMinor ? { parentalConsent: true as const } : {}),
-        heightCm: form.heightCm ? Number(form.heightCm) : null,
-        weightKg: form.weightKg ? Number(form.weightKg) : null,
-        level: form.level || null,
-        programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
       })
+      if (changed.includes('email') && client.email && client.status !== 'active') {
+        toast.warning('L’ancienne invitation ne marche plus. Utilisez « Renvoyer l’invitation » pour la nouvelle adresse.', { duration: 12_000 })
+      }
       // Garder ce qui a été tapé pendant l'enregistrement.
       setForm((current) => (current === form ? formFromClient(updated) : current))
     } catch {
@@ -309,7 +318,7 @@ export function ProfileTab({
           </Button>
         ) : null}
         <p className="mt-3 text-xs text-muted-foreground">
-          Pas de suite après le bilan ? Supprimez la fiche entière avec « Supprimer », en haut, au plus tard 3 mois après l’appel.
+          Pas de suite après le bilan ? Supprimez la fiche entière avec « Autres », « Supprimer ce client », en haut, au plus tard 3 mois après l’appel.
         </p>
       </section>
     </div>

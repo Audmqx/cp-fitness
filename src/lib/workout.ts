@@ -1,4 +1,4 @@
-import type { ProgramBlock, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
+import type { PlannedExercise, ProgramBlock, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
 
 export function parseDurationSeconds(text: string): number | null {
   const trimmed = text.trim().toLowerCase()
@@ -93,6 +93,16 @@ export function countTotalSets(session: ProgramSession): number {
     })
   })
   return total
+}
+
+/** Ce que la séance prévoyait, gardé avec elle : le programme peut changer ensuite. Les notes du coach n'en font pas partie. */
+export function plannedExercises(session: ProgramSession): PlannedExercise[] {
+  const short = (text: string | null) => String(text ?? '').slice(0, 255)
+  return session.blocks
+    .flatMap((block) => (block.isText ? [] : (block.rows ?? [])))
+    .filter((row) => (row.exercise ?? '').trim() !== '')
+    .slice(0, 200)
+    .map((row) => ({ exercise: short(row.exercise), sets: short(row.sets), reps: short(row.reps), load: short(row.load), rir: short(row.rir) }))
 }
 
 export interface SetDraft {
