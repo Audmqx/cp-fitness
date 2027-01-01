@@ -25,7 +25,6 @@ import { useCountdown, formatSeconds } from '@/hooks/useCountdown'
 import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
-import { StopRuleToggle } from '@/components/athlete/PainAdvice'
 import { SessionGate } from '@/components/athlete/SessionGate'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
 import { useHealthConsent } from '@/stores/useHealthConsent'
@@ -460,8 +459,6 @@ export function SessionPage() {
               <ChevronRight className="size-4" />
             </Button>
           </div>
-
-          <StopRuleToggle />
 
           {isLastPage ? (
             <motion.div whileTap={hasAnyValidatedSet ? { scale: 0.98 } : undefined}>
