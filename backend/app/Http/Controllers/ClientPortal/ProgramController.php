@@ -6,15 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Services\MeasureLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class ProgramController extends Controller
 {
     private const RECENT_LOGS = 60;
 
+    private const RECENT_SESSIONS = 20;
+
     public function show(Request $request)
     {
         $client = $request->user();
         $data = optional($client->program)->data ?? [];
+        $logs = $client->workoutSessionLogs()
+            ->orderByDesc('performed_at')
+            ->orderByDesc('id')
+            ->limit(self::RECENT_LOGS)
+            ->get(['id', 'performed_at', 'session_label', 'sets']);
 
         return response()->json([
             'client' => ['name' => $client->name],
@@ -33,7 +41,11 @@ class ProgramController extends Controller
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
             'measureLog' => $client->hasHealthConsent() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,
-            'lastPerformances' => $this->lastPerformances($client),
+            'lastPerformances' => $this->lastPerformances($logs),
+            'recentSessions' => $logs->take(self::RECENT_SESSIONS)->map(fn ($log) => [
+                'sessionLabel' => $log->session_label,
+                'performedAt' => $log->performed_at->toJSON(),
+            ])->all(),
         ]);
     }
 
@@ -54,15 +66,9 @@ class ProgramController extends Controller
     }
 
     /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */
-    private function lastPerformances(Client $client): array
+    private function lastPerformances(Collection $logs): array
     {
         $performances = [];
-
-        $logs = $client->workoutSessionLogs()
-            ->orderByDesc('performed_at')
-            ->orderByDesc('id')
-            ->limit(self::RECENT_LOGS)
-            ->get(['id', 'performed_at', 'sets']);
 
         foreach ($logs as $log) {
             foreach ($log->sets ?? [] as $exercise => $sets) {

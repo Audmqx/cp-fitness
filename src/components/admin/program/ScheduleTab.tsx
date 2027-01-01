@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ProgramData } from '@/api/coachApi'
+import { dayIndexes, matchSession } from '@/lib/today'
 
 type ScheduleItem = ProgramData['weeklySchedule'][number]
 
@@ -11,6 +12,14 @@ interface ScheduleTabProps {
 }
 
 const emptyItem: ScheduleItem = { day: '', description: '', color: '#2563eb' }
+
+/** Dit au coach ce que le client verra : sa séance du jour dépend de cette ligne. */
+function rowHint(item: ScheduleItem, sessions: ProgramData['sessions']): string {
+  if (!item.day.trim() && !item.description.trim()) return ''
+  if (dayIndexes(item.day).length === 0) return 'Jour non reconnu : écrivez par exemple « Lundi ». Sinon, la semaine ne s’affiche pas sur la page Séance du client.'
+  const session = matchSession(item.description, sessions)
+  return session ? `Séance reconnue : ${session.label}` : 'Aucune séance de ce nom : le client verra seulement ce texte.'
+}
 
 export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
   const items = program.weeklySchedule
@@ -29,6 +38,9 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
 
   return (
     <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        Écrivez le jour et le nom exact de la séance : le client ouvre alors son espace sur la séance du jour.
+      </p>
       {items.map((item, index) => (
         <div key={index} className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
           <div className="flex flex-col gap-1.5">
@@ -51,6 +63,7 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
           <Button variant="destructive" size="sm" onClick={() => remove(index)}>
             Supprimer
           </Button>
+          <p className="w-full text-xs text-muted-foreground empty:hidden">{rowHint(item, program.sessions)}</p>
         </div>
       ))}
       <Button variant="outline" onClick={add} className="self-start">

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EXERCISE_CATALOG, PREVIOUS_VALUES } from '../src/lib/exercise-catalog.ts'
+import { COACH_ONLY_NOTES, EXERCISE_CATALOG, PREVIOUS_VALUES } from '../src/lib/exercise-catalog.ts'
 import { applyFixes, exerciseFixes, missingExercises, unknownExercises } from '../src/lib/exercise-review.ts'
 import { equipmentOptions, hasExercise, searchExercises, type LibraryExercise } from '../src/lib/library.ts'
 
@@ -64,4 +64,14 @@ test('filtre par matériel', () => {
   const names = searchExercises(EXERCISE_CATALOG, 'developpe', 'Haltères').map((item) => item.name)
   assert.ok(names.includes('Développé couché haltères'))
   assert.equal(names.includes('Développé couché barre'), false)
+})
+
+test('réécrit pour le client les notes qui parlaient au coach, même déjà enregistrées', () => {
+  for (const entry of EXERCISE_CATALOG) assert.doesNotMatch(entry.note, /questionnaire|chez une personne/i, entry.name)
+  for (const [name, note] of Object.entries(COACH_ONLY_NOTES)) {
+    const library = [{ ...EXERCISE_CATALOG.find((entry) => entry.name === name)!, note }]
+    const fixed = applyFixes(library, exerciseFixes(library))
+    assert.doesNotMatch(fixed[0].note, /questionnaire|chez une personne/i)
+    assert.deepEqual(exerciseFixes(fixed), [])
+  }
 })

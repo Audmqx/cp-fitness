@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildWorkoutPages, countDoneSets, movedRowKeys, parseNumber, sessionEnd, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
+import { buildWorkoutPages, countDoneSets, effortAdvice, formatPlan, formatRest, movedRowKeys, parseNumber, proposedSet, sessionEnd, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
 
 const row = (exercise: string, sets: string, reps: string) => ({
   exercise,
@@ -84,4 +84,35 @@ test('compte la durée jusqu’à la fin des séries', () => {
   assert.equal(sessionEnd(lastSet, lastSet + 10 * 60_000), lastSet + 10 * 60_000)
   assert.equal(sessionEnd(lastSet, lastSet + 20 * 3_600_000), lastSet)
   assert.equal(sessionEnd(null, start), start)
+})
+
+test('propose la charge prévue et le bas de la fourchette, puis recopie la série précédente du jour', () => {
+  const plan = { reps: '8–10', load: '22 kg' }
+  assert.deepEqual(proposedSet(plan, 0, [], null), { load: '22', reps: '8', note: '' })
+  assert.deepEqual(proposedSet(plan, 2, [done('24', '9'), null], null), { load: '24', reps: '9', note: '' })
+})
+
+test('reprend la dernière fois sans contredire la charge prévue', () => {
+  const last = { exercise: 'Squat', performedAt: '2026-01-01', sets: [{ load: '20', reps: '12', note: null }, { load: '20', reps: '11', note: null }] }
+  assert.deepEqual(proposedSet({ reps: '8–10', load: '' }, 1, [], last), { load: '20', reps: '11', note: '' })
+  assert.deepEqual(proposedSet({ reps: '8–10', load: '20' }, 4, [], last), { load: '20', reps: '11', note: '' })
+  // Nouvelle charge : les répétitions d'avant ne valent plus.
+  assert.deepEqual(proposedSet({ reps: '8–10', load: '25' }, 0, [], last), { load: '25', reps: '8', note: '' })
+})
+
+test('ne devine pas des répétitions illisibles', () => {
+  for (const reps of ['max', '3x10', '']) assert.equal(proposedSet({ reps, load: 'poids du corps' }, 0, [], null).reps, '')
+  assert.equal(proposedSet({ reps: '10 par jambe', load: '' }, 0, [], null).reps, '10')
+})
+
+test('écrit les consignes en mots simples', () => {
+  assert.equal(formatPlan({ sets: '3', reps: '8–10' }), '3 séries de 8–10 répétitions')
+  assert.equal(formatPlan({ sets: '1', reps: '40 s' }), '1 série de 40 s')
+  assert.equal(formatRest('90 s'), 'Repos : 90 s')
+  assert.equal(formatRest('—'), '')
+  assert.match(effortAdvice('2'), /^Gardez 2 répétitions en réserve/)
+  assert.match(effortAdvice('1'), /^Gardez 1 répétition en réserve/)
+  assert.match(effortAdvice('1-2'), /^Gardez 1 à 2 répétitions en réserve/)
+  assert.match(effortAdvice('0'), /^Aucune répétition en réserve/)
+  assert.equal(effortAdvice(''), '')
 })

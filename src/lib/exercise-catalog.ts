@@ -168,11 +168,11 @@ const ROWS: CatalogRow[] = [
   ['Course Zone 2', 'Cardio', 'Extérieur ou tapis', '1', '30 min', '', '', 'Allure facile : on peut encore parler en phrases complètes. Alterner marche et course pour débuter.'],
   ['Vélo allure facile', 'Cardio', 'Vélo', '1', '30 min', '', '', "Allure où l'on peut parler en phrases complètes."],
   ['Rameur allure régulière', 'Cardio', 'Rameur', '1', '10 min', '', '', 'Pousser avec les jambes, puis le dos, puis les bras. Dos neutre.'],
-  ['HIIT vélo / rameur', 'Cardio HIIT', 'Vélo ou rameur', '6', '30 s effort', '', '90 s', 'Effort intense, bien échauffé. Seulement chez une personne déjà active, questionnaire de santé vérifié.'],
-  ['Fractionné en côte', 'Cardio HIIT', 'Extérieur ou tapis', '6', '20 s effort', '', '90 s', 'Montée rapide, redescendre en marchant. Personne déjà active, questionnaire de santé vérifié.'],
-  ['Corde à sauter HIIT', 'Cardio HIIT', 'Corde à sauter', '8', '20 s effort', '', '40 s', 'Petits sauts, réception souple. Personne déjà active, questionnaire de santé vérifié, sans douleur aux genoux ou chevilles.'],
-  ['Burpees', 'Cardio HIIT', 'Poids du corps', '5', '10', '', '60 s', 'Personne déjà active, questionnaire de santé vérifié. Garder le corps gainé en bas. Sans pompe ni saut pour simplifier.'],
-  ['Mountain climbers', 'Cardio HIIT', 'Poids du corps', '4', '30 s', '', '30 s', 'Épaules au-dessus des mains, bassin stable. Rythme lent pour débuter, rapide seulement chez une personne déjà active.'],
+  ['HIIT vélo / rameur', 'Cardio HIIT', 'Vélo ou rameur', '6', '30 s effort', '', '90 s', "Bien s'échauffer avant. Effort intense mais régulier, récupérer en pédalant ou en ramant doucement."],
+  ['Fractionné en côte', 'Cardio HIIT', 'Extérieur ou tapis', '6', '20 s effort', '', '90 s', "Bien s'échauffer avant. Montée rapide, redescendre en marchant."],
+  ['Corde à sauter HIIT', 'Cardio HIIT', 'Corde à sauter', '8', '20 s effort', '', '40 s', 'Petits sauts, réception souple. Arrêter en cas de douleur aux genoux ou aux chevilles.'],
+  ['Burpees', 'Cardio HIIT', 'Poids du corps', '5', '10', '', '60 s', 'Garder le corps gainé en bas. Sans pompe ni saut pour simplifier.'],
+  ['Mountain climbers', 'Cardio HIIT', 'Poids du corps', '4', '30 s', '', '30 s', 'Épaules au-dessus des mains, bassin stable. Rythme lent pour débuter, accélérer seulement si le dos reste stable.'],
   ['Mobilité cheville au mur', 'Mobilité', 'Poids du corps', '2', '10 / côté', '', '30 s', 'Avancer le genou vers le mur, talon au sol, sans douleur.'],
   ['Mobilité hanches 90/90', 'Mobilité', 'Poids du corps', '2', '6 / côté', '', '30 s', "Assis au sol, passer lentement d'un côté à l'autre, mains en appui."],
   ['Étirement fléchisseurs de hanche', 'Mobilité', 'Poids du corps', '2', '30 s / côté', '', '15 s', 'Genou au sol, serrer le fessier du côté arrière, sans cambrer.'],
@@ -272,4 +272,13 @@ export const PREVIOUS_VALUES: Record<string, Partial<LibraryExercise>> = {
   'Concentration curl': { note: 'Coude contre cuisse' },
   'Kickback triceps câble': { note: 'Extension complète' },
   'Calf raise leg press': { note: 'Amplitude complète sur la plateforme' },
+}
+
+/** Notes du catalogue écrites pour le coach, mais lues par le client : elles ont été réécrites. */
+export const COACH_ONLY_NOTES: Record<string, string> = {
+  'HIIT vélo / rameur': 'Effort intense, bien échauffé. Seulement chez une personne déjà active, questionnaire de santé vérifié.',
+  'Fractionné en côte': 'Montée rapide, redescendre en marchant. Personne déjà active, questionnaire de santé vérifié.',
+  'Corde à sauter HIIT': 'Petits sauts, réception souple. Personne déjà active, questionnaire de santé vérifié, sans douleur aux genoux ou chevilles.',
+  'Burpees': 'Personne déjà active, questionnaire de santé vérifié. Garder le corps gainé en bas. Sans pompe ni saut pour simplifier.',
+  'Mountain climbers': 'Épaules au-dessus des mains, bassin stable. Rythme lent pour débuter, rapide seulement chez une personne déjà active.',
 }

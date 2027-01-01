@@ -109,6 +109,37 @@ export function setKey(rowKey: string, slotIndex: number): string {
   return `${rowKey}#${slotIndex}`
 }
 
+/** Charge prévue par le coach quand c'est un simple nombre, avec ou sans « kg ». */
+function plannedKilos(load: string | null | undefined): string {
+  return /^(\d+(?:[.,]\d+)?)\s*(?:kg)?$/i.exec((load ?? '').trim())?.[1] ?? ''
+}
+
+/** Bas de la fourchette : « 8–10 » donne 8. Vide pour « max » ou un texte sans nombre clair. */
+function lowestReps(reps: string): string {
+  return /^(\d+)(?!\s*[x×\d])/i.exec(reps.trim())?.[1] ?? ''
+}
+
+/**
+ * Chiffres proposés pour une série pas encore touchée ; le client les corrige ou les valide.
+ * Charge : série précédente du jour, sinon charge prévue, sinon dernière fois.
+ * Répétitions : série précédente du jour, sinon dernière fois à la même charge, sinon bas de la fourchette prévue.
+ */
+export function proposedSet(
+  row: Pick<ProgramExerciseRow, 'reps' | 'load'>,
+  slotIndex: number,
+  done: SetSlot[],
+  last: LastPerformance | null,
+): SetDraft {
+  const previous = done.slice(0, slotIndex).findLast(Boolean)
+  if (previous) return { load: previous.load, reps: previous.reps, note: '' }
+  const before = last?.sets[slotIndex] ?? last?.sets.at(-1)
+  const planned = plannedKilos(row.load)
+  const load = planned || plannedKilos(before?.load)
+  const sameLoad = before !== undefined && parseNumber(before.load ?? '') === parseNumber(load)
+  const reps = (sameLoad && /^\d+$/.test((before.reps ?? '').trim()) ? before.reps!.trim() : '') || lowestReps(row.reps)
+  return { load, reps, note: '' }
+}
+
 export function countDoneSets(slots: Record<string, SetSlot[]>): number {
   return Object.values(slots).reduce((sum, rowSlots) => sum + rowSlots.filter(Boolean).length, 0)
 }
@@ -214,6 +245,34 @@ export function findLastPerformance(
 export function formatLoad(load: string | null): string {
   const text = (load ?? '').trim()
   return /^\d+(?:[.,]\d+)?$/.test(text) ? `${text} kg` : text
+}
+
+/** « 3 séries de 8–10 répétitions », « 3 séries de 40 s ». */
+export function formatPlan(row: Pick<ProgramExerciseRow, 'sets' | 'reps'>): string {
+  const sets = row.sets.trim()
+  const reps = row.reps.trim()
+  const count = /^\d+$/.test(sets) ? `${sets} ${Number(sets) > 1 ? 'séries' : 'série'}` : sets
+  const target = /^\d+(\s*[–-]\s*\d+)?$/.test(reps) ? `${reps} répétitions` : reps
+  return [count, target].filter(Boolean).join(' de ')
+}
+
+/** « 90 s » devient « Repos : 90 s ». Vide pour un tiret. */
+export function formatRest(rest: string): string {
+  const text = rest.trim()
+  if (!/[\p{L}\p{N}]/u.test(text)) return ''
+  return /repos|récup/i.test(text) ? text : `Repos : ${text}`
+}
+
+/** Traduit le RIR (répétitions gardées en réserve) pour le client. */
+export function effortAdvice(rir: string): string {
+  const text = rir.trim()
+  const range = /^(\d+)(?:\s*(?:[–-]|à)\s*(\d+))?$/.exec(text)
+  if (!range) return text ? `Répétitions à garder en réserve : ${text}` : ''
+  const [, low, high] = range
+  if (!high && Number(low) === 0) return 'Aucune répétition en réserve : arrêtez-vous dès que vous ne pouvez plus en faire une propre.'
+  const count = high ? `${low} à ${high}` : low
+  const plural = Number(high ?? low) > 1 ? 's' : ''
+  return `Gardez ${count} répétition${plural} en réserve : arrêtez-vous quand vous pourriez encore en faire ${count}.`
 }
 
 export function formatSet(set: LoggedSet): string {

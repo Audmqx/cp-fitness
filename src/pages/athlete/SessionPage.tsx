@@ -10,6 +10,7 @@ import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import {
   clearSavedProgress,
   currentOwner,
+  getLastFinished,
   getSavedProgress,
   queueWorkoutLog,
   setSavedProgress,
@@ -19,13 +20,16 @@ import {
 import { useClientProgram } from '@/hooks/useClientProgram'
 import { syncNow } from '@/hooks/useOfflineSync'
 import { useQueuedLogs } from '@/hooks/useQueuedLogs'
+import { useToday } from '@/hooks/useToday'
 import { useCountdown, formatSeconds } from '@/hooks/useCountdown'
 import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
-import { StopRule, StopRuleToggle } from '@/components/athlete/PainAdvice'
+import { StopRuleToggle } from '@/components/athlete/PainAdvice'
+import { SessionGate } from '@/components/athlete/SessionGate'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
 import { useHealthConsent } from '@/stores/useHealthConsent'
+import { currentWeek, mergePerformed, suggestSession } from '@/lib/today'
 import {
   buildWorkoutPages,
   countDoneSets,
@@ -52,7 +56,8 @@ export function SessionPage() {
   // `undefined` : réponse pas encore connue sur cet appareil. On garde, mais on n'envoie pas.
   const healthRefused = consent !== undefined && consent !== 'granted'
   const { program, source, loading } = useClientProgram()
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
+  // `null` tant que le client n'a rien choisi : la séance du jour est proposée.
+  const [chosenSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [phase, setPhase] = useState<'gate' | 'active' | 'summary'>('gate')
   const [pageIndex, setPageIndex] = useState(0)
   const [slots, setSlots] = useState<Record<string, SetSlot[]>>({})
@@ -67,19 +72,27 @@ export function SessionPage() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [resumeRecord, setResumeRecord] = useState<SavedSessionProgress | null>(null)
 
-  const queuedLogs = useQueuedLogs() ?? []
+  const queue = useQueuedLogs()
+  const queuedLogs = queue ?? []
+  const today = useToday()
+  const { suggestion, week, performed } = useMemo(() => {
+    const finished = getLastFinished()
+    const performed = mergePerformed(program?.recentSessions ?? [], queue ?? [], finished ? [finished] : [])
+    const schedule = program?.weeklySchedule ?? []
+    const sessions = program?.sessions ?? []
+    return {
+      performed,
+      week: currentWeek(schedule, sessions, performed, today),
+      suggestion: suggestSession(schedule, sessions, performed, today),
+    }
+  }, [program, queue, today])
+  const selectedSessionId = chosenSessionId ?? suggestion?.sessionId ?? null
 
   const countdown = useCountdown()
   // Chrono d'un exercice au temps, à distinguer du repos entre deux séries.
   const [exerciseChrono, setExerciseChrono] = useState(false)
   const chronoRunning = exerciseChrono && countdown.phase !== 'idle'
   const submitting = useRef(false)
-
-  useEffect(() => {
-    if (program && !selectedSessionId && program.sessions.length > 0) {
-      setSelectedSessionId(program.sessions[0].id)
-    }
-  }, [program, selectedSessionId])
 
   useEffect(() => {
     void getSavedProgress(owner).then(setResumeRecord)
@@ -133,6 +146,7 @@ export function SessionPage() {
   function startSession() {
     if (!confirmDiscard()) return
     setResumeRecord(null)
+    setSelectedSessionId(selectedSessionId)
     setPhase('active')
     setPageIndex(0)
     setSessionStartAt(Date.now())
@@ -171,15 +185,18 @@ export function SessionPage() {
     })
   }
 
-  function validateSlot(rowKey: string, slotIndex: number, restSeconds: number) {
-    const draft = drafts[setKey(rowKey, slotIndex)]
-    if (!draft) return
+  function dropDraft(rowKey: string, slotIndex: number) {
+    setDrafts(({ [setKey(rowKey, slotIndex)]: _, ...rest }) => rest)
+  }
+
+  function validateSlot(rowKey: string, slotIndex: number, set: SetDraft, restSeconds: number) {
     const correcting = Boolean(slots[rowKey]?.[slotIndex])
-    setSlot(rowKey, slotIndex, draft)
+    setSlot(rowKey, slotIndex, set)
+    dropDraft(rowKey, slotIndex)
     if (!correcting) setEndedAt(Date.now())
     if (restSeconds > 0 && !correcting) {
       setExerciseChrono(false)
-      countdown.start(restSeconds, `Récup S${slotIndex + 1}`)
+      countdown.start(restSeconds, `Repos après la série ${slotIndex + 1}`)
     }
   }
 
@@ -256,7 +273,7 @@ export function SessionPage() {
     navigate('/entrainement/resume')
   }
 
-  if (loading) {
+  if (loading || queue === null) {
     return <p className="text-sm text-muted-foreground">Chargement du programme…</p>
   }
 
@@ -280,7 +297,7 @@ export function SessionPage() {
   const progressRatio = totalSets > 0 ? doneSets / totalSets : 0
 
   return (
-    <div className="flex flex-col gap-3 pb-4">
+    <div className="mx-auto flex max-w-2xl flex-col gap-3 pb-4">
       {phase === 'active' ? (
         <CountdownBar
           phase={countdown.phase}
@@ -318,7 +335,7 @@ export function SessionPage() {
         ) : null}
       </div>
 
-      {totalSets > 0 ? (
+      {totalSets > 0 && phase !== 'gate' ? (
         <div className="flex items-center gap-2">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
             <motion.div
@@ -350,34 +367,15 @@ export function SessionPage() {
       ) : null}
 
       {phase === 'gate' ? (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-          <Card className="relative overflow-hidden border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/25 blur-3xl"
-            />
-            <CardContent className="relative flex items-center justify-between gap-4 py-6">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Prêt à commencer ?</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{selectedSession.label}</p>
-              </div>
-              <motion.div whileTap={{ scale: 0.93 }}>
-                <Button
-                  size="lg"
-                  variant={resumeRecord ? 'outline' : 'default'}
-                  className={resumeRecord ? 'h-12 gap-2 px-4' : 'h-12 gap-2 px-4 shadow-[0_10px_30px_-12px_var(--primary)]'}
-                  onClick={startSession}
-                >
-                  <Play className="size-4 fill-current" />
-                  Commencer
-                </Button>
-              </motion.div>
-            </CardContent>
-          </Card>
-          <div className="mt-3">
-            <StopRule />
-          </div>
-        </motion.div>
+        <SessionGate
+          session={selectedSession}
+          suggestion={suggestion}
+          week={week}
+          performed={performed}
+          today={today}
+          resuming={resumeRecord !== null}
+          onStart={startSession}
+        />
       ) : null}
 
       {phase === 'active' && movedCount > 0 ? (
@@ -403,7 +401,10 @@ export function SessionPage() {
                   drafts={drafts}
                   onDraft={(rowKey, slotIndex, draft) => setDrafts((prev) => ({ ...prev, [setKey(rowKey, slotIndex)]: draft }))}
                   onValidateSlot={validateSlot}
-                  onClearSlot={(rowKey, slotIndex) => setSlot(rowKey, slotIndex, null)}
+                  onClearSlot={(rowKey, slotIndex) => {
+                    setSlot(rowKey, slotIndex, null)
+                    dropDraft(rowKey, slotIndex)
+                  }}
                   onStartChrono={startExerciseChrono}
                   chronoRunning={chronoRunning}
                   lastPerformance={(exercise) =>

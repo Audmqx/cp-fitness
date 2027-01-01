@@ -2,16 +2,19 @@ import { motion } from 'framer-motion'
 import { CirclePlay } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
+  effortAdvice,
   formatLoad,
+  formatPlan,
+  formatRest,
   formatSet,
   isTimedRow,
   parseDurationSeconds,
   parseRestSeconds,
+  proposedSet,
   rowSetCount,
   videoLink,
   type ExerciseItem,
   setKey,
-  EMPTY_DRAFT,
   type LastPerformance,
   type SetDraft,
   type SetSlot,
@@ -25,7 +28,7 @@ interface ExercisePageCardProps {
   slots: Record<string, SetSlot[]>
   drafts: Record<string, SetDraft>
   onDraft: (rowKey: string, slotIndex: number, draft: SetDraft) => void
-  onValidateSlot: (rowKey: string, slotIndex: number, restSeconds: number) => void
+  onValidateSlot: (rowKey: string, slotIndex: number, set: SetDraft, restSeconds: number) => void
   onClearSlot: (rowKey: string, slotIndex: number) => void
   onStartChrono: (rowKey: string, slotIndex: number, seconds: number, label: string) => void
   chronoRunning: boolean
@@ -51,9 +54,9 @@ export function ExercisePageCard({
           item={item}
           index={index}
           slotValues={slots[item.rowKey] ?? []}
-          draftFor={(slotIndex) => drafts[setKey(item.rowKey, slotIndex)] ?? EMPTY_DRAFT}
+          draftFor={(slotIndex) => drafts[setKey(item.rowKey, slotIndex)] ?? null}
           onDraft={(slotIndex, draft) => onDraft(item.rowKey, slotIndex, draft)}
-          onValidateSlot={(slotIndex) => onValidateSlot(item.rowKey, slotIndex, parseRestSeconds(item.row.rest))}
+          onValidateSlot={(slotIndex, set) => onValidateSlot(item.rowKey, slotIndex, set, parseRestSeconds(item.row.rest))}
           onClearSlot={(slotIndex) => onClearSlot(item.rowKey, slotIndex)}
           onStartChrono={(slotIndex, seconds, label) => onStartChrono(item.rowKey, slotIndex, seconds, label)}
           chronoRunning={chronoRunning}
@@ -68,9 +71,9 @@ interface ExerciseCardProps {
   item: ExerciseItem
   index: number
   slotValues: SetSlot[]
-  draftFor: (slotIndex: number) => SetDraft
+  draftFor: (slotIndex: number) => SetDraft | null
   onDraft: (slotIndex: number, draft: SetDraft) => void
-  onValidateSlot: (slotIndex: number) => void
+  onValidateSlot: (slotIndex: number, set: SetDraft) => void
   onClearSlot: (slotIndex: number) => void
   onStartChrono: (slotIndex: number, seconds: number, label: string) => void
   chronoRunning: boolean
@@ -92,7 +95,10 @@ function ExerciseCard({
   const { row, blockTitle } = item
   const timed = isTimedRow(row)
   const setCount = rowSetCount(row)
+  const nextSlot = Array.from({ length: setCount }, (_, slotIndex) => slotValues[slotIndex] ?? null).indexOf(null)
   const plannedLoad = formatLoad(row.load)
+  const rest = formatRest(row.rest ?? '')
+  const effort = effortAdvice(row.rir ?? '')
   const video = videoLink(row.videoUrl ?? '')
   const durationSeconds = timed ? (parseDurationSeconds(row.reps) ?? 0) : 0
 
@@ -109,15 +115,13 @@ function ExerciseCard({
           </span>
           <CardTitle className="text-xl font-semibold tracking-tight">{row.exercise}</CardTitle>
           <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-            <span className="rounded-full bg-muted px-2 py-0.5">
-              {row.sets} x {row.reps}
-            </span>
+            <span className="rounded-full bg-muted px-2 py-0.5">{formatPlan(row)}</span>
             {plannedLoad ? (
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">Charge prévue : {plannedLoad}</span>
             ) : null}
-            {row.rir ? <span className="rounded-full bg-muted px-2 py-0.5">RIR {row.rir}</span> : null}
-            {row.rest ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{row.rest}</span> : null}
+            {rest ? <span className="rounded-full bg-muted px-2 py-0.5">{rest}</span> : null}
           </div>
+          {effort ? <p className="text-sm">{effort}</p> : null}
           {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}
           {video ? (
             <a
@@ -140,6 +144,11 @@ function ExerciseCard({
           ) : null}
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {!timed && nextSlot >= 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Les cases proposent un point de départ. Mettez ce que vous avez vraiment fait, puis validez.
+            </p>
+          ) : null}
           {timed
             ? Array.from({ length: setCount }, (_, slotIndex) => (
                 <TimedSetRow
@@ -161,8 +170,10 @@ function ExerciseCard({
                   targetReps={row.reps}
                   done={slotValues[slotIndex] ?? null}
                   draft={draftFor(slotIndex)}
+                  next={slotIndex === nextSlot}
+                  proposed={proposedSet(row, slotIndex, slotValues, lastPerformance)}
                   onDraft={(draft) => onDraft(slotIndex, draft)}
-                  onValidate={() => onValidateSlot(slotIndex)}
+                  onValidate={(set) => onValidateSlot(slotIndex, set)}
                   onClear={() => onClearSlot(slotIndex)}
                 />
               ))}

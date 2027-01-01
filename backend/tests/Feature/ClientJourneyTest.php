@@ -156,6 +156,29 @@ class ClientJourneyTest extends TestCase
         ));
     }
 
+    public function test_program_gives_the_name_and_date_of_recent_sessions(): void
+    {
+        $coach = $this->coachToken();
+        $token = $this->activate($this->inviteClient($coach)['invite'])->json('token');
+        $log = fn (int $day) => [
+            'clientUuid' => "seance-$day",
+            'performedAt' => sprintf('2026-01-%02dT10:00:00Z', $day),
+            'sessionLabel' => "Séance $day",
+            'sets' => [],
+            'comment' => 'Un peu fatigué',
+        ];
+
+        $this->api('GET', '/client/program', [], $token)->assertOk()->assertJsonPath('recentSessions', []);
+        $this->api('POST', '/client/workout-logs/sync', ['logs' => array_map($log, range(1, 22))], $token)->assertOk();
+
+        $recent = $this->api('GET', '/client/program', [], $token)->assertOk()->json('recentSessions');
+
+        $this->assertCount(20, $recent);
+        $this->assertSame('Séance 22', $recent[0]['sessionLabel']);
+        $this->assertStringStartsWith('2026-01-22T10:00:00', $recent[0]['performedAt']);
+        $this->assertSame(['sessionLabel', 'performedAt'], array_keys($recent[0]));
+    }
+
     public function test_client_sees_their_follow_up_but_not_the_rest_of_their_file(): void
     {
         $coach = $this->coachToken();
@@ -191,7 +214,7 @@ class ClientJourneyTest extends TestCase
             $response->assertJsonPath($key, $key === 'nutrition' ? [...$value, 'macros' => null] : $value);
         }
         $this->assertEqualsCanonicalizing(
-            ['client', 'coach', 'sessions', 'measureLog', 'lastPerformances', ...array_keys($shown)],
+            ['client', 'coach', 'sessions', 'measureLog', 'lastPerformances', 'recentSessions', ...array_keys($shown)],
             array_keys($response->json()),
         );
         $this->api('PUT', '/client/program', $shown, $token)->assertStatus(405);

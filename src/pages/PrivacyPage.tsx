@@ -112,7 +112,7 @@ export function PrivacyPage() {
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
             pour les clients connectés, un identifiant de connexion (la connexion se ferme après 90 jours sans visite), votre numéro de client, votre réponse sur les données de santé, le programme (séances,
-            planning, phases, nutrition, progression avec vos mesures et vos tests), la séance en cours et les séances pas encore envoyées, avec le
+            planning, phases, nutrition, progression avec vos mesures et vos tests, dernières séances réalisées), la séance en cours et les séances pas encore envoyées, avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
             sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur
