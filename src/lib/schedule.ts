@@ -19,7 +19,7 @@ export function weekDay(name: string | null | undefined): string | undefined {
 
 /** Les sept jours dans l'ordre, puis les lignes nommées autrement (« Jour 1 »), sans rien perdre. */
 export function scheduleRows(items: ScheduleItem[]): ScheduleRow[] {
-  const stored = items.map((item) => ({ ...item, stored: true }))
+  const stored = items.map((item) => ({ ...item, description: item.description ?? '', stored: true }))
   return [
     ...WEEK_DAYS.flatMap((day) => {
       const rows = stored.filter((item) => weekDay(item.day) === day)
