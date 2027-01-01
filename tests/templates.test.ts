@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EXERCISE_CATALOG } from '../src/lib/exercise-catalog.ts'
 import { MOVEMENTS, movementOf, replaceRow, similarExercises } from '../src/lib/exercise-movement.ts'
+import type { ProgramData } from '../src/api/coachApi.ts'
+import { programLimits } from '../src/lib/limits.ts'
 import { hasExercise } from '../src/lib/library.ts'
 import { STARTER_TEMPLATES } from '../src/lib/starter-templates.ts'
 import { exerciseCode, planFromTemplate, templateFromPlan } from '../src/lib/templates.ts'
@@ -21,6 +23,16 @@ test('les six modèles sont complets, échauffés et sans charge', () => {
     }
     assert.ok(currentWeek(template.weeklySchedule, template.sessions, [], new Date(2027, 0, 4))?.every((row) => row.sessionId))
   }
+})
+
+test('blessures et douleurs : seulement avec l’accord santé', () => {
+  const program = {
+    objectives: { constraints: 'Pas de sauts', motivation: ' ' },
+    healthAnamnesis: { injuries: 'Entorse' },
+    painPoints: [{ zone: 'Épaule', type: '', intensity: '', trigger: 'bras levés' }],
+  } as unknown as ProgramData
+  assert.deepEqual(programLimits(program, false), [{ label: 'À respecter', text: 'Pas de sauts' }])
+  assert.deepEqual(programLimits(program, true).map((item) => item.text), ['Pas de sauts', 'Entorse', 'Épaule, bras levés'])
 })
 
 test('partir d’un modèle crée des séances indépendantes, reliées au planning', () => {
@@ -61,9 +73,13 @@ test('propose d’abord le même geste avec un autre matériel', () => {
   const proposed = similarExercises('A1 Tirage vertical poitrine', EXERCISE_CATALOG).slice(0, 3)
   assert.ok(proposed.every((item) => movementOf(item.name) === 'Tirer vers le bas' && item.equipment !== 'Poulie'), names(proposed).join())
   assert.equal(new Set(proposed.map((item) => item.equipment)).size, 3)
-  assert.ok(!names(similarExercises('Pompes', EXERCISE_CATALOG, ['Développé couché barre'])).includes('Développé couché barre'))
+  assert.ok(!names(similarExercises('Pompes', EXERCISE_CATALOG, { excluded: ['Développé couché barre'] })).includes('Développé couché barre'))
   const own = { ...EXERCISE_CATALOG[0], name: 'Mon tirage', muscleGroup: 'Dos' }
   assert.ok(names(similarExercises('Mon tirage', [...EXERCISE_CATALOG, own])).includes('Rowing machine'))
+  const hinge = names(similarExercises('SDT roumain haltères', EXERCISE_CATALOG)).slice(0, 3)
+  assert.deepEqual(hinge, ['Soulevé de terre roumain barre', 'Soulevé de terre kettlebell', 'Soulevé de terre roumain élastique'])
+  const home = similarExercises('Développé couché machine', EXERCISE_CATALOG, { available: 'Haltères 2 à 12 kg, élastique' }).slice(0, 5)
+  assert.ok(home.every((item) => /^(Haltères|Élastique|Poids du corps)$/.test(item.equipment ?? '')), names(home).join())
   assert.deepEqual(similarExercises('Inconnu', EXERCISE_CATALOG), [])
 })
 
@@ -71,6 +87,7 @@ test('remplacer garde le superset et le nombre de séries, pas la charge', () =>
   const row = { exercise: 'A2 Pompes', sets: '5', reps: '20', rir: '', rest: '', load: '10', note: 'x', videoUrl: '' }
   const next = replaceRow(row, EXERCISE_CATALOG[0])
   assert.deepEqual([next.exercise, next.sets, next.reps, next.load], ['A2 Développé couché barre', '5', '6–8', ''])
+  assert.equal(replaceRow({ ...row, rir: '4' }, EXERCISE_CATALOG[0]).rir, '4')
   assert.deepEqual(exerciseCode('Mobilité hanches 90/90'), { code: '', name: 'Mobilité hanches 90/90' })
 })
 

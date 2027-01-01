@@ -17,8 +17,8 @@ export function SaveConflictDialog({ parts, onKeepMine, onTakeOther, onClose }: 
         <DialogHeader>
           <DialogTitle>Modifié aussi sur un autre écran</DialogTitle>
           <DialogDescription>
-            Rien n’a été enregistré ni perdu. Vous avez changé la même partie sur deux écrans : {list}. Laquelle garder ? Le reste est
-            réuni automatiquement.
+            Rien n’a été enregistré ni perdu. Vous avez changé la même partie sur deux écrans : {list}. Laquelle garder ? L’autre version de cette partie sera abandonnée. Le reste est réuni
+            automatiquement.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col gap-2 sm:flex-col">

@@ -17,14 +17,15 @@ export const MOVEMENTS = {
   'Tirer vers le bas': [
     'Traction pronation', 'Traction supination', 'Traction prise neutre', 'Traction assistée élastique', 'Traction excentrique', 'Tirage vertical poitrine',
     'Tirage vertical prise neutre', 'Tirage vertical élastique', 'Pull-over câble debout', 'Pull-over haltère',
+    'Suspension active à la barre',
   ],
   'Tirer vers soi': [
     'Tirage horizontal câble', 'Tirage horizontal élastique', 'Rowing machine', 'Rowing barre buste penché', 'Rowing barre Yates', 'Rowing haltère un bras',
     'Rowing haltères poitrine appuyée', 'Rowing kettlebell un bras', 'Rowing inversé aux sangles', 'Rowing inversé barre basse',
   ],
-  'Élever les bras sur le côté': ['Élévations latérales', 'Élévations latérales poulie', 'Élévations latérales élastique', 'Upright row barre'],
+  'Élever les bras sur le côté': ['Élévations latérales', 'Élévations latérales poulie', 'Élévations latérales élastique'],
   "Arrière de l'épaule": ['Oiseau haltères', 'Oiseau machine', 'Écarté arrière élastique', 'Face pull câble', 'Face pull élastique', 'Rotation externe élastique'],
-  'Hausser les épaules': ['Shrug barre', 'Shrug haltères'],
+  'Hausser les épaules': ['Shrug barre', 'Shrug haltères', 'Upright row barre'],
   'Plier les bras': [
     'Curl barre EZ', 'Curl haltères alternés', 'Curl marteau', 'Curl incliné haltères', 'Concentration curl', 'Curl poulie basse', 'Curl élastique',
     'Curl aux sangles', 'Curl au pupitre',
@@ -42,8 +43,9 @@ export const MOVEMENTS = {
     'Leg press unilatéral',
   ],
   'Tendre la jambe': ['Leg extension'],
+  'Soulever du sol': ['Soulevé de terre', 'Soulevé de terre trap bar'],
   'Basculer les hanches': [
-    'Soulevé de terre', 'Soulevé de terre trap bar', 'SDT roumain haltères', 'Soulevé de terre roumain barre', 'Soulevé de terre roumain une jambe',
+    'SDT roumain haltères', 'Soulevé de terre roumain barre', 'Soulevé de terre roumain une jambe',
     'Soulevé de terre kettlebell', 'Soulevé de terre roumain élastique', 'Good morning barre',
   ],
   'Monter le bassin': [
@@ -62,14 +64,14 @@ export const MOVEMENTS = {
   'Enrouler le buste': ['Crunch au sol', 'Crunch câble', 'Crunch inversé', 'Relevé de genoux suspendu', 'Relevé de jambes suspendu', 'Wheel rollout'],
   'Tourner le buste': ['Russian twist lesté', 'Rotation bûcheron élastique'],
   'Porter en marchant': ['Marche du fermier', 'Marche du fermier un bras'],
-  'Cardio facile': ['Marche rapide', 'Course Zone 2', 'Vélo allure facile', 'Rameur allure régulière'],
+  'Cardio facile': ['Marche rapide', 'Course Zone 2', 'Vélo allure facile', 'Rameur allure régulière', 'Montée de genoux sur place'],
   'Cardio intense': ['HIIT vélo / rameur', 'Fractionné en côte', 'Corde à sauter HIIT', 'Burpees', 'Mountain climbers'],
   'Mouvement explosif': ['Squat sauté', 'Swing kettlebell', 'Lancer de médecine-ball au sol'],
-  'Corps entier': ['Thruster haltères', 'Relevé turc kettlebell', "Marche de l'ours", 'Montée de genoux sur place'],
+  'Corps entier': ['Thruster haltères', 'Relevé turc kettlebell', "Marche de l'ours"],
   'Mobilité des hanches et des jambes': [
     'Mobilité cheville au mur', 'Mobilité hanches 90/90', 'Étirement fléchisseurs de hanche', 'Étirement ischio-jambiers', 'Étirement mollets au mur',
   ],
-  'Mobilité du dos et des épaules': ['Rotation thoracique à quatre pattes', 'Chat-vache', "Glissés d'épaules au mur", 'Étirement pectoraux au mur', 'Suspension active à la barre'],
+  'Mobilité du dos et des épaules': ['Rotation thoracique à quatre pattes', 'Chat-vache', "Glissés d'épaules au mur", 'Étirement pectoraux au mur'],
 } satisfies Record<string, string[]>
 
 export type Movement = keyof typeof MOVEMENTS
@@ -82,7 +84,8 @@ const NEAR: Partial<Record<Movement, Movement[]>> = {
   'Jambe par jambe': ['Squat sur deux jambes'],
   'Tendre la jambe': ['Jambe par jambe', 'Squat sur deux jambes'],
   'Écarter les bras': ['Pousser devant soi'],
-  'Basculer les hanches': ['Monter le bassin'],
+  'Basculer les hanches': ['Soulever du sol', 'Monter le bassin'],
+  'Soulever du sol': ['Basculer les hanches'],
   'Monter le bassin': ['Basculer les hanches'],
   'Plier la jambe': ['Basculer les hanches'],
   'Enrouler le buste': ['Gainage sans bouger'],
@@ -99,8 +102,9 @@ export function movementOf(name: string): Movement | null {
 /**
  * Exercices de la bibliothèque proches de `name`, les plus proches d'abord. À proximité égale, un matériel différent
  * passe devant : on remplace le plus souvent parce que le matériel manque ou qu'un geste gêne.
+ * `available` : matériel du client, en texte libre. Ce qu'il peut faire chez lui vient en premier.
  */
-export function similarExercises(name: string, library: LibraryExercise[], excluded: string[] = []): LibraryExercise[] {
+export function similarExercises(name: string, library: LibraryExercise[], { excluded = [], available = '' }: { excluded?: string[]; available?: string } = {}): LibraryExercise[] {
   const wanted = normalize(exerciseCode(name).name)
   const source = library.find((exercise) => normalize(exercise.name) === wanted)
   const movement = movementOf(name)
@@ -130,13 +134,32 @@ export function similarExercises(name: string, library: LibraryExercise[], exclu
       seen.set(key, turn + 1)
       return { ...item, turn }
     })
-    .sort((a, b) => a.rank - b.rank || a.turn - b.turn)
+    .map((item) => ({ ...item, missing: canDo(item.exercise, available) ? 0 : 1 }))
+    .sort((a, b) => (a.rank === 2 ? 1 : 0) - (b.rank === 2 ? 1 : 0) || a.missing - b.missing || a.rank - b.rank || a.turn - b.turn)
     .map((item) => item.exercise)
+}
+
+/** Vrai si tout le matériel de l'exercice est cité dans le texte du coach, ou si ce texte est vide. */
+function canDo(exercise: LibraryExercise, available: string): boolean {
+  const text = normalize(available)
+  if (text === '') return true
+  return (exercise.equipment ?? '').split('+').every((part) => {
+    const name = normalize(part).replace(/s$/, '')
+    if (name === '' || name === 'poids du corp') return true
+    // « Barre de traction » n'est pas une barre à charger.
+    return (name === 'barre' ? text.replaceAll('barre de traction', '') : text).includes(name)
+  })
+}
+
+/** Le plus de marge des deux : remplacer ne doit pas rendre la séance plus dure. */
+function easierRir(current: string, proposed: string): string {
+  const values = [current, proposed].map((text) => (/^\d+$/.test(text.trim()) ? Number(text) : null))
+  return values[0] !== null && (values[1] === null || values[0] > values[1]) ? current : proposed
 }
 
 /** Ligne remplacée : le repère de superset et le nombre de séries restent, la charge est à choisir de nouveau. */
 export function replaceRow(row: ProgramExerciseRow, exercise: LibraryExercise): ProgramExerciseRow {
   const next = rowFromLibrary(exercise)
   const { code } = exerciseCode(row.exercise)
-  return { ...next, exercise: code ? `${code} ${next.exercise}` : next.exercise, sets: (row.sets ?? '').trim() || next.sets }
+  return { ...next, exercise: code ? `${code} ${next.exercise}` : next.exercise, rir: easierRir(row.rir ?? '', next.rir), sets: (row.sets ?? '').trim() || next.sets }
 }

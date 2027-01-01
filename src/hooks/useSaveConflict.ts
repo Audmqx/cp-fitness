@@ -27,7 +27,7 @@ export function useSaveConflict<T extends object>() {
     const finish = (next: T) => {
       setConflict(null)
       rebase(next, theirs)
-      toast.info('Vos deux écrans sont réunis. Vérifiez, puis enregistrez de nouveau.', {
+      toast.info('Vos deux écrans sont réunis. Vérifiez avant d’enregistrer ou de publier.', {
         description: taken.length > 0 ? `Repris de l’autre écran : ${names(taken).join(', ')}.` : undefined,
         descriptionClassName: '!text-foreground/80',
         duration: 10_000,

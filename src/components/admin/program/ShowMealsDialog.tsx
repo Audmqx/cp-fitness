@@ -32,8 +32,8 @@ export function ShowMealsDialog({ onClose, onSave }: ShowMealsDialogProps) {
           <DialogTitle>Montrer ces repas au client ?</DialogTitle>
           <DialogDescription>
             Avant l’avis d’un juriste, ne montrez pas de repas personnalisé : ce conseil peut relever du métier de diététicien.
-            Sans les repas nouveaux ou modifiés, tout le reste est publié. Ces repas restent à l’écran : gardez-les ensuite en
-            brouillon pour ne pas les perdre. Un repas modifié disparaît aussi de l’espace du client.
+            Sans les repas nouveaux ou modifiés, tout le reste est publié et ces repas restent
+            dans votre brouillon. Un repas modifié disparaît aussi de l’espace du client.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

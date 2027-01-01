@@ -51,10 +51,10 @@ export function WorkoutHistoryTab({ clientId }: WorkoutHistoryTabProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">
               {log.sessionLabel ? `${log.sessionLabel} · ` : ''}
-              {new Date(log.performedAt).toLocaleString('fr-FR')}
+              {new Date(log.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
             </span>
             <span className="text-sm text-muted-foreground">
-              {log.durationMinutes != null ? `${log.durationMinutes} min` : '—'} · {log.totalSets} séries
+              {log.durationMinutes != null ? `${log.durationMinutes} min` : '—'} · {log.totalSets} {log.totalSets > 1 ? 'séries' : 'série'}
               {log.totalKg != null ? ` · ${log.totalKg} kg` : ''}
             </span>
           </div>

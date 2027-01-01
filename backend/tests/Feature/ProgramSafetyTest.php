@@ -104,7 +104,8 @@ class ProgramSafetyTest extends TestCase
         // Le bilan n'attend pas la publication.
         $this->assertSame('Courir 10 km', $this->client->program()->first()->data['objectives']['primary']);
 
-        $this->asCoach('PUT', $this->url('/program'), $this->program())->assertOk()->assertJsonPath('clientVersion', null);
+        $this->asCoach('PUT', $this->url('/program'), $this->program())->assertConflict();
+        $this->asCoach('PUT', $this->url('/program'), $this->program(['revision' => 2]))->assertOk()->assertJsonPath('clientVersion', null);
         $this->asClient('GET', '/program')->assertJsonPath('sessions.0.label', 'En préparation');
     }
 
@@ -113,7 +114,8 @@ class ProgramSafetyTest extends TestCase
         $this->asCoach('PUT', $this->url('/program'), $this->program(['sessions' => [$this->workout('Visible')]]))->assertOk();
         $this->asCoach('PUT', $this->url('/program'), $this->program(['sessions' => [], 'draft' => true]))->assertOk();
 
-        $this->asCoach('DELETE', $this->url('/draft'))->assertOk()
+        $this->asCoach('DELETE', $this->url('/draft?revision=1'))->assertConflict()->assertJsonPath('current.revision', 2);
+        $this->asCoach('DELETE', $this->url('/draft?revision=2'))->assertOk()
             ->assertJsonPath('program.sessions.0.label', 'Visible')
             ->assertJsonPath('clientVersion', null)
             ->assertJsonPath('revision', 3);
@@ -136,6 +138,21 @@ class ProgramSafetyTest extends TestCase
         $nutrition = $this->client->program()->first()->draft['nutrition'];
         $this->assertNull($nutrition['exampleDayNeeds']);
         $this->assertNull($nutrition['exampleDay']);
+    }
+
+    public function test_an_open_screen_cannot_bring_back_erased_health_data(): void
+    {
+        $this->consent(true);
+        $opened = $this->asCoach('GET', $this->url())->json();
+        $program = [...$opened['program'], 'revision' => $opened['revision']];
+        $program['healthAnamnesis']['injuries'] = 'entorse de test';
+
+        $this->consent(false);
+        $this->asCoach('PUT', $this->url('/program'), $program)->assertConflict();
+        // Même si l'accord est redonné entre-temps.
+        $this->consent(true);
+        $this->asCoach('PUT', $this->url('/program'), $program)->assertConflict();
+        $this->assertSame('', $this->client->program()->first()->data['healthAnamnesis']['injuries'] ?? '');
     }
 
     public function test_changing_the_email_cancels_the_old_invitation(): void

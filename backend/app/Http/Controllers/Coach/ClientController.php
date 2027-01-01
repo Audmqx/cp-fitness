@@ -127,7 +127,8 @@ class ClientController extends Controller
             $program = $client->program ?? $client->program()->make(['data' => ProgramDefaults::emptyData(), 'revision' => 0]);
 
             // Enregistré entre-temps sur un autre écran : au coach de choisir, rien n'est écrasé en silence.
-            if ($revision !== null && $revision !== $program->revision) {
+            // Une page d'avant la mise à jour du site n'envoie pas de version : elle ne doit pas publier un brouillon sans le savoir.
+            if ($revision === null ? $program->draft !== null : $revision !== $program->revision) {
                 return response()->json(['message' => 'Cette fiche a été modifiée sur un autre écran.', 'current' => $this->file($client)], 409);
             }
 
@@ -169,15 +170,22 @@ class ClientController extends Controller
     {
         $this->authorizeClient($request, $client);
 
-        DB::transaction(function () use ($client) {
-            $program = $client->program()->lockForUpdate()->first();
+        $revision = $request->validate(['revision' => ['required', 'integer']])['revision'];
+
+        return DB::transaction(function () use ($client, $revision) {
+            $client = Client::lockForUpdate()->findOrFail($client->id);
+            $program = $client->program;
+
+            if ($program && $program->revision !== (int) $revision) {
+                return response()->json(['message' => 'Ce brouillon a été modifié sur un autre écran.', 'current' => $this->file($client)], 409);
+            }
 
             if ($program?->draft !== null) {
                 $program->update(['draft' => null, 'revision' => $program->revision + 1]);
             }
-        });
 
-        return $this->show($request, $client->fresh());
+            return response()->json($this->file($client));
+        });
     }
 
     public function eraseHealthData(Request $request, Client $client)
@@ -186,8 +194,6 @@ class ClientController extends Controller
 
         DB::transaction(function () use ($client) {
             HealthData::erase(Client::lockForUpdate()->findOrFail($client->id));
-            // Un autre écran encore ouvert ne doit pas remettre ce qui vient d'être effacé.
-            $client->program()->increment('revision');
         });
 
         return $this->show($request, $client->fresh());

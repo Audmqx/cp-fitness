@@ -6,9 +6,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createTemplate } from '@/api/coachApi'
-import type { LibraryExercise } from '@/lib/library'
+import { hasExercise, type LibraryExercise } from '@/lib/library'
 import type { PlanData } from '@/lib/sessions'
-import { templateFromPlan } from '@/lib/templates'
+import { exerciseCode, templateFromPlan } from '@/lib/templates'
 
 interface SaveTemplateDialogProps {
   plan: PlanData
@@ -35,6 +35,8 @@ export function SaveTemplateDialog({ plan, library, onClose }: SaveTemplateDialo
   const titles = [
     ...plan.sessions.flatMap((session) => [session.label, ...session.blocks.filter((block) => keepTexts || !block.isText).map((block) => block.title)]),
     ...plan.phases.map((phase) => phase.label),
+    // Un nom écrit à la main peut contenir une précision sur le client.
+    ...plan.sessions.flatMap((session) => session.blocks.flatMap((block) => (block.isText ? [] : (block.rows ?? []).map((row) => row.exercise)))).filter((name) => !hasExercise(library, exerciseCode(name).name)),
   ].filter((text, index, list) => (text ?? '').trim() !== '' && list.indexOf(text) === index)
 
   async function save() {

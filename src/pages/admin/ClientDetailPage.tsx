@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Ellipsis } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -191,18 +191,22 @@ export function ClientDetailPage() {
     setAskMeals(false)
     setSaving(true)
     try {
-      const { program: data, healthConsent, ...file } = await saveProgram(
+      let result = await saveProgram(
         clientId,
         showMeals ? program : withMeals(program, unchangedMeals(program, shownProgram)),
         { revision, draft },
       )
-      setRevision(file.revision)
-      setClientVersion(file.clientVersion)
+      // Repas pas montrés : gardés en brouillon, pour ne pas dépendre de cette page ouverte.
+      const meals = showMeals ? null : await saveProgram(clientId, program, { revision: result.revision, draft: true }).catch(() => null)
+      result = meals ?? result
+      const { program: data, healthConsent } = result
+      setRevision(result.revision)
+      setClientVersion(result.clientVersion)
       const saved = normalizeProgram(data)
       setSavedProgram(saved)
       // Garder ce qui a été tapé pendant l'enregistrement.
       // Les repas non montrés restent à l'écran, comme modification non enregistrée.
-      const shown = showMeals ? saved : withMeals(saved, program.nutrition.meals)
+      const shown = showMeals || meals ? saved : withMeals(saved, program.nutrition.meals)
       setProgram((current) => (current === program ? shown : current))
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
@@ -212,7 +216,7 @@ export function ClientDetailPage() {
         : canPublish
           ? 'Publié : le client voit cette version.'
           : 'Programme enregistré.'
-      notifySaved(showMeals ? done : 'Publié. Le client ne voit pas les repas nouveaux ou modifiés.', healthConsent)
+      notifySaved(showMeals ? done : 'Publié, sans les repas nouveaux ou modifiés : le client ne les voit pas.', healthConsent)
     } catch (error) {
       const other = savedElsewhere<ClientFile>(error)
       if (!other) {
@@ -239,12 +243,20 @@ export function ClientDetailPage() {
   }
 
   async function handleDiscardDraft() {
-    if (!window.confirm('Revenir à la version que voit le client ? Votre brouillon sera effacé, séances, planning, phases et nutrition compris.')) return
+    if (!window.confirm('Revenir à la version que voit le client ? Vos changements dans les séances, le planning, les phases et la nutrition seront effacés.')) return
     try {
-      showFile(await discardDraft(clientId))
+      const typed = program
+      const file = await discardDraft(clientId, revision)
+      showFile(file)
+      // Bilan, santé et mesures pas encore enregistrés ne font pas partie du brouillon : les garder à l'écran.
+      if (typed) setProgram((current) => current && { ...typed, ...Object.fromEntries(VISIBLE.map((key) => [key, current[key]])) })
       toast.success('Brouillon effacé. Vous voyez la même version que le client.')
-    } catch {
-      toast.error('Le brouillon n’a pas été effacé. Réessayez.')
+    } catch (error) {
+      toast.error(
+        savedElsewhere(error)
+          ? 'Ce brouillon a changé sur un autre écran. Rechargez la page avant de l’effacer.'
+          : 'Le brouillon n’a pas été effacé. Réessayez.',
+      )
     }
   }
 
@@ -304,22 +316,24 @@ export function ClientDetailPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-        <div>
-          <h1 className="text-xl font-semibold">{client.name}</h1>
-          <p className="text-sm text-muted-foreground">{client.email ?? 'Pas encore activé'}</p>
+      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="min-w-0 flex-1 basis-40">
+          <h1 className="truncate text-xl font-semibold">{client.name}</h1>
+          {programDirty || profileDirty ? (
+            <p role="status" className="text-sm text-primary">
+              {programDirty ? 'Programme non enregistré' : 'Profil non enregistré'}
+            </p>
+          ) : (
+            <p className="truncate text-sm text-muted-foreground">{client.email ?? 'Pas encore activé'}</p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {programDirty || profileDirty ? (
-            <span role="status" className="text-xs text-primary">
-              {programDirty ? 'Programme non enregistré' : 'Profil non enregistré'}
-            </span>
-          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-11 sm:h-9" aria-label="Autres actions sur ce client">
-                Autres
-                <ChevronDown />
+              <Button variant="outline" size="sm" className="h-11 min-w-11 sm:h-9" aria-label="Autres actions sur ce client">
+                <Ellipsis className="sm:hidden" />
+                <span className="hidden sm:inline">Autres</span>
+                <ChevronDown className="hidden sm:block" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto">
@@ -346,15 +360,16 @@ export function ClientDetailPage() {
             {saving ? 'Enregistrement…' : canPublish ? 'Publier au client' : 'Enregistrer'}
           </Button>
         </div>
-        {clientVersion ? (
-          <p role="status" className="flex basis-full flex-wrap items-center gap-x-3 text-sm">
-            Brouillon : le client voit encore l’ancienne version.
-            <Button variant="link" className="h-11 px-0 sm:h-8" onClick={() => void handleDiscardDraft()}>
-              Revenir à sa version
-            </Button>
-          </p>
-        ) : null}
       </div>
+
+      {clientVersion ? (
+        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-lg border border-primary/40 bg-primary/10 px-3 text-sm">
+          Brouillon : le client voit encore l’ancienne version.
+          <Button variant="link" className="h-11 px-0 sm:h-8" onClick={() => void handleDiscardDraft()}>
+            Revenir à sa version
+          </Button>
+        </p>
+      ) : null}
 
       {conflict ? <SaveConflictDialog parts={conflict.parts} onKeepMine={conflict.keepMine} onTakeOther={conflict.takeOther} onClose={cancel} /> : null}
 

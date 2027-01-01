@@ -83,6 +83,8 @@ class HealthData
             $program->update([
                 'data' => self::without($program->data ?? []),
                 'draft' => $program->draft === null ? null : Arr::only(self::without($program->workingData()), ClientProgram::DRAFT_KEYS),
+                // Un écran du coach resté ouvert ne doit pas remettre ce qui vient d'être effacé.
+                'revision' => $program->revision + 1,
             ]);
         }
 

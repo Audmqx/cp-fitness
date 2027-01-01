@@ -1,10 +1,12 @@
 import type { ProgramData } from '@/api/coachApi'
 import { normalizeMeasureLog } from '@/lib/measures'
+import { withTexts } from '@/lib/sessions'
 import { withoutSessionLetters } from '@/lib/schedule'
 
 export function normalizeProgram(program: ProgramData): ProgramData {
   return {
     ...program,
+    sessions: withTexts(program.sessions),
     metabolism: {
       activityPro: program.metabolism?.activityPro ?? 'bureau',
       activitySport: program.metabolism?.activitySport ?? 's34',

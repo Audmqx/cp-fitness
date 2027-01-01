@@ -248,7 +248,7 @@ export function SessionPage() {
       clientUuid: crypto.randomUUID(),
       performedAt: new Date(finishedAt).toISOString(),
       sessionId: selectedSession?.id ?? null,
-      sessionLabel: selectedSession?.label.trim().slice(0, 255) || null,
+      sessionLabel: (selectedSession?.label ?? '').trim().slice(0, 255) || null,
       durationMinutes: sessionStartAt ? sessionMinutes(sessionStartAt, finishedAt) : null,
       sets,
       planned: selectedSession ? plannedExercises(selectedSession) : [],

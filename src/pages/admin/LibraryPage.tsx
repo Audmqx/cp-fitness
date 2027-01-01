@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { fetchLibrary, savedElsewhere, saveLibrary, type LibraryData } from '@/api/coachApi'
 import { useSaveConflict } from '@/hooks/useSaveConflict'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { mergeChanges } from '@/lib/merge-changes'
 
 export function LibraryPage() {
   const [library, setLibrary] = useState<LibraryData | null>(null)
@@ -65,7 +66,8 @@ export function LibraryPage() {
         theirs: other,
         labels: { exercises: 'Exercices', foods: 'Aliments' },
         rebase: (next, latest) => {
-          setLibrary(next)
+          // Garder ce qui a été tapé pendant l'enregistrement.
+          setLibrary((current) => (current ? mergeChanges(library, current, next).merged : next))
           setSavedLibrary(latest)
         },
       })

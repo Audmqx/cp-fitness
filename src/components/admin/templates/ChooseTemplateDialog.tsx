@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { LimitsNote } from '@/components/admin/program/LimitsNote'
 import { LoadError } from '@/components/LoadError'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { fetchTemplates } from '@/api/coachApi'
 import { templateSummary } from '@/components/admin/templates/template-summary'
+import type { Limit } from '@/lib/limits'
 import type { PlanData } from '@/lib/sessions'
 import { STARTER_TEMPLATES } from '@/lib/starter-templates'
 import { planFromTemplate, type TemplateContent } from '@/lib/templates'
@@ -12,11 +14,12 @@ import { cn } from '@/lib/utils'
 interface ChooseTemplateDialogProps {
   /** Le client a déjà un programme : proposer de le garder. */
   hasProgram: boolean
+  limits: Limit[]
   onClose: () => void
   onUse: (plan: PlanData, mode: 'replace' | 'append') => void
 }
 
-export function ChooseTemplateDialog({ hasProgram, onClose, onUse }: ChooseTemplateDialogProps) {
+export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: ChooseTemplateDialogProps) {
   const [mine, setMine] = useState<TemplateContent[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -74,7 +77,8 @@ export function ChooseTemplateDialog({ hasProgram, onClose, onUse }: ChooseTempl
             Séances, planning et phases se remplissent. Vous adaptez ensuite : rien n’est montré au client avant que vous publiiez.
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-1 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-1">
+        <LimitsNote limits={limits} />
+        <div className="-mx-1 flex max-h-[42vh] flex-col gap-4 overflow-y-auto px-1">
           {failed ? (
             <LoadError
               message="Vos modèles n’ont pas pu se charger."
@@ -92,10 +96,10 @@ export function ChooseTemplateDialog({ hasProgram, onClose, onUse }: ChooseTempl
         </div>
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button className="h-11 w-full" disabled={!chosen} onClick={() => use('replace')}>
-            {hasProgram ? 'Remplacer le programme actuel' : 'Utiliser ce modèle'}
+            {!chosen ? 'Choisissez un modèle' : hasProgram ? 'Remplacer le programme actuel' : 'Utiliser ce modèle'}
           </Button>
-          {hasProgram ? (
-            <Button variant="outline" className="h-11 w-full" disabled={!chosen} onClick={() => use('append')}>
+          {hasProgram && chosen ? (
+            <Button variant="outline" className="h-11 w-full" onClick={() => use('append')}>
               Ajouter seulement ses séances à la suite
             </Button>
           ) : null}

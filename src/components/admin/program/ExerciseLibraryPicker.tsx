@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ExerciseFilters } from '@/components/admin/library/ExerciseFilters'
 import { ExerciseOption } from '@/components/admin/library/ExerciseOption'
+import { LimitsNote } from '@/components/admin/program/LimitsNote'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,15 +12,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import type { Limit } from '@/lib/limits'
 import { equipmentOptions, searchExercises, type LibraryExercise } from '@/lib/library'
 
 interface ExerciseLibraryPickerProps {
   exercises: LibraryExercise[]
+  limits: Limit[]
   onClose: () => void
   onAdd: (exercises: LibraryExercise[]) => void
 }
 
-export function ExerciseLibraryPicker({ exercises, onClose, onAdd }: ExerciseLibraryPickerProps) {
+export function ExerciseLibraryPicker({ exercises, limits, onClose, onAdd }: ExerciseLibraryPickerProps) {
   const [query, setQuery] = useState('')
   const [equipment, setEquipment] = useState('')
   const [selected, setSelected] = useState<LibraryExercise[]>([])
@@ -37,6 +40,8 @@ export function ExerciseLibraryPicker({ exercises, onClose, onAdd }: ExerciseLib
           <DialogTitle>Choisir dans la bibliothèque</DialogTitle>
           <DialogDescription>Les exercices s’ajoutent au bloc dans l’ordre où vous les choisissez.</DialogDescription>
         </DialogHeader>
+
+        <LimitsNote limits={limits} />
 
         {isEmpty ? (
           <p className="text-sm text-muted-foreground">

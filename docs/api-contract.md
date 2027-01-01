@@ -28,7 +28,7 @@ client_programs
   id, client_id (FK clients.id, unique — relation 1:1),
   data JSON,  -- voir "Forme de program_data" ci-dessous ; sessions, phases, weeklySchedule et nutrition : version vue par le client
   draft JSON nullable,  -- { sessions, phases, weeklySchedule, nutrition } préparés par le coach, pas encore publiés
-  revision int default 0,  -- +1 à chaque enregistrement du coach
+  revision int default 0,  -- +1 à chaque enregistrement du coach et à chaque effacement des données de santé
   timestamps
 
 program_templates  -- programmes types du coach, sans donnée de client
@@ -133,8 +133,8 @@ Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients/{id}` → `{client,program,revision,clientVersion}` ; `program` = dossier avec le brouillon s'il y en a un ; `clientVersion` = `{sessions,phases,weeklySchedule,nutrition}` vus par le client tant qu'un brouillon attend, sinon `null`
 - `PUT /api/coach/clients/{id}` → met à jour les champs de profil envoyés (le front n'envoie que les champs modifiés) ; changer `email` annule l'invitation et le lien « mot de passe oublié » en attente
 - `DELETE /api/coach/clients/{id}`
-- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data..., revision?, draft? }` → remplace tout le document (sauvegarde globale). `revision` différente de celle enregistrée : 409 `{message,current}` (`current` comme `GET /api/coach/clients/{id}`), rien n'est écrit ; absente (page ouverte avant une mise à jour) : pas de contrôle. `draft: true` : sessions, phases, weeklySchedule et nutrition restent en brouillon, le reste du dossier est enregistré ; sinon tout est publié et le brouillon disparaît. Réponse : le document enregistré, plus `revision`, `clientVersion` et `healthConsent` à jour (l'accord a pu être retiré pendant la saisie). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
-- `DELETE /api/coach/clients/{id}/draft` → abandonne le brouillon, renvoie comme `GET /api/coach/clients/{id}`
+- `PUT /api/coach/clients/{id}/program` `{ ...forme program_data..., revision?, draft? }` → remplace tout le document (sauvegarde globale). `revision` différente de celle enregistrée : 409 `{message,current}` (`current` comme `GET /api/coach/clients/{id}`), rien n'est écrit ; absente (page ouverte avant une mise à jour) : 409 seulement si un brouillon attend. `draft: true` : sessions, phases, weeklySchedule et nutrition restent en brouillon, le reste du dossier est enregistré ; sinon tout est publié et le brouillon disparaît. Réponse : le document enregistré, plus `revision`, `clientVersion` et `healthConsent` à jour (l'accord a pu être retiré pendant la saisie). La facturation se fait dans Abby : une clé `invoice` envoyée est ignorée
+- `DELETE /api/coach/clients/{id}/draft?revision=` → 409 si la version n'est plus la bonne ; abandonne le brouillon, renvoie comme `GET /api/coach/clients/{id}`
 - `DELETE /api/coach/clients/{id}/health-data` → efface les données de santé, brouillon compris, renvoie comme `GET /api/coach/clients/{id}`
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)

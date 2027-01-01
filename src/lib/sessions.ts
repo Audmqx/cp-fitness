@@ -1,6 +1,20 @@
 import type { ProgramData, ProgramSession } from '@/api/coachApi'
 import { linkedSession } from './today.ts'
 
+/** Le serveur renvoie null pour un texte vidé : les écrans attendent du texte. */
+export function withTexts(sessions: ProgramSession[] | null | undefined): ProgramSession[] {
+  const texts = <T extends object>(item: T): T => Object.fromEntries(Object.entries(item).map(([key, value]) => [key, value ?? ''])) as T
+  return (sessions ?? []).map((session) => ({
+    ...texts(session),
+    blocks: (session.blocks ?? []).map((block) => ({
+      ...block,
+      title: block.title ?? '',
+      ...(block.rows ? { rows: block.rows.map(texts) } : {}),
+      ...(block.lines ? { lines: block.lines.map((line) => line ?? '') } : {}),
+    })),
+  }))
+}
+
 /** Ce qui fait un programme, sans rien de personnel : commun aux clients et aux modèles. */
 export type PlanData = Pick<ProgramData, 'sessions' | 'phases' | 'weeklySchedule'>
 
@@ -62,7 +76,7 @@ export function copySchedule(schedule: Schedule, added: ProgramSession[], result
     const source = linkedSession({ ...item, sessionId }, added)
     const index = source ? added.indexOf(source) : -1
     if (index < 0) return item
-    const description = (item.description ?? '').trim() === added[index].label.trim() ? copies[index].label : item.description
+    const description = (item.description ?? '').trim() === (added[index].label ?? '').trim() ? copies[index].label : item.description
     return { ...item, description, sessionId: copies[index].id }
   })
 }

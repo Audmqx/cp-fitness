@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
+import { mergeChanges } from '@/lib/merge-changes'
 import { isMinor } from '@/lib/minors'
 import { HEALTH_TAGS, SMOKING_OPTIONS } from '@/lib/protocols'
 
@@ -47,6 +48,14 @@ export function ProfileTab({
 }: ProfileTabProps) {
   const [form, setForm] = useState(() => formFromClient(client))
   const dirty = JSON.stringify(form) !== JSON.stringify(formFromClient(client))
+
+  // Fiche relue (autre écran, brouillon abandonné) : les champs pas touchés ici prennent la nouvelle valeur.
+  const shownClient = useRef(client)
+  useEffect(() => {
+    const before = formFromClient(shownClient.current)
+    shownClient.current = client
+    setForm((current) => mergeChanges(before, current, formFromClient(client)).merged)
+  }, [client])
 
   // Données de santé effacées : ne pas laisser l'ancien poids et l'ancienne taille à l'écran.
   useEffect(() => {
@@ -318,7 +327,7 @@ export function ProfileTab({
           </Button>
         ) : null}
         <p className="mt-3 text-xs text-muted-foreground">
-          Pas de suite après le bilan ? Supprimez la fiche entière avec « Autres », « Supprimer ce client », en haut, au plus tard 3 mois après l’appel.
+          Pas de suite après le bilan ? Supprimez la fiche entière avec « Supprimer ce client », dans le menu en haut, au plus tard 3 mois après l’appel.
         </p>
       </section>
     </div>

@@ -21,7 +21,7 @@ interface ReplaceExerciseDialogProps {
 const PROPOSED = 3
 
 export function ReplaceExerciseDialog({ exercise, library, others, limits, onClose, onChoose }: ReplaceExerciseDialogProps) {
-  const similar = similarExercises(exercise, library, others)
+  const similar = similarExercises(exercise, library, { excluded: others, available: limits.find(({ label }) => label === 'Matériel')?.text })
   const [searching, setSearching] = useState(similar.length === 0)
   const [limit, setLimit] = useState(PROPOSED)
   const [query, setQuery] = useState('')

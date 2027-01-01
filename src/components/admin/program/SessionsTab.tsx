@@ -86,7 +86,7 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }:
   const dialogs = (
     <>
       {dialog === 'copy' && clientId !== undefined ? <CopySessionsDialog clientId={clientId} onClose={close} onCopy={copyFromClient} /> : null}
-      {dialog === 'template' ? <ChooseTemplateDialog hasProgram={hasPlan(program)} onClose={close} onUse={applyTemplate} /> : null}
+      {dialog === 'template' ? <ChooseTemplateDialog limits={limits} hasProgram={hasPlan(program)} onClose={close} onUse={applyTemplate} /> : null}
       {dialog === 'save' ? <SaveTemplateDialog plan={program} library={library.exercises ?? []} onClose={close} /> : null}
     </>
   )
@@ -149,27 +149,27 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }:
             key={session.id}
             type="button"
             variant={index === clampedIndex ? 'default' : 'outline'}
-            size="sm"
+            size="sm" className="h-11 sm:h-7"
             onClick={() => setActiveIndex(index)}
           >
             {session.label || 'Séance sans nom'}
           </Button>
         ))}
-        <Button variant="outline" size="sm" onClick={addSession}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={addSession}>
           + Séance
         </Button>
       </div>
       {clientId === undefined ? null : (
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setDialog('template')}>
+          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('template')}>
             <LayoutTemplate />
             Partir d’un modèle
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setDialog('copy')}>
+          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('copy')}>
             <Copy />
             Copier depuis un autre client
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setDialog('save')}>
+          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('save')}>
             <BookmarkPlus />
             Garder comme modèle
           </Button>
@@ -191,22 +191,22 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }:
                 onChange={(event) => updateSession(clampedIndex, { subtitle: event.target.value })}
               />
             </div>
-            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => moveSession(clampedIndex, -1)} disabled={clampedIndex === 0}>
+            <Button aria-label="Monter" variant="outline" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => moveSession(clampedIndex, -1)} disabled={clampedIndex === 0}>
               <ArrowUp />
             </Button>
             <Button
               aria-label="Descendre"
               variant="outline"
-              size="icon-sm"
+              size="icon-sm" className="size-11 shrink-0 sm:size-7"
               onClick={() => moveSession(clampedIndex, 1)}
               disabled={clampedIndex === sessions.length - 1}
             >
               <ArrowDown />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => duplicateSession(active)}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => duplicateSession(active)}>
               Dupliquer
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => deleteSession(active)}>
+            <Button variant="destructive" size="sm" className="h-11 sm:h-7" onClick={() => deleteSession(active)}>
               Supprimer la séance
             </Button>
           </div>
@@ -258,13 +258,13 @@ function BlocksEditor({ blocks, library, limits, onChange }: BlocksEditorProps) 
               <Label>Titre du bloc</Label>
               <Input value={block.title} onChange={(event) => update(index, { title: event.target.value })} />
             </div>
-            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
+            <Button aria-label="Monter" variant="outline" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => move(index, -1)} disabled={index === 0}>
               <ArrowUp />
             </Button>
-            <Button aria-label="Descendre" variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === blocks.length - 1}>
+            <Button aria-label="Descendre" variant="outline" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => move(index, 1)} disabled={index === blocks.length - 1}>
               <ArrowDown />
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => remove(index)}>
+            <Button variant="destructive" size="sm" className="h-11 sm:h-7" onClick={() => remove(index)}>
               Supprimer le bloc
             </Button>
           </div>
@@ -278,10 +278,10 @@ function BlocksEditor({ blocks, library, limits, onChange }: BlocksEditorProps) 
       ))}
 
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => onChange([...blocks, { title: 'Nouveau bloc', isText: false, rows: [{ ...emptyRow }] }])}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => onChange([...blocks, { title: 'Nouveau bloc', isText: false, rows: [{ ...emptyRow }] }])}>
           + Bloc exercices
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onChange([...blocks, { title: 'Notes', isText: true, lines: [''] }])}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => onChange([...blocks, { title: 'Notes', isText: true, lines: [''] }])}>
           + Bloc texte
         </Button>
       </div>
@@ -295,6 +295,7 @@ function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (line
   }
 
   function remove(index: number) {
+    if (lines[index].trim() && !window.confirm(`Effacer « ${lines[index]} » ?`)) return
     onChange(lines.filter((_, i) => i !== index))
   }
 
@@ -303,12 +304,12 @@ function TextLinesEditor({ lines, onChange }: { lines: string[]; onChange: (line
       {lines.map((line, index) => (
         <div key={index} className="flex items-center gap-2">
           <Input value={line} onChange={(event) => update(index, event.target.value)} />
-          <Button aria-label="Supprimer" variant="destructive" size="icon-sm" onClick={() => remove(index)}>
+          <Button aria-label="Supprimer" variant="destructive" size="icon-sm" className="size-11 shrink-0 sm:size-7" onClick={() => remove(index)}>
             <X />
           </Button>
         </div>
       ))}
-      <Button variant="outline" size="sm" onClick={() => onChange([...lines, ''])} className="self-start">
+      <Button variant="outline" size="sm" onClick={() => onChange([...lines, ''])} className="h-11 self-start sm:h-7">
         + Ligne
       </Button>
     </div>
@@ -361,16 +362,18 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
   }
 
   function remove(index: number) {
+    const name = rows[index].exercise?.trim()
+    if (name && !window.confirm(`Retirer « ${name} » de la séance ?`)) return
     onChange(rows.filter((_, i) => i !== index))
   }
 
   function rowActions(row: ProgramExerciseRow, index: number) {
     return (
-      <div className="flex gap-1">
+      <div className="flex gap-3 sm:gap-1">
         {row.exercise?.trim() ? (
           <Button
             variant="outline"
-            size="sm"
+            size="sm" className="h-11 sm:h-7"
             aria-label={`Remplacer ${row.exercise}`}
             title="Remplacer par un exercice proche"
             onClick={() => void openLibrary(() => setReplacing(index))}
@@ -381,7 +384,7 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
         ) : null}
         <Button
           variant="destructive"
-          size="icon-sm"
+          size="icon-sm" className="size-11 shrink-0 sm:size-7"
           aria-label="Supprimer l'exercice"
           onClick={() => remove(index)}
         >
@@ -390,7 +393,7 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
         {library.exercises && row.exercise.trim() && !hasExercise(library.exercises, row.exercise) ? (
           <Button
             variant="outline"
-            size="icon-sm"
+            size="icon-sm" className="size-11 shrink-0 sm:size-7"
             disabled={library.saving}
             aria-label="Ajouter à la bibliothèque"
             title="Ajouter à la bibliothèque"
@@ -448,11 +451,11 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
         </Table>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => void openLibrary(() => setPickerOpen(true))}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => void openLibrary(() => setPickerOpen(true))}>
           <Library />
           Choisir dans la bibliothèque
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onChange([...rows, { ...emptyRow }])}>
+        <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => onChange([...rows, { ...emptyRow }])}>
           + Ligne vide
         </Button>
       </div>
@@ -472,6 +475,7 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
       {pickerOpen && library.exercises ? (
         <ExerciseLibraryPicker
           exercises={library.exercises}
+          limits={limits}
           onClose={() => setPickerOpen(false)}
           onAdd={(exercises) => {
             onChange(addRows(rows, exercises.map(rowFromLibrary)))

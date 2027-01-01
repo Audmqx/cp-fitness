@@ -299,8 +299,8 @@ export async function saveProgram(id: number, program: ProgramData, { revision, 
 }
 
 /** Abandonne le brouillon et repart de ce que voit le client. */
-export async function discardDraft(id: number) {
-  const { data } = await coachApi.delete<ClientFile>(`/coach/clients/${id}/draft`)
+export async function discardDraft(id: number, revision: number) {
+  const { data } = await coachApi.delete<ClientFile>(`/coach/clients/${id}/draft`, { params: { revision } })
   return data
 }
 

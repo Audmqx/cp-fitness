@@ -76,7 +76,7 @@ export const STARTER_TEMPLATES: TemplateContent[] = [
   template(
     'Débutant, 3 jours',
     'Débutant',
-    'Tout le corps, trois fois par semaine, un jour de repos entre les séances.',
+    'Tout le corps, trois fois par semaine, en salle avec haltères, poulie et presse. Un jour de repos entre les séances.',
     ['Lundi', 'Mercredi', 'Vendredi'],
     [
       session('1', 'Corps entier 1', 'Squat et poussée', [['Mobilité cheville au mur', { sets: '1' }]], [
@@ -104,32 +104,32 @@ export const STARTER_TEMPLATES: TemplateContent[] = [
   template(
     'Maison, sans matériel',
     'Débutant',
-    'Trois séances au poids du corps. Il faut seulement un mur, une chaise stable et un peu de place.',
+    'Trois séances au poids du corps. Il faut seulement un mur, une chaise stable et un peu de place. Sans matériel, le dos travaille peu en tirage : ajouter un tirage à l’élastique dès que possible.',
     ['Lundi', 'Mercredi', 'Vendredi'],
     [
       session('1', 'Maison 1', 'Jambes et poussée', [['Mobilité cheville au mur', { sets: '1' }]], [
-        ['Squat au poids du corps'],
-        ['Pompes mains surélevées'],
-        ['Pont fessier'],
-        ['Planche ventrale', { reps: '20 s' }],
+        ['Squat au poids du corps', easy],
+        ['Pompes mains surélevées', easy],
+        ['Pont fessier', easy],
+        ['Planche ventrale', { sets: '2', reps: '20 s' }],
       ], [['Étirement pectoraux au mur', { sets: '1' }]]),
       session('2', 'Maison 2', 'Une jambe après l’autre et dos', [['Chat-vache', { sets: '1' }]], [
-        ['Fente statique'],
-        ['Superman au sol'],
-        ['Extension mollets une jambe'],
-        ['Gainage dynamique (Dead bug)'],
+        ['Fente statique', easy],
+        ['Superman au sol', { sets: '2' }],
+        ['Extension mollets une jambe', easy],
+        ['Gainage dynamique (Dead bug)', { sets: '2' }],
       ], [['Étirement mollets au mur', { sets: '1' }]]),
       session('3', 'Maison 3', 'Corps entier', [['Mobilité hanches 90/90', { sets: '1' }]], [
-        ['Fentes arrière'],
-        ['Pompes sur les genoux'],
-        ['Pont fessier une jambe'],
-        ['Bird dog'],
+        ['Fentes arrière', easy],
+        ['Pompes sur les genoux', easy],
+        ['Pont fessier une jambe', easy],
+        ['Bird dog', { sets: '2' }],
         ['Chaise contre un mur', { sets: '2' }],
       ], [['Étirement fléchisseurs de hanche', { sets: '1' }]]),
     ],
     [
       phase('Apprendre les gestes', 2, 'Gestes lents, amplitude confortable.', 55),
-      phase('Progresser', 4, 'Ajouter une ou deux répétitions par série, puis choisir une version plus difficile.', 65, GREEN),
+      phase('Progresser', 4, 'Passer à trois séries, ajouter une ou deux répétitions, puis choisir une version plus difficile.', 65, GREEN),
     ],
   ),
   template(
@@ -173,7 +173,7 @@ export const STARTER_TEMPLATES: TemplateContent[] = [
   template(
     'Reprise en douceur',
     'Débutant',
-    'Deux séances courtes et de la marche, après une longue pause. Après une blessure ou une maladie, l’avis d’un médecin vient d’abord.',
+    'Deux séances courtes et une marche, après une longue pause. Il faut une chaise et une marche stables, un mur, un élastique et un point d’attache solide en hauteur. Après une blessure ou une maladie, l’avis d’un médecin vient d’abord.',
     ['Mardi', 'Vendredi', 'Dimanche'],
     [
       session('1', 'Reprise 1', 'Bouger tout le corps', [['Chat-vache', { sets: '1' }]], [
@@ -198,14 +198,14 @@ export const STARTER_TEMPLATES: TemplateContent[] = [
   template(
     'Extérieur',
     'Intermédiaire',
-    'Trois séances dehors, avec un banc ou une marche et un élastique.',
+    'Trois séances dehors, avec un banc ou une marche stable, un élastique, des points d’attache solides (dont un en hauteur) et un mur.',
     ['Lundi', 'Mercredi', 'Samedi'],
     [
-      session('1', 'Parc 1', 'Jambes et poussée', [['Mobilité cheville au mur', { sets: '1' }]], [
+      session('1', 'Parc 1', 'Jambes, poussée et tirage', [['Mobilité cheville au mur', { sets: '1' }]], [
         ['Montée sur banc'],
         ['Pompes'],
         ['Squat élastique'],
-        ['Dips sur banc', { sets: '2' }],
+        ['Tirage vertical élastique'],
         ["Planche touches d'épaules"],
       ], [['Étirement pectoraux au mur', { sets: '1' }]]),
       session('2', 'Parc 2', 'Dos et hanches', [["Glissés d'épaules au mur", { sets: '1' }]], [

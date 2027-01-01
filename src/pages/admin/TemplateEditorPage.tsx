@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { fetchTemplates, savedElsewhere, updateTemplate } from '@/api/coachApi'
 import { useSaveConflict } from '@/hooks/useSaveConflict'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { mergeChanges } from '@/lib/merge-changes'
+import { withTexts } from '@/lib/sessions'
 import type { ProgramTemplate, TemplateContent } from '@/lib/templates'
 
 const LABELS: Record<keyof TemplateContent, string> = {
@@ -27,7 +29,7 @@ const LABELS: Record<keyof TemplateContent, string> = {
 
 /** Version enregistrée, à part : elle change à chaque enregistrement sans être une saisie. */
 function contentOf({ name, description, level, sessions, phases, weeklySchedule }: ProgramTemplate): TemplateContent {
-  return { name, description: description ?? '', level: level ?? '', sessions, phases, weeklySchedule }
+  return { name, description: description ?? '', level: level ?? '', sessions: withTexts(sessions), phases, weeklySchedule }
 }
 
 export function TemplateEditorPage() {
@@ -90,7 +92,8 @@ export function TemplateEditorPage() {
         theirs: contentOf(other),
         labels: LABELS,
         rebase: (next, latest) => {
-          setTemplate(next)
+          // Garder ce qui a été tapé pendant l'enregistrement.
+          setTemplate((current) => (current ? mergeChanges(template, current, next).merged : next))
           setSaved(latest)
           setRevision(other.revision)
         },
