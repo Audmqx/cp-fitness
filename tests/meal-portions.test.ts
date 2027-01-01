@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FOOD_CATALOG } from '../src/lib/food-catalog.ts'
-import { adaptedDay, dayNeeds, NUTRITION, quantityGrams } from '../src/lib/meal-portions.ts'
+import { adaptedDay, dayNeeds, kcalRange, NUTRITION, quantityGrams } from '../src/lib/meal-portions.ts'
 import { exampleDay, RECIPES } from '../src/lib/meals.ts'
+import { calculateBmr } from '../src/lib/protocols.ts'
 
 const days = Array.from({ length: 14 }, (_, day) => exampleDay(day).map(({ recipe }) => recipe))
 const profile = { sex: 'Homme', weightKg: 75, heightCm: 178, age: 30, healthTags: [] as string[] }
@@ -75,5 +76,30 @@ test('perte de poids avec peu de calories : jamais plus de 15 % au-dessus de la 
   for (const day of days) {
     const { total } = adaptedDay(day, { kcal: 1450, protein: 110 })
     assert.ok(total.kcal < 1450 * 1.15, `${total.kcal}`)
+  }
+})
+
+test('calories en plus ou en moins : dans les limites, conseillé par défaut', () => {
+  const settings = { activity, proteinPerKg: 1.8 }
+  const kcal = (goal: 'perte' | 'masse', kcalAdjust: number, who = profile) => dayNeeds(who, goal, { ...settings, kcalAdjust })?.kcal
+  assert.deepEqual(kcalRange(profile, 'masse', settings), { maintenance: 2300, advised: 2550, min: 2400, max: 2750 })
+  assert.deepEqual(kcalRange(profile, 'perte', settings), { maintenance: 2300, advised: 1900, min: 1750, max: 2200 })
+  assert.equal(kcal('masse', 100), 2650)
+  assert.equal(kcal('perte', -100), 1800)
+  assert.equal(kcal('masse', 9000), 2750)
+  assert.equal(dayNeeds(profile, 'masse', settings)?.kcal, 2550, 'réglage enregistré avant cet ajout')
+  assert.equal(kcal('perte', -9000), 1750)
+  assert.equal(kcal('perte', 9000), 2200)
+})
+
+test('une sèche accélérée ne descend jamais sous le métabolisme de base', () => {
+  for (const sex of ['Homme', 'Femme']) {
+    for (let weightKg = 55; weightKg <= 130; weightKg += 5) {
+      for (const sport of ['s0', 's12', 's34', 's56']) {
+        const who = { ...profile, sex, weightKg, heightCm: 168 }
+        const needs = dayNeeds(who, 'perte', { activity: { ...activity, sport }, proteinPerKg: 1.8, kcalAdjust: -9000 })
+        if (needs) assert.ok(needs.kcal >= calculateBmr(who)!, `${sex} ${weightKg} ${sport}`)
+      }
+    }
   }
 })

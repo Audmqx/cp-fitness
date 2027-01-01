@@ -1,4 +1,4 @@
-import { energyBlocker, energyEstimates, napMultiplier, proteinGramsPerDay, type EnergyProfile } from './protocols.ts'
+import { calculateBmr, energyEstimates, napMultiplier, proteinGramsPerDay, type EnergyProfile } from './protocols.ts'
 import { allergensOf, recipeView, type MealGoal, type Recipe } from './meals.ts'
 
 /**
@@ -141,21 +141,54 @@ export interface DayNeeds {
 export interface ExampleDaySettings {
   activity: { pro: string; sport: string; neat: string }
   proteinPerKg: number
+  /** Kcal ajoutées (+) ou enlevées (−) au réglage conseillé. Absent : 0. */
+  kcalAdjust?: number
 }
 
 /** Poids retenu pour les protéines : plafonné au-delà d'un IMC de 30, comme dans proteinGramsPerDay. */
 export const proteinReferenceKg = (weightKg: number, heightCm: number) => Math.round(Math.min(weightKg, 30 * (heightCm / 100) ** 2))
 
-/** Milieu des fourchettes de l'outil « Besoins journaliers ». Null : aucune quantité adaptée possible pour cet objectif. */
-export function dayNeeds(profile: EnergyProfile, goal: MealGoal, { activity, proteinPerKg }: ExampleDaySettings): DayNeeds | null {
-  if (energyBlocker(profile) || !activity.pro || !activity.sport || !activity.neat) return null
+export const KCAL_STEP = 50
+/** Écart au maintien, en kcal par jour. Au-delà : surtout de la graisse en prise de masse, fatigue et perte de muscle en sèche. */
+const GAP_MIN = 100
+const SURPLUS_MAX = 500
+const SURPLUS_MAX_SHARE = 0.2
+const DEFICIT_MAX_SHARE = 0.25
+
+export interface KcalRange {
+  maintenance: number
+  /** Réglage conseillé : milieu des fourchettes de l'outil « Besoins journaliers ». */
+  advised: number
+  min: number
+  max: number
+}
+
+const downToStep = (kcal: number) => Math.floor(kcal / KCAL_STEP) * KCAL_STEP
+const upToStep = (kcal: number) => Math.ceil(kcal / KCAL_STEP) * KCAL_STEP
+
+/** Calories possibles pour cet objectif. Null : aucune quantité adaptée possible. Une sèche reste au-dessus du métabolisme de base. */
+export function kcalRange(profile: EnergyProfile, goal: MealGoal, { activity }: Pick<ExampleDaySettings, 'activity'>): KcalRange | null {
+  const bmr = calculateBmr(profile)
+  if (bmr === null || !activity.pro || !activity.sport || !activity.neat) return null
   const estimates = energyEstimates(profile, napMultiplier(activity.pro, activity.sport, activity.neat))
   const range = goal === 'masse' ? estimates?.surplus : estimates?.deficit
-  if (!range) return null
-  return {
-    kcal: Math.round((range[0] + range[1]) / 100) * 50,
-    protein: proteinGramsPerDay(profile.weightKg, profile.heightCm, proteinPerKg),
-  }
+  if (!estimates || !range) return null
+  const { maintenance } = estimates
+  const advised = Math.round((range[0] + range[1]) / 2 / KCAL_STEP) * KCAL_STEP
+  return goal === 'masse'
+    ? { maintenance, advised, min: maintenance + GAP_MIN, max: Math.max(advised, downToStep(maintenance + Math.min(SURPLUS_MAX, maintenance * SURPLUS_MAX_SHARE))) }
+    : { maintenance, advised, min: Math.min(advised, upToStep(Math.max(bmr, maintenance * (1 - DEFICIT_MAX_SHARE)))), max: maintenance - GAP_MIN }
+}
+
+/** Calories et protéines visées, avec les kcal ajoutées ou enlevées par le coach. Null : aucune quantité adaptée possible. */
+export function dayNeeds(profile: EnergyProfile, goal: MealGoal, settings: ExampleDaySettings): DayNeeds | null {
+  const range = kcalRange(profile, goal, settings)
+  return (
+    range && {
+      kcal: Math.min(range.max, Math.max(range.min, range.advised + (settings.kcalAdjust ?? 0))),
+      protein: proteinGramsPerDay(profile.weightKg, profile.heightCm, settings.proteinPerKg),
+    }
+  )
 }
 
 /** Ce qui est enregistré dans le dossier ; le client ne reçoit que kcal et protein. */
