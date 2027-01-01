@@ -79,7 +79,7 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, onChange }:
     onChange(mode === 'replace' ? plan : { sessions: appendSessions(sessions, plan.sessions, { keepPersonal: true }) })
     setActiveIndex(mode === 'replace' ? 0 : sessions.length)
     setDialog(null)
-    toast.success('Modèle ajouté. Relisez chaque séance et choisissez les charges, puis publiez.')
+    toast.success('Modèle ajouté. Relisez chaque séance et choisissez les charges et la date de début (onglet Phases), puis publiez.')
   }
 
   const close = () => setDialog(null)

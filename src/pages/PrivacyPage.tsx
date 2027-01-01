@@ -22,7 +22,7 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
-            programmes (séances, planning, phases, idées de repas), séances réalisées (avec ce qui était prévu ce jour-là), charges, notes et commentaires. Ces données servent à créer votre compte, à
+            programmes (date de début, séances, planning, phases, idées de repas), séances réalisées (avec ce qui était prévu ce jour-là), charges, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
@@ -138,6 +138,7 @@ export function PrivacyPage() {
             ferme la connexion : votre réponse est alors retirée à la prochaine ouverture du site et les séances en
             attente sont effacées 30 jours après leur date ;
           </li>
+          <li>si vous fermez l’aide à l’installation ou installez l’application, une marque sur l’appareil pour ne plus la montrer ;</li>
           <li>des fichiers du site mis en cache pour l’afficher plus vite.</li>
         </ul>
         <p>Ces éléments sont nécessaires au service et ne demandent pas de consentement.</p>

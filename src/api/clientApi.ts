@@ -18,6 +18,7 @@ export interface ClientProgramView {
   messagesOpen?: boolean
   sessions: ProgramSession[]
   // Les champs facultatifs sont absents d'un programme gardé hors ligne par une ancienne version.
+  startDate?: string | null
   phases?: ProgramData['phases']
   weeklySchedule?: ProgramData['weeklySchedule']
   nutrition?: Omit<ProgramData['nutrition'], 'macros' | 'exampleDayNeeds'> & {

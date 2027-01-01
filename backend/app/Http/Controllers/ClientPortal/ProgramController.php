@@ -34,6 +34,7 @@ class ProgramController extends Controller
             'messagesOpen' => $client->messagingClosed() === null,
             'sessions' => $data['sessions'] ?? [],
             // Liste volontairement fermée : le reste du dossier (antécédents, douleurs, bilans) reste chez le coach.
+            'startDate' => $data['startDate'] ?? null,
             'phases' => $data['phases'] ?? [],
             'weeklySchedule' => $data['weeklySchedule'] ?? [],
             'nutrition' => [
