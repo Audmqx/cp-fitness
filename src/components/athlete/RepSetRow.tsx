@@ -133,16 +133,13 @@ export function RepSetRow({ slotIndex, setCount, targetReps, done, draft, propos
             <p className="mt-2 text-xs text-muted-foreground">Indiquez vos répétitions pour valider la série.</p>
           ) : null}
           {noteOpen ? (
-            <>
-              <Input
-                className="mt-2 h-11"
-                aria-label={`Note de la série ${number}`}
-                placeholder="Note pour votre coach"
-                value={value.note}
-                onChange={(event) => onDraft({ ...value, note: event.target.value })}
-              />
-              {!healthConsent ? <p className="mt-1 text-xs text-muted-foreground">N’écrivez rien sur votre santé.</p> : null}
-            </>
+            <Input
+              className="mt-2 h-11"
+              aria-label={`Note de la série ${number}`}
+              placeholder={healthConsent ? 'Note pour votre coach' : 'Réglage, matériel, technique…'}
+              value={value.note}
+              onChange={(event) => onDraft({ ...value, note: event.target.value })}
+            />
           ) : null}
           {editing ? (
             <div className="mt-2 grid grid-cols-2 gap-2">

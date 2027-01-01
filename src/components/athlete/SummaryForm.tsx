@@ -103,7 +103,7 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
               Répondez Oui ou Non avant d’envoyer votre séance.
             </p>
           ) : null}
-          {!healthConsent || painPresent ? <PainAdvice /> : null}
+          {healthConsent && painPresent ? <PainAdvice /> : null}
           {healthConsent && painPresent ? (
             <Input
               className="h-11"
