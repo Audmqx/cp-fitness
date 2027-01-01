@@ -6,6 +6,7 @@ import { withoutSessionLetters } from '@/lib/schedule'
 export function normalizeProgram(program: ProgramData): ProgramData {
   return {
     ...program,
+    startDate: program.startDate ?? null,
     sessions: withTexts(program.sessions),
     metabolism: {
       activityPro: program.metabolism?.activityPro ?? 'bureau',

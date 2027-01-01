@@ -8,11 +8,14 @@ use App\Models\Message;
 use App\Models\WorkoutSessionLog;
 use App\Services\RequestAlerts;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class MessageController extends Controller
 {
     private const SILENT_DAYS = 7;
+
+    private const ENDING_DAYS = 7;
 
     public function index(Request $request, Client $client)
     {
@@ -106,6 +109,21 @@ class MessageController extends Controller
         $last = WorkoutSessionLog::whereIn('client_id', $clients->keys())->groupBy('client_id')
             ->selectRaw('client_id, max(performed_at) as last_at')->pluck('last_at', 'client_id');
         foreach ($clients as $client) {
+            if (($end = $this->programEnd($client)) && $end->lte(now('Europe/Paris')->addDays(self::ENDING_DAYS))) {
+                $items[] = [
+                    'type' => 'ending',
+                    'clientId' => $client->id,
+                    'clientName' => $client->name,
+                    'messageId' => null,
+                    'logId' => null,
+                    'text' => null,
+                    'zone' => null,
+                    'exercise' => null,
+                    'data' => null,
+                    'date' => $end->utc()->toJSON(),
+                ];
+            }
+
             $since = isset($last[$client->id]) ? now()->parse($last[$client->id]) : $client->activated_at;
             $hasSessions = ($client->program?->data['sessions'] ?? []) !== [];
             if ($hasSessions && $since && $since->lt(now()->subDays(self::SILENT_DAYS))) {
@@ -124,7 +142,7 @@ class MessageController extends Controller
             }
         }
 
-        $order = array_flip(['discomfort', 'question', 'checkin', 'silent']);
+        $order = array_flip(['discomfort', 'question', 'checkin', 'ending', 'silent']);
         usort($items, fn ($a, $b) => [$order[$a['type']], $a['date']] <=> [$order[$b['type']], $b['date']]);
 
         $open = $clients->map(fn (Client $client) => $client->messagingClosed() === null);
@@ -138,6 +156,17 @@ class MessageController extends Controller
         $log->update(['pain_handled_at' => now()]);
 
         return response()->json(null, 204);
+    }
+
+    /** Dernier jour du programme vu par le client, à midi. Null sans date de début ou sans durée. */
+    private function programEnd(Client $client): ?Carbon
+    {
+        $data = $client->program?->data ?? [];
+        // Borne : une durée tapée par erreur ne doit pas bloquer toute la liste.
+        $weeks = min(520, collect($data['phases'] ?? [])->sum(fn ($phase) => max(0, (int) round((float) ($phase['weeks'] ?? 0)))));
+
+        return empty($data['startDate']) || $weeks === 0 ? null
+            : Carbon::parse($data['startDate'].' 12:00', 'Europe/Paris')->addDays($weeks * 7 - 1);
     }
 
     private function thread(Client $client): array

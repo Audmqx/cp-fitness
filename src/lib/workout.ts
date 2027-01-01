@@ -1,4 +1,5 @@
 import type { PlannedExercise, ProgramBlock, ProgramExerciseRow, ProgramSession } from '@/api/coachApi'
+import { exerciseCode } from './templates.ts'
 
 export function parseDurationSeconds(text: string): number | null {
   const trimmed = text.trim().toLowerCase()
@@ -105,6 +106,9 @@ export function plannedExercises(session: ProgramSession): PlannedExercise[] {
     .map((row) => ({ exercise: short(row.exercise), sets: short(row.sets), reps: short(row.reps), load: short(row.load), rir: short(row.rir) }))
 }
 
+/** Ressenti donné par le client en fin de séance. */
+export const RATING_LABELS: Record<number, string> = { 1: 'Difficile', 2: 'Correcte', 3: 'Bien', 4: 'Excellent' }
+
 export interface SetDraft {
   load: string
   reps: string
@@ -120,12 +124,12 @@ export function setKey(rowKey: string, slotIndex: number): string {
 }
 
 /** Charge prévue par le coach quand c'est un simple nombre, avec ou sans « kg ». */
-function plannedKilos(load: string | null | undefined): string {
+export function plannedKilos(load: string | null | undefined): string {
   return /^(\d+(?:[.,]\d+)?)\s*(?:kg)?$/i.exec((load ?? '').trim())?.[1] ?? ''
 }
 
 /** Fourchette prévue : « 8–10 par jambe » donne 8 à 10. `null` pour « max », « 400 m » ou « 12-10-8 » : ne rien deviner. */
-function repsRange(reps: string): { low: number; high: number } | null {
+export function repsRange(reps: string): { low: number; high: number } | null {
   const match = /^(\d+)(?:\s*(?:[–-]|à)\s*(\d+))?\s*(?:$|\/\s*(?!\d)|\(|(?:par|chaque|reps?|répétitions?)(?![\p{L}]))/iu.exec(reps.trim())
   return match ? { low: Number(match[1]), high: Number(match[2] ?? match[1]) } : null
 }
@@ -256,12 +260,14 @@ export function findLastPerformance(
   synced: LastPerformance[],
   queued: { performedAt: string; sets: Record<string, LoggedSet[]> }[],
 ): LastPerformance | null {
-  const wanted = exercise.trim().toLowerCase()
+  // « A1 Squat » dans un circuit et « Squat » seul : le même exercice.
+  const plain = (name: string) => exerciseCode(name).name.toLowerCase()
+  const wanted = plain(exercise)
   const pending = queued.flatMap((log) =>
     Object.entries(log.sets).map(([name, sets]) => ({ exercise: name, performedAt: log.performedAt, sets })),
   )
   return [...synced, ...pending]
-    .filter((item) => item.exercise.trim().toLowerCase() === wanted)
+    .filter((item) => plain(item.exercise) === wanted)
     .reduce<LastPerformance | null>(
       (latest, item) => (!latest || Date.parse(item.performedAt) > Date.parse(latest.performedAt) ? item : latest),
       null,

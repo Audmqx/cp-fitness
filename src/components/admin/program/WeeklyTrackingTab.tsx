@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { WeeksFromSessions } from '@/components/admin/program/WeeksFromSessions'
 import { HealthConsentNotice } from '@/components/admin/program/HealthConsentGate'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend)
@@ -96,6 +97,11 @@ export function WeeklyTrackingTab({ client, program, onChange }: WeeklyTrackingT
 
   return (
     <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">D’après ses séances</h2>
+        <WeeksFromSessions clientId={client.id} healthAllowed={!locked} />
+      </section>
+      <h2 className="font-medium">Vos notes et vos jours cochés à la main</h2>
       {locked ? (
         <HealthConsentNotice
           consent={client.healthConsent}

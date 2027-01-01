@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { LibraryNav } from '@/components/admin/library/LibraryNav'
+import { TemplateFilterBar } from '@/components/admin/templates/TemplateFilterBar'
 import { templateSummary } from '@/components/admin/templates/template-summary'
 import { LoadError } from '@/components/LoadError'
 import { Button } from '@/components/ui/button'
 import { createTemplate, deleteTemplate, fetchTemplates } from '@/api/coachApi'
 import { STARTER_TEMPLATES } from '@/lib/starter-templates'
+import { filterTemplates, NO_FILTER } from '@/lib/template-filters'
 import { planFromTemplate, type ProgramTemplate, type TemplateContent } from '@/lib/templates'
 
 const EMPTY: TemplateContent = { name: 'Nouveau modèle', description: '', level: '', sessions: [], phases: [], weeklySchedule: [] }
@@ -16,6 +18,7 @@ export function TemplatesPage() {
   const [templates, setTemplates] = useState<ProgramTemplate[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [filters, setFilters] = useState(NO_FILTER)
 
   const load = useCallback(async () => {
     setFailed(false)
@@ -99,10 +102,14 @@ export function TemplatesPage() {
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Modèles proposés</h2>
         <p className="max-w-prose text-sm text-muted-foreground">
-          Points de départ pour un adulte en bonne santé, sans charge. À relire et à adapter avant de les donner à un client.
+          Points de départ pour un adulte en bonne santé, sans charge : un échauffement général, puis directement la séance. Ajoutez la mobilité ou
+          les étirements utiles à chaque personne. Blessure, maladie, grossesse ou traitement : avis d’un médecin d’abord.
         </p>
-        <ul className="grid gap-2 lg:grid-cols-2">
-          {STARTER_TEMPLATES.map((template) => (
+        <div className="mt-2 max-w-xl">
+          <TemplateFilterBar filters={filters} onChange={setFilters} />
+        </div>
+        <ul className="grid items-start gap-2 lg:grid-cols-2">
+          {filterTemplates(STARTER_TEMPLATES, filters).map((template) => (
             <li key={template.name} className="flex flex-col gap-3 rounded-lg border p-3">
               <div className="flex-1">
                 <p className="font-medium">{template.name}</p>
@@ -114,9 +121,13 @@ export function TemplatesPage() {
                     {template.sessions.map((session) => (
                       <li key={session.id}>
                         <p className="font-medium">{session.label}</p>
-                        <p className="text-muted-foreground">
-                          {session.blocks.flatMap((block) => block.rows ?? []).map((row) => `${row.exercise} (${row.sets} × ${row.reps})`).join(', ')}
-                        </p>
+                        <ul className="text-muted-foreground">
+                          {session.blocks.flatMap((block) => block.rows ?? []).map((row) => (
+                            <li key={row.exercise}>
+                              {row.exercise} : {row.sets} × {row.reps}
+                            </li>
+                          ))}
+                        </ul>
                       </li>
                     ))}
                   </ul>

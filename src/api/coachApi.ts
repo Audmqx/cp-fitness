@@ -132,6 +132,8 @@ export interface ProgramData {
     attentionNotes: string
   }
   physicalTests: { cardio: CardioTestRow[]; strength: StrengthTestRow[] }
+  /** Premier jour du programme (AAAA-MM-JJ). */
+  startDate?: string | null
   phases: { label: string; weeks: number; description: string; intensityPct: number; color: string }[]
   weeklySchedule: { day: string; description: string; color: string; sessionId?: string }[]
   sessions: ProgramSession[]
@@ -242,7 +244,7 @@ export async function uploadCoachLogo(file: File) {
 }
 
 /** Partie du programme que le client voit et qui peut rester en brouillon. */
-export type ClientVersion = Pick<ProgramData, 'sessions' | 'phases' | 'weeklySchedule' | 'nutrition'>
+export type ClientVersion = Pick<ProgramData, 'startDate' | 'sessions' | 'phases' | 'weeklySchedule' | 'nutrition'>
 
 export interface ClientFile {
   client: ClientProfile

@@ -26,10 +26,12 @@ import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
 import { SessionHelp } from '@/components/athlete/SessionHelp'
+import { InstallHint } from '@/components/athlete/InstallHint'
 import { CheckinPrompt } from '@/components/athlete/CheckinPrompt'
 import { SessionGate } from '@/components/athlete/SessionGate'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
 import { useHealthConsent } from '@/stores/useHealthConsent'
+import { positionText, programPosition } from '@/lib/program-weeks'
 import { currentWeek, mergePerformed, suggestSession } from '@/lib/today'
 import {
   buildWorkoutPages,
@@ -312,6 +314,7 @@ export function SessionPage() {
   }
 
   const currentPage = pages[pageIndex]
+  const position = programPosition(program.startDate, program.phases, today)
   const isLastPage = pageIndex === pages.length - 1
   const hasAnyValidatedSet = doneSets > 0
   const progressRatio = totalSets > 0 ? doneSets / totalSets : 0
@@ -394,12 +397,18 @@ export function SessionPage() {
           performed={performed}
           today={today}
           resuming={resumeRecord !== null}
+          position={position ? positionText(position) : null}
           canAsk={program.messagesOpen === true && consent === 'granted'}
           onStart={startSession}
         />
       ) : null}
 
-      {phase === 'gate' && !resumeRecord ? <CheckinPrompt today={today} /> : null}
+      {phase === 'gate' && !resumeRecord ? (
+        <>
+          <CheckinPrompt today={today} />
+          <InstallHint />
+        </>
+      ) : null}
 
       {phase === 'active' && movedCount > 0 ? (
         <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
