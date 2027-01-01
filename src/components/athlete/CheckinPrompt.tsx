@@ -11,7 +11,7 @@ export function CheckinPrompt({ today }: { today: Date }) {
   const queued = useQueuedMessages()
   const [open, setOpen] = useState(false)
 
-  if (!checkinTime(today) || !thread || thread.closed || thread.checkinDone || queued.some((message) => message.kind === 'checkin')) return null
+  if (!checkinTime(today) || !thread || thread.closed || thread.checkinDone || queued.some((message) => message.kind === 'checkin' && !message.refused)) return null
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-2 text-sm">

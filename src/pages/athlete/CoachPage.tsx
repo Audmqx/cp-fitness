@@ -58,12 +58,12 @@ export function CoachPage() {
     clearText()
   }
 
-  if (!thread && !failed) return <p className="text-sm text-muted-foreground">Chargement…</p>
+  if (!thread && !failed && consent === 'granted') return <p className="text-sm text-muted-foreground">Chargement…</p>
 
   const waiting = queued.filter((message) => !thread?.messages.some((item) => item.clientUuid === message.clientUuid))
   const closed = thread?.closed ?? (consent === 'granted' ? null : 'consent')
   const refused = waiting.filter((message) => message.refused)
-  const checkinDone = thread?.checkinDone || waiting.some((message) => message.kind === 'checkin')
+  const checkinDone = thread?.checkinDone || waiting.some((message) => message.kind === 'checkin' && !message.refused)
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-4">
@@ -86,7 +86,7 @@ export function CoachPage() {
             ) : (
               <Action Icon={CalendarCheck} title="Point de la semaine" text="3 questions rapides" onClick={() => setDialog('checkin')} />
             )}
-            <Action Icon={HeartPulse} title="Signaler une gêne" text="Votre coach adapte la suite" onClick={() => setDialog('discomfort')} />
+            <Action Icon={HeartPulse} title="Signaler une gêne" text="Votre coach le lira et adaptera si besoin" onClick={() => setDialog('discomfort')} />
           </div>
 
           <form
@@ -102,6 +102,7 @@ export function CoachPage() {
             <Textarea
               id="coach-question"
               maxLength={2000}
+              disabled={sending}
               placeholder="Un exercice, un changement de planning, un conseil…"
               value={text}
               onChange={(event) => setText(event.target.value)}

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { HeartPulse, MessageCircleQuestion } from 'lucide-react'
 import { toast } from 'sonner'
-import { PainAdvice } from '@/components/athlete/PainAdvice'
 import { postMessage } from '@/components/athlete/send-message'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -94,10 +93,8 @@ export function SessionHelp({ exercises, canNotePain, messagesOpen, hasNext, onP
           {canNotePain ? (
             <Input className="h-11" maxLength={120} aria-label="Zone concernée" placeholder="Où ? Ex. : genou droit" value={zone} onChange={(event) => setZone(event.target.value)} />
           ) : null}
-          <p className="text-sm">
-            Douleur forte ou dans la poitrine, vertige, malaise, essoufflement inhabituel : arrêtez la séance et demandez un avis médical sans attendre.
-          </p>
-          <PainAdvice />
+          <p className="text-sm">Douleur forte ou inhabituelle, vertige ou essoufflement inhabituel : arrêtez la séance et voyez un médecin sans attendre.</p>
+          <p className="text-sm text-muted-foreground">Si la gêne revient ou empire, consultez aussi un médecin.</p>
           <DialogFooter className="flex-col gap-2 sm:flex-col">
             {canNotePain && hasNext && !zone.trim() ? <p className="text-sm text-muted-foreground">Dites où avant de passer à la suite, pour que votre coach puisse adapter.</p> : null}
             {hasNext ? (
@@ -119,7 +116,7 @@ export function SessionHelp({ exercises, canNotePain, messagesOpen, hasNext, onP
             <DialogDescription>{exercises.length > 1 ? 'Sur quel exercice ?' : about}</DialogDescription>
           </DialogHeader>
           {picker}
-          <Textarea maxLength={2000} aria-label="Votre question" placeholder="Votre question" value={question} onChange={(event) => setQuestion(event.target.value)} />
+          <Textarea maxLength={2000} aria-label="Votre question" placeholder="Votre question" disabled={sending} value={question} onChange={(event) => setQuestion(event.target.value)} />
           <DialogFooter className="flex-col gap-2 sm:flex-col">
             <Button className="h-11 w-full" disabled={sending || !question.trim()} onClick={() => void handleQuestion()}>
               {sending ? 'Envoi…' : 'Envoyer ma question'}

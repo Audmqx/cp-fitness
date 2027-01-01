@@ -31,7 +31,7 @@ export function DiscomfortDialog({ onClose }: { onClose: () => void }) {
         </DialogHeader>
         <Input className="h-11" maxLength={255} aria-label="Zone concernée" placeholder="Où ? Ex. : genou droit" value={zone} onChange={(event) => setDraft({ ...draft, zone: event.target.value })} />
         <Textarea
-          maxLength={2000}
+          maxLength={2000} disabled={sending}
           aria-label="Depuis quand et à quel moment, facultatif"
           placeholder="Depuis quand ? À quel moment ? (facultatif)"
           value={body}

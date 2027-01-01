@@ -53,7 +53,7 @@ export function CheckinDialog({ onClose }: { onClose: () => void }) {
             <PainAdvice />
           </>
         ) : null}
-        <Textarea maxLength={2000} aria-label="Autre chose à dire, facultatif" placeholder="Autre chose à dire ? (facultatif)" value={body} onChange={(event) => set({ body: event.target.value })} />
+        <Textarea maxLength={2000} disabled={sending} aria-label="Autre chose à dire, facultatif" placeholder="Autre chose à dire ? (facultatif)" value={body} onChange={(event) => set({ body: event.target.value })} />
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           {energy === null || difficulty === null || pain === null ? <p className="text-sm text-muted-foreground">Répondez aux trois questions pour envoyer.</p> : null}
           <Button className="h-11 w-full" disabled={sending || energy === null || difficulty === null || pain === null} onClick={() => void handleSend()}>
