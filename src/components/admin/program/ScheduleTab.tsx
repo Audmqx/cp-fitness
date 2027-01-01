@@ -28,7 +28,7 @@ function rowHint(item: ScheduleItem, sessions: ProgramData['sessions']): { text:
 
 function RowHint({ hint }: { hint: ReturnType<typeof rowHint> }) {
   if (!hint) return null
-  return <p className={cn('w-full text-sm', hint.ok ? 'text-muted-foreground' : 'font-medium text-primary')}>{hint.text}</p>
+  return <p className={cn('order-last w-full text-sm', hint.ok ? 'text-muted-foreground' : 'font-medium text-primary')}>{hint.text}</p>
 }
 
 export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
@@ -62,7 +62,7 @@ export function ScheduleTab({ program, onChange }: ScheduleTabProps) {
             <Label>Jour</Label>
             <Input className="w-32" value={item.day} onChange={(event) => update(index, { day: event.target.value })} />
           </div>
-          <div className="order-first flex w-full flex-col gap-1.5 sm:order-none sm:w-auto sm:flex-1">
+          <div className="order-last flex w-full flex-col gap-1.5 sm:order-none sm:w-auto sm:flex-1">
             <Label>Description</Label>
             <Input list="planning-seances" value={item.description} onChange={(event) => update(index, { description: event.target.value })} />
           </div>

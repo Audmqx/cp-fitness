@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildWorkoutPages, countDoneSets, effortAdvice, formatPlan, formatRest, missingSetCount, movedRowKeys, parseNumber, proposedSet, sessionEnd, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
+import { buildWorkoutPages, countDoneSets, effortAdvice, firstIncompletePage, formatPlan, formatRest, missingSetCount, movedRowKeys, parseNumber, proposedSet, sessionEnd, sessionMinutes, setKey, summarizeSets, unsavedSets } from '../src/lib/workout.ts'
 
 const row = (exercise: string, sets: string, reps: string) => ({
   exercise,
@@ -107,7 +107,7 @@ test('une charge prévue écrite en texte ne ramène pas l’ancienne charge', (
 })
 
 test('ne devine pas des répétitions illisibles', () => {
-  for (const reps of ['max', '3x10', '', '400 m', '45 secondes', "1'30", '12-10-8', '20–30 s']) {
+  for (const reps of ['max', '3x10', '', '400 m', '45 secondes', "1'30", '12-10-8', '12/10/8', '12, 10, 8', '20–30 s']) {
     assert.equal(proposedSet({ reps, load: '' }, 0, [], null).reps, '', reps)
   }
   for (const reps of ['10', '10 par jambe', '10/jambe', '10–12 reps', '10 répétitions']) {
@@ -117,6 +117,7 @@ test('ne devine pas des répétitions illisibles', () => {
 
 test('compte les séries pas validées, même jamais touchées', () => {
   assert.equal(missingSetCount(pages, {}), 6)
+  assert.equal(firstIncompletePage(pages, { 'b0-r0-Développé couché': [done('40', '8'), done('40', '8')] }), 1)
   assert.equal(missingSetCount(pages, { 'b0-r0-Développé couché': [done('40', '8')], 'b9-r9-Ancien': [done('10', '8')] }), 5)
 })
 

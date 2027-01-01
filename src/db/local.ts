@@ -2,7 +2,7 @@ import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import { CLIENT_ID_KEY, getExpiredSessions, getStoredToken, saveExpiredSessions } from '@/api/http'
 import { findExpired, type QueuedLog } from '@/lib/local-data'
-import { latestPerformed } from '@/lib/today'
+import { latestPerformed, type PerformedSession } from '@/lib/today'
 import type { SetDraft, SetSlot } from '@/lib/workout'
 
 // Tout est rangé par client : un même appareil peut servir à plusieurs personnes, et une connexion peut être
@@ -120,9 +120,9 @@ export async function markLogRefused(log: QueuedLog): Promise<void> {
 }
 
 // En mémoire seulement : séances parties depuis l'ouverture, absentes du programme téléchargé juste avant leur envoi.
-const sentLogs: QueuedLog[] = []
+const sentLogs: (PerformedSession & { owner: string })[] = []
 
-export function getSentLogs(): QueuedLog[] {
+export function getSentLogs(): PerformedSession[] {
   return sentLogs.filter((log) => log.owner === currentOwner())
 }
 
@@ -132,10 +132,10 @@ export async function removeQueuedLog(clientUuid: string): Promise<void> {
   const tx = db.transaction(['outbox', 'program'], 'readwrite')
   const log = await tx.objectStore('outbox').get(clientUuid)
   if (log) {
-    sentLogs.push(log)
+    const sent = { sessionLabel: log.sessionLabel, performedAt: log.performedAt }
+    sentLogs.push({ ...sent, owner: log.owner })
     const entry = await tx.objectStore('program').get(log.owner)
     if (entry) {
-      const sent = { sessionLabel: log.sessionLabel, performedAt: log.performedAt }
       const recentSessions = latestPerformed(entry.data.recentSessions ?? [], [sent])
       await tx.objectStore('program').put({ ...entry, data: { ...entry.data, recentSessions } })
     }

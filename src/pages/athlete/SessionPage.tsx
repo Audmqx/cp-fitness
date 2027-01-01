@@ -35,6 +35,7 @@ import {
   countDoneSets,
   countTotalSets,
   findLastPerformance,
+  firstIncompletePage,
   missingSetCount,
   movedRowKeys,
   sessionEnd,
@@ -220,6 +221,12 @@ export function SessionPage() {
     setPageIndex(index)
     // Le repos continue d'un exercice à l'autre ; le chrono d'un exercice s'arrête avec lui.
     if (chronoRunning) countdown.stop()
+  }
+
+  /** Ramène au premier exercice où une série manque. */
+  function backToSession() {
+    setConfirmOpen(false)
+    goToPage(firstIncompletePage(pages, slots))
   }
 
   function handleConfirmFinish() {
@@ -517,13 +524,14 @@ export function SessionPage() {
                   </ul>
                 </>
               ) : null}
+              <p className="mt-2">Douleur ou fatigue inhabituelle ? Terminez ici et dites-le à votre coach.</p>
             </div>
           ) : null}
           <DialogFooter className="flex-col gap-2 sm:flex-col">
             <Button className="h-11 w-full" variant={incomplete ? 'outline' : 'default'} onClick={handleConfirmFinish}>
               {incomplete ? 'Terminer quand même' : 'Continuer vers le bilan'}
             </Button>
-            <Button className="h-11 w-full" variant={incomplete ? 'default' : 'outline'} onClick={() => setConfirmOpen(false)}>
+            <Button className="h-11 w-full" variant={incomplete ? 'default' : 'outline'} onClick={backToSession}>
               Revenir à la séance
             </Button>
           </DialogFooter>

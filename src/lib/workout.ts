@@ -116,7 +116,7 @@ function plannedKilos(load: string | null | undefined): string {
 
 /** Fourchette prévue : « 8–10 par jambe » donne 8 à 10. `null` pour « max », « 400 m » ou « 12-10-8 » : ne rien deviner. */
 function repsRange(reps: string): { low: number; high: number } | null {
-  const match = /^(\d+)(?:\s*(?:[–-]|à)\s*(\d+))?\s*(?:$|\/|\(|,|(?:par|chaque|reps?|répétitions?)(?![\p{L}]))/iu.exec(reps.trim())
+  const match = /^(\d+)(?:\s*(?:[–-]|à)\s*(\d+))?\s*(?:$|\/\s*(?!\d)|\(|(?:par|chaque|reps?|répétitions?)(?![\p{L}]))/iu.exec(reps.trim())
   return match ? { low: Number(match[1]), high: Number(match[2] ?? match[1]) } : null
 }
 
@@ -175,6 +175,11 @@ export function missingSetCount(pages: WorkoutPage[], slots: Record<string, SetS
   return pages
     .flatMap((page) => (page.type === 'exercise' ? page.items : []))
     .reduce((sum, { row, rowKey }) => sum + Math.max(0, rowSetCount(row) - (slots[rowKey] ?? []).filter(Boolean).length), 0)
+}
+
+/** Premier exercice avec une série pas validée, ou -1. */
+export function firstIncompletePage(pages: WorkoutPage[], slots: Record<string, SetSlot[]>): number {
+  return pages.findIndex((page) => missingSetCount([page], slots) > 0)
 }
 
 /** Séries validées dont l'exercice n'est plus à la même place : le coach a modifié la séance depuis. */
