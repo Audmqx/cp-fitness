@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils'
 
 interface FoodLibraryPickerProps {
   /** Total du plat en cours, mis à jour à chaque ajout. */
-  mealTotal: number
+  /** null : calories non affichées (client mineur). */
+  mealTotal: number | null
   onAdd: (item: MealItem) => void
   onClose: () => void
 }
@@ -104,7 +105,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
                       <span className="block text-xs text-muted-foreground">{food.category}</span>
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {Math.round(food.kcal)} kcal {foodBasis(food.name)}
+                      {mealTotal === null ? null : `${Math.round(food.kcal)} kcal ${foodBasis(food.name)}`}
                     </span>
                   </button>
                 </li>
@@ -124,7 +125,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
                   Quantité ({unit})
                   <Input className="h-11 text-foreground" inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
                 </label>
-                <p className="flex-1 pb-3 text-sm font-medium">{item ? `≈ ${Math.round(energyKcal(item))} kcal` : 'Quantité à indiquer'}</p>
+                <p className="flex-1 pb-3 text-sm font-medium">{!item ? 'Quantité à indiquer' : mealTotal === null ? null : `≈ ${Math.round(energyKcal(item))} kcal`}</p>
                 <Button type="submit" className="h-11" disabled={!item}>
                   Ajouter
                 </Button>
@@ -135,7 +136,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
 
         <DialogFooter className="items-center sm:justify-between">
           <p role="status" className="text-sm text-muted-foreground">
-            {added} Total du plat : environ {mealTotal} kcal
+            {added} {mealTotal === null ? null : `Total du plat : environ ${mealTotal} kcal`}
           </p>
           <Button variant="outline" className="h-11" onClick={onClose}>
             Fermer

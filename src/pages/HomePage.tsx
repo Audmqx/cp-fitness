@@ -175,6 +175,11 @@ const FAQ = [
     answer: 'À Nice et dans ses alentours : chez vous, en extérieur ou à votre hôtel.',
   },
   {
+    question: 'Acceptez-vous les moins de 18 ans ?',
+    answer:
+      'Oui, en présentiel, au cas par cas. Un parent signe le contrat et donne son accord écrit. Charles demande aussi un avis médical favorable avant la première séance : c’est une précaution qu’il a choisie. Un parent peut assister aux séances. Le coaching à distance est réservé aux adultes.',
+  },
+  {
     question: 'J’ai une blessure ou un problème de santé, que faire ?',
     answer:
       'Parlez-en avant la première séance, de préférence de vive voix. Selon votre situation, un avis médical pourra vous être demandé avant de commencer.',

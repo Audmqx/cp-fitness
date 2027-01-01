@@ -206,7 +206,7 @@ class HealthConsentTest extends TestCase
         };
 
         $save()->assertJsonPath('heightCm', null)->assertJsonPath('weightKg', null);
-        $this->postJson('/api/coach/clients', ['name' => 'Nouveau', 'heightCm' => 180, 'weightKg' => 80])->assertOk()
+        $this->postJson('/api/coach/clients', ['name' => 'Nouveau', 'age' => 30, 'heightCm' => 180, 'weightKg' => 80])->assertOk()
             ->assertJsonPath('client.heightCm', null)->assertJsonPath('client.weightKg', null);
 
         $this->answer(true);
