@@ -32,7 +32,7 @@ const ACTIVITIES = [
 
 const DAYS = 14
 
-/** Le coach choisit la journée type que le client lit dans « Mon suivi », avec des quantités générales ou adaptées. */
+/** Le coach choisit la journée type que le client lit dans « Mon parcours », avec des quantités générales ou adaptées. */
 export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }: ExampleDaySettingProps) {
   const [adapted, setAdapted] = useState(needs !== null)
   const [settings, setSettings] = useState<ExampleDaySettings>({
@@ -86,7 +86,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
     <section className="flex flex-col gap-3 rounded-lg border p-3">
       <h3 className="text-sm font-semibold">Journée type du client</h3>
       <p className="text-sm text-muted-foreground">
-        Quatre repas d’exemple, qui changent chaque jour. Le client les lit dans « Mon suivi » et ne règle rien.
+        Quatre repas d’exemple, qui changent chaque jour. Le client les lit dans « Mon parcours » et ne règle rien.
       </p>
       <p className="text-sm font-medium">
         Posez d’abord la question au client. Laissez « Aucune » en cas d’allergie, maladie (des reins surtout), traitement,

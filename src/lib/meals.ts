@@ -1,7 +1,7 @@
 import type { EnergyProfile } from './protocols'
 
 /**
- * Exemples de journée type de « Mon suivi » : le coach choisit l'objectif, le client lit. Mêmes recettes pour tous ; les
+ * Exemples de journée type de « Mon parcours » : le coach choisit l'objectif, le client lit. Mêmes recettes pour tous ; les
  * quantités adaptées sont dans meal-portions.ts. Ni complément, ni promesse de résultat.
  * Nouvel ingrédient : l'ajouter à INGREDIENTS avec ses allergènes, et à NUTRITION (meal-portions.ts). Ni viande, ni poisson, ni œuf cru.
  */

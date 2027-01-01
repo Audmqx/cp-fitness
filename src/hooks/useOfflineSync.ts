@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
-import { syncWorkoutLogs } from '@/api/clientApi'
+import { sendMessage, syncWorkoutLogs } from '@/api/clientApi'
 import { currentOwner, getQueuedLogs, markLogRefused, removeQueuedLog } from '@/db/local'
+import { getQueuedMessages, markMessageRefused, removeQueuedMessage } from '@/db/messages'
 import { sendLogs } from '@/lib/local-data'
 
 const RETRY_INTERVAL_MS = 30_000
@@ -19,9 +20,16 @@ export async function syncNow({ retryRefused = false }: SyncOptions = {}): Promi
     remove: removeQueuedLog,
     markRefused: markLogRefused,
   })
+  await sendLogs({
+    logs: (await getQueuedMessages()).filter((message) => retryRefused || !message.refused),
+    currentOwner,
+    send: sendMessage,
+    remove: removeQueuedMessage,
+    markRefused: markMessageRefused,
+  })
 }
 
-/** Envoie les séances en attente à l'ouverture, au retour du réseau, puis toutes les 30 secondes. */
+/** Envoie les séances et les messages en attente à l'ouverture, au retour du réseau, puis toutes les 30 secondes. */
 export function useOfflineSync() {
   useEffect(() => {
     const sync = () => void syncNow({ retryRefused: true })

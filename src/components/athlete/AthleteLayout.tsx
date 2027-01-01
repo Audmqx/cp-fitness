@@ -1,22 +1,23 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ClipboardCheck, ClipboardList, History, LogOut, ShieldCheck } from 'lucide-react'
+import { ClipboardList, LogOut, MessagesSquare, ShieldCheck } from 'lucide-react'
 import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
 import { syncNow, useOfflineSync } from '@/hooks/useOfflineSync'
 import { useQueuedLogs } from '@/hooks/useQueuedLogs'
 import { clearLocalData, currentOwner, getQueuedLogs, getSavedProgress, removeExpiredData } from '@/db/local'
+import { clearQueuedMessages, getQueuedMessages, removeExpiredMessages } from '@/db/messages'
 import { cn } from '@/lib/utils'
 import { useClientAuth } from '@/stores/useClientAuth'
 import { useHealthConsent } from '@/stores/useHealthConsent'
+import { unreadReplies, useMessages } from '@/stores/useMessages'
 
 const NAV_ITEMS = [
-  { to: '/entrainement', label: 'Séance', Icon: BarbellIcon },
-  { to: '/entrainement/suivi', label: 'Mon suivi', Icon: ClipboardList },
-  { to: '/entrainement/resume', label: 'Résumé', Icon: ClipboardCheck },
-  { to: '/entrainement/historique', label: 'Historique', Icon: History },
+  { to: '/entrainement', label: 'Aujourd’hui', Icon: BarbellIcon },
+  { to: '/entrainement/suivi', label: 'Mon parcours', Icon: ClipboardList },
+  { to: '/entrainement/coach', label: 'Mon coach', Icon: MessagesSquare },
 ]
 
 export function AthleteLayout() {
@@ -33,16 +34,24 @@ export function AthleteLayout() {
     loadConsent().catch(() => undefined)
   }, [loadConsent])
 
+  const loadMessages = useMessages((state) => state.load)
+  const replies = useMessages((state) => unreadReplies(state.thread))
+
+  useEffect(() => {
+    void loadMessages()
+  }, [loadMessages])
+
   useEffect(() => {
     removeExpiredData().catch(() => undefined)
+    removeExpiredMessages().catch(() => undefined)
   }, [])
 
   async function handleLogout() {
     await syncNow({ retryRefused: true })
-    const waiting = (await getQueuedLogs()).length
+    const waiting = (await getQueuedLogs()).length + (await getQueuedMessages()).length
     let message = 'Se déconnecter de votre espace ?'
     if (waiting > 0) {
-      message = 'Des séances n’ont pas encore pu être envoyées à votre coach : elles seront perdues. Se déconnecter quand même ?'
+      message = 'Des séances ou des messages n’ont pas encore pu être envoyés à votre coach : ils seront perdus. Se déconnecter quand même ?'
     } else if (await getSavedProgress()) {
       message = 'Votre séance en cours sera effacée. Se déconnecter quand même ?'
     }
@@ -50,7 +59,7 @@ export function AthleteLayout() {
     const owner = currentOwner()
     // Sans réseau, le serveur ne répond pas, mais l'appareil est bien déconnecté.
     const loggedOut = logout().catch(() => undefined)
-    await clearLocalData(owner)
+    await Promise.all([clearLocalData(owner), clearQueuedMessages(owner)])
     await loggedOut
   }
 
@@ -63,7 +72,7 @@ export function AthleteLayout() {
         </span>
         <div className="flex items-center">
           {queuedLogs.length > 0 ? (
-            <Link to="/entrainement/historique" className="flex min-h-11 items-center px-1">
+            <Link to="/entrainement/suivi?vue=historique" className="flex min-h-11 items-center px-1">
               <Badge variant={refused ? 'destructive' : 'outline'}>
                 {refused ? 'Envoi refusé' : `${queuedLogs.length} en attente`}
               </Badge>
@@ -115,7 +124,9 @@ export function AthleteLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-md items-stretch justify-around px-2">
           {NAV_ITEMS.map(({ to, label, Icon }) => {
-            const active = to === '/entrainement' ? location.pathname === '/entrainement' : location.pathname.startsWith(to)
+            // Le résumé d'une séance fait partie du parcours.
+            const path = location.pathname === '/entrainement/resume' ? '/entrainement/suivi' : location.pathname
+            const active = to === '/entrainement' ? path === to : path.startsWith(to)
             return (
               <NavLink
                 key={to}
@@ -129,7 +140,15 @@ export function AthleteLayout() {
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 ) : null}
-                <Icon className={cn('relative size-5 transition-colors', active ? 'text-primary' : 'text-muted-foreground')} />
+                <span className="relative">
+                  <Icon className={cn('size-5 transition-colors', active ? 'text-primary' : 'text-muted-foreground')} />
+                  {to === '/entrainement/coach' && replies > 0 ? (
+                    <span className="absolute -top-1.5 -right-2.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                      {replies}
+                      <span className="sr-only"> nouvelle réponse</span>
+                    </span>
+                  ) : null}
+                </span>
                 <span className={cn('relative text-[11px] font-medium transition-colors', active ? 'text-primary' : 'text-muted-foreground')}>
                   {label}
                 </span>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ClientPortal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ClientPortal\SyncWorkoutLogsRequest;
 use App\Services\HealthData;
+use App\Services\RequestAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -23,6 +24,7 @@ class WorkoutLogController extends Controller
         $results = [];
         $healthConsent = $client->hasHealthConsent();
         $answer = $client->latestHealthConsent();
+        $pain = false;
         $refusedAt = $answer && ! $answer->granted ? $answer->created_at : null;
 
         foreach ($request->validated('logs') as $log) {
@@ -54,6 +56,11 @@ class WorkoutLogController extends Controller
             ]);
 
             $results[] = ['clientUuid' => $log['clientUuid'], 'status' => 'created'];
+            $pain = $pain || ($healthConsent && ($log['painPresent'] ?? false));
+        }
+
+        if ($pain) {
+            RequestAlerts::toCoach($client);
         }
 
         return response()->json(['results' => $results]);

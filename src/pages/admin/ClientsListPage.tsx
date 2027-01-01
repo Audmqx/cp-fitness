@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TodoList } from '@/components/admin/TodoList'
 import { LoadError } from '@/components/LoadError'
 import { MinorRules } from '@/components/admin/MinorRules'
 import { isMinor } from '@/lib/minors'
@@ -119,6 +120,7 @@ export function ClientsListPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <TodoList />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Clients</h1>
         <div className="flex flex-wrap items-center gap-2">

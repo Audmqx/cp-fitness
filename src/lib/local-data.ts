@@ -7,16 +7,22 @@ export interface QueuedLog extends WorkoutLogEntry {
   refused?: boolean
 }
 
-interface SendDeps {
-  logs: QueuedLog[]
-  currentOwner: () => string
-  send: (entry: WorkoutLogEntry) => Promise<unknown>
-  remove: (clientUuid: string) => Promise<unknown>
-  markRefused: (log: QueuedLog) => Promise<unknown>
+interface Waiting {
+  clientUuid: string
+  owner: string
+  refused?: boolean
 }
 
-/** Envoie les séances une par une : une séance refusée par le serveur ne bloque pas les autres. */
-export async function sendLogs({ logs, currentOwner, send, remove, markRefused }: SendDeps): Promise<void> {
+interface SendDeps<T extends Waiting> {
+  logs: T[]
+  currentOwner: () => string
+  send: (entry: Omit<T, 'owner' | 'refused'>) => Promise<unknown>
+  remove: (clientUuid: string) => Promise<unknown>
+  markRefused: (log: T) => Promise<unknown>
+}
+
+/** Envoie les séances, ou les messages, un par un : un refus du serveur ne bloque pas les autres. */
+export async function sendLogs<T extends Waiting>({ logs, currentOwner, send, remove, markRefused }: SendDeps<T>): Promise<void> {
   for (const log of logs) {
     // Le client a pu changer pendant l'envoi : ne jamais envoyer ses séances avec la connexion d'un autre.
     if (log.owner !== currentOwner()) return
@@ -25,7 +31,8 @@ export async function sendLogs({ logs, currentOwner, send, remove, markRefused }
       await send(entry)
     } catch (error) {
       const status = (error as { response?: { status?: number } }).response?.status
-      if (status === 422) {
+      // 403 : échanges fermés entre-temps.
+      if (status === 422 || status === 403) {
         if (!refused && owner === currentOwner()) await markRefused(log)
       } else if (status === undefined || status === 401 || status === 429) {
         // Pas de réseau, connexion coupée ou trop de demandes : inutile d'essayer les suivantes maintenant.

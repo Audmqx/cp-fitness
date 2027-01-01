@@ -32,6 +32,7 @@ class Client extends Authenticatable
         'invite_token',
         'invited_at',
         'activated_at',
+        'messaging',
     ];
 
     protected $hidden = [
@@ -45,6 +46,7 @@ class Client extends Authenticatable
             'password' => 'hashed',
             'invited_at' => 'datetime',
             'activated_at' => 'datetime',
+            'messaging' => 'boolean',
         ];
     }
 
@@ -67,6 +69,11 @@ class Client extends Authenticatable
     public function workoutSessionLogs()
     {
         return $this->hasMany(WorkoutSessionLog::class);
+    }
+
+    public function messages()
+    {
+        return $this->hasMany(Message::class);
     }
 
     public function healthConsents()
@@ -94,6 +101,20 @@ class Client extends Authenticatable
         $consent = $this->latestHealthConsent();
 
         return $consent !== null && $consent->granted && $consent->text_version === HealthConsent::TEXT_VERSION;
+    }
+
+    /**
+     * Pourquoi les échanges écrits sont fermés, ou null s'ils sont ouverts. Un texte libre peut parler de santé : il faut
+     * l'accord du client. Un mineur échange avec son coach en présence ou par ses parents, pas par écrit ici.
+     */
+    public function messagingClosed(): ?string
+    {
+        return match (true) {
+            $this->isMinor() => 'minor',
+            ! $this->messaging => 'coach',
+            ! $this->hasHealthConsent() => 'consent',
+            default => null,
+        };
     }
 
     public function healthConsentArray(): array
@@ -137,6 +158,7 @@ class Client extends Authenticatable
             'level' => $this->level,
             'programDurationWeeks' => $this->program_duration_weeks === null ? null : (int) $this->program_duration_weeks,
             'status' => $this->status,
+            'messaging' => $this->messaging,
             'healthConsent' => $this->healthConsentArray(),
         ];
     }

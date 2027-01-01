@@ -1,0 +1,122 @@
+import { useState } from 'react'
+import { HeartPulse, MessageCircleQuestion } from 'lucide-react'
+import { toast } from 'sonner'
+import { PainAdvice } from '@/components/athlete/PainAdvice'
+import { postMessage } from '@/components/athlete/send-message'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+
+interface SessionHelpProps {
+  /** Exercices de l'écran. */
+  exercises: string[]
+  /** Accord santé donné : la gêne peut être notée. */
+  canNotePain: boolean
+  messagesOpen: boolean
+  hasNext: boolean
+  onPain: (zone: string) => void
+  onNext: () => void
+  onStop: () => void
+}
+
+/** Pendant la séance : signaler une gêne ou poser une question, sans perdre sa place. */
+export function SessionHelp({ exercises, canNotePain, messagesOpen, hasNext, onPain, onNext, onStop }: SessionHelpProps) {
+  const [open, setOpen] = useState<'pain' | 'question' | null>(null)
+  const [zone, setZone] = useState('')
+  const [question, setQuestion] = useState('')
+  const [exercise, setExercise] = useState('')
+  const about = exercise || exercises[0] || ''
+
+  function leavePain(then?: () => void) {
+    if (canNotePain) {
+      onPain(zone.trim())
+      toast.success('C’est noté. Votre coach le verra avec votre séance.')
+    }
+    setZone('')
+    setOpen(null)
+    then?.()
+  }
+
+  async function handleQuestion() {
+    if (!(await postMessage({ kind: 'question', exercise: about.slice(0, 255) || null, body: question.trim() }))) return
+    if (navigator.onLine) toast.success('Question envoyée. La réponse arrivera dans « Mon coach ».')
+    setQuestion('')
+    setOpen(null)
+  }
+
+  const picker =
+    exercises.length > 1 ? (
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Exercice concerné">
+        {exercises.map((name) => (
+          <Button key={name} variant={name === about ? 'default' : 'outline'} aria-pressed={name === about} className="h-auto min-h-11 whitespace-normal" onClick={() => setExercise(name)}>
+            {name}
+          </Button>
+        ))}
+      </div>
+    ) : null
+
+  return (
+    <div className="flex justify-center gap-2">
+      <Button variant="outline" className="h-11 flex-1 gap-2" onClick={() => setOpen('pain')}>
+        <HeartPulse className="size-4" aria-hidden />
+        Une gêne ?
+      </Button>
+      {messagesOpen ? (
+        <Button
+          variant="outline"
+          className="h-11 flex-1 gap-2"
+          onClick={() => {
+            setExercise('')
+            setOpen('question')
+          }}
+        >
+          <MessageCircleQuestion className="size-4" aria-hidden />
+          Une question ?
+        </Button>
+      ) : null}
+
+      <Dialog open={open === 'pain'} onOpenChange={(next) => (next ? undefined : setOpen(null))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Une douleur ou une gêne ?</DialogTitle>
+            <DialogDescription>
+              {canNotePain ? 'Arrêtez cet exercice. Vous pouvez passer au suivant ou finir ici.' : 'Arrêtez cet exercice et parlez-en directement à votre coach.'}
+            </DialogDescription>
+          </DialogHeader>
+          {canNotePain ? (
+            <Input className="h-11" maxLength={120} aria-label="Zone concernée" placeholder="Où ? Ex. : genou droit" value={zone} onChange={(event) => setZone(event.target.value)} />
+          ) : null}
+          <PainAdvice />
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            {canNotePain && !zone.trim() ? <p className="text-sm text-muted-foreground">Dites où pour que votre coach puisse adapter.</p> : null}
+            {hasNext ? (
+              <Button className="h-11 w-full" disabled={canNotePain && !zone.trim()} onClick={() => leavePain(onNext)}>
+                Passer à l’exercice suivant
+              </Button>
+            ) : null}
+            <Button variant={hasNext ? 'outline' : 'default'} className="h-11 w-full" disabled={canNotePain && !zone.trim()} onClick={() => leavePain(onStop)}>
+              Arrêter la séance ici
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={open === 'question'} onOpenChange={(next) => (next ? undefined : setOpen(null))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Une question pour votre coach</DialogTitle>
+            <DialogDescription>{exercises.length > 1 ? 'Sur quel exercice ?' : about}</DialogDescription>
+          </DialogHeader>
+          {picker}
+          <Textarea maxLength={2000} aria-label="Votre question" placeholder="Votre question" value={question} onChange={(event) => setQuestion(event.target.value)} />
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button className="h-11 w-full" disabled={!question.trim()} onClick={() => void handleQuestion()}>
+              Envoyer ma question
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

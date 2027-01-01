@@ -38,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(20)->by('hour|reset-link|'.$request->ip()),
         ]);
 
+        // Messages d'un client : assez large pour une file d'attente hors connexion.
+        RateLimiter::for('client-messages', fn (Request $request) => Limit::perHour(40)->by('client-messages|'.$request->user()->id));
+
         // Mot de passe actuel redemandé dans l'espace coach.
         RateLimiter::for('current-password', fn (Request $request) => [
             Limit::perMinute(5)->by('minute|current-password|'.$request->user()::class.$request->user()->id),

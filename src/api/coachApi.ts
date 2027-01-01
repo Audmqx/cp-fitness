@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { createApi, COACH_TOKEN_KEY, SESSION_EXPIRED } from './http'
 import { hasUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import type { ClosedReason, Message, TodoItem } from '@/lib/messages'
 import type { HealthConsent } from '@/lib/health-consent'
 import type { MealGoal } from '@/lib/meals'
 import type { SavedDayNeeds } from '@/lib/meal-portions'
@@ -53,6 +54,8 @@ export interface ClientProfile {
   level: string | null
   programDurationWeeks: number | null
   status: 'invited' | 'active' | 'archived'
+  /** Échanges écrits proposés à ce client. */
+  messaging: boolean
   healthConsent: HealthConsent
 }
 
@@ -346,4 +349,33 @@ export async function updateTemplate({ id, ...template }: ProgramTemplate) {
 
 export async function deleteTemplate(id: number) {
   await coachApi.delete(`/coach/templates/${id}`)
+}
+
+export interface CoachThread {
+  closed: ClosedReason | null
+  messages: Message[]
+}
+
+export async function fetchTodo() {
+  const { data } = await coachApi.get<TodoItem[]>('/coach/todo')
+  return data
+}
+
+export async function fetchThread(clientId: number) {
+  const { data } = await coachApi.get<CoachThread>(`/coach/clients/${clientId}/messages`)
+  return data
+}
+
+/** `upTo` : dernière demande vue à l'écran ; une demande arrivée entre-temps reste à lire. */
+export async function sendReply(clientId: number, body: string, upTo: number) {
+  const { data } = await coachApi.post<CoachThread>(`/coach/clients/${clientId}/messages`, { body, upTo })
+  return data
+}
+
+export async function markMessagesRead(clientId: number, ids: number[]) {
+  await coachApi.post(`/coach/clients/${clientId}/messages/read`, { ids })
+}
+
+export async function markPainHandled(logId: number) {
+  await coachApi.post(`/coach/workout-logs/${logId}/pain-handled`)
 }

@@ -109,7 +109,7 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
               className="h-11"
               maxLength={255}
               aria-label="Zone concernée"
-              placeholder="Zone concernée"
+              placeholder="Où ? Ex. : genou droit"
               value={painZone}
               onChange={(event) => onChange({ painZone: event.target.value })}
             />

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ExampleDay } from '@/components/athlete/ExampleDay'
 import { ChartGrid } from '@/components/athlete/ChartGrid'
+import { HistoryPage } from '@/pages/athlete/HistoryPage'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -17,6 +18,7 @@ const VIEWS = [
   { id: 'phases', label: 'Phases', View: PhasesView },
   { id: 'nutrition', label: 'Nutrition', View: NutritionView },
   { id: 'progression', label: 'Progression', View: ProgressView },
+  { id: 'historique', label: 'Séances', View: HistoryPage },
 ]
 
 /** Ce que le coach a préparé pour le client, en lecture seule. */
@@ -25,16 +27,9 @@ export function FollowUpPage() {
   const [params, setParams] = useSearchParams()
   const current = VIEWS.find((view) => view.id === params.get('vue')) ?? VIEWS[0]
 
-  if (loading) {
-    return <p className="text-sm text-muted-foreground">Chargement…</p>
-  }
-  if (!program) {
-    return <p className="text-sm text-muted-foreground">Votre suivi n’a pas pu être chargé. Réessayez avec du réseau.</p>
-  }
-
   return (
     <Tabs value={current.id} onValueChange={(vue) => setParams({ vue }, { replace: true })} className="gap-4 pb-4">
-      <TabsList className="w-full max-w-md group-data-horizontal/tabs:h-10">
+      <TabsList className="w-full max-w-lg justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-11 max-sm:*:px-1 max-sm:*:text-[13px]">
         {VIEWS.map((view) => (
           <TabsTrigger key={view.id} value={view.id}>
             {view.label}
@@ -43,7 +38,14 @@ export function FollowUpPage() {
       </TabsList>
       {VIEWS.map(({ id, View }) => (
         <TabsContent key={id} value={id}>
-          <View program={program} />
+          {/* Les séances faites se lisent à part : elles s'affichent même sans programme. */}
+          {id === 'historique' ? (
+            <HistoryPage />
+          ) : program ? (
+            <View program={program} />
+          ) : (
+            <p className="text-sm text-muted-foreground">{loading ? 'Chargement…' : 'Votre parcours n’a pas pu être chargé. Réessayez avec du réseau.'}</p>
+          )}
         </TabsContent>
       ))}
     </Tabs>

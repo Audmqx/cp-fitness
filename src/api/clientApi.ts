@@ -2,6 +2,7 @@ import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, S
 import type { DayNeeds } from '@/lib/meal-portions'
 import type { MeasureLog, PlannedExercise, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
+import type { ClosedReason, Message, NewMessage } from '@/lib/messages'
 import type { PerformedSession } from '@/lib/today'
 import type { LastPerformance } from '@/lib/workout'
 
@@ -14,6 +15,7 @@ export const clientApi = createApi(CLIENT_TOKEN_KEY, () => {
 export interface ClientProgramView {
   client: { name: string }
   coach: { name: string; phone: string | null }
+  messagesOpen?: boolean
   sessions: ProgramSession[]
   // Les champs facultatifs sont absents d'un programme gardé hors ligne par une ancienne version.
   phases?: ProgramData['phases']
@@ -108,4 +110,26 @@ export async function fetchClientWorkoutLogs(page = 1) {
 export async function syncWorkoutLogs(logs: WorkoutLogEntry[]) {
   const { data } = await clientApi.post<{ results: WorkoutLogSyncResult[] }>('/client/workout-logs/sync', { logs })
   return data.results
+}
+
+export interface MessageThread {
+  /** Pourquoi les échanges sont fermés ; null s'ils sont ouverts. */
+  closed: ClosedReason | null
+  checkinDone: boolean
+  messages: Message[]
+}
+
+export async function fetchMessages() {
+  const { data } = await clientApi.get<MessageThread>('/client/messages')
+  return data
+}
+
+/** `dropped` : écrit avant un refus sur les données de santé, le serveur ne le garde pas. */
+export async function sendMessage(message: NewMessage) {
+  const { data } = await clientApi.post<{ status: 'created' | 'duplicate' | 'dropped' }>('/client/messages', message)
+  return data
+}
+
+export async function markMessagesRead(upTo: number) {
+  await clientApi.post('/client/messages/read', { upTo })
 }

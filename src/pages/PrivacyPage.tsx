@@ -45,12 +45,12 @@ export function PrivacyPage() {
           Pour adapter les séances et les repères alimentaires, limiter les risques et vous montrer votre progression, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, et des observations sur votre
           posture. Il peut aussi vous être demandé votre poids, votre taille, vos mensurations (taille, hanches, poitrine, bras, cuisses…), votre masse grasse, des tests physiques et cardio, des mesures de suivi,
-          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Pendant un bilan, votre coach peut vous montrer une estimation de vos besoins en calories, protéines et eau, calculée avec votre poids, votre taille, votre âge, votre sexe et votre activité. Il vous demande d’abord si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose. Cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les protéines par kilo, les calories et les protéines par jour utilisés sont alors gardés dans votre dossier. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
+          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Ce que vous écrivez à votre coach dans l’espace client (question, gêne, point de la semaine) et ses réponses peuvent aussi parler de votre santé : ces échanges demandent le même accord et sont réservés aux adultes. Un e-mail prévient qu’un message attend, sans dire de qui ni de quoi il s’agit. Pendant un bilan, votre coach peut vous montrer une estimation de vos besoins en calories, protéines et eau, calculée avec votre poids, votre taille, votre âge, votre sexe et votre activité. Il vous demande d’abord si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose. Cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les protéines par kilo, les calories et les protéines par jour utilisés sont alors gardés dans votre dossier. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>
           Vous pouvez refuser ou retirer votre consentement à tout moment dans votre espace client, page « Mes données
-          de santé », ou par simple message. Ces données sont alors effacées, ainsi que les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
+          de santé », ou par simple message. Ces données sont alors effacées, ainsi que vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
           Si le texte de l’accord change, la question vous est posée de nouveau. La date de vos réponses est conservée
           comme preuve, tant que votre compte existe. Selon les
           informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour
@@ -83,6 +83,7 @@ export function PrivacyPage() {
           <li>
             Données de santé : pendant l’accompagnement, puis 3 mois, ou jusqu’au retrait de votre consentement.
           </li>
+          <li>Échanges écrits dans l’espace client : 12 mois au plus, et jamais plus longtemps que les données de santé.</li>
           <li>Factures et pièces comptables : 10 ans.</li>
         </ul>
       </LegalSection>
@@ -126,7 +127,7 @@ export function PrivacyPage() {
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
             pour les clients connectés, un identifiant de connexion (la connexion se ferme après 90 jours sans visite), votre numéro de client, votre réponse sur les données de santé, le programme (séances,
-            planning, phases, nutrition, dont les calories et protéines visées qui servent à adapter votre journée type, progression avec vos mesures et vos tests, dernières séances réalisées), la séance en cours et les séances pas encore envoyées, avec le
+            planning, phases, nutrition, dont les calories et protéines visées qui servent à adapter votre journée type, progression avec vos mesures et vos tests, dernières séances réalisées), la séance en cours, les séances et les messages pas encore envoyés, avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
             sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur
@@ -146,9 +147,10 @@ export function PrivacyPage() {
           adresse IP. Votre choix n’est pas enregistré : rechargez la page pour revenir en arrière.
         </p>
         <p>
-          <strong>Vidéos d’exercices :</strong> dans l’espace client, « Voir la vidéo » ouvre le site qui héberge la vidéo
-          (par exemple YouTube) dans un autre onglet. Rien n’est chargé depuis ce site avant votre clic ; ses propres
-          règles s’appliquent ensuite.
+          <strong>Vidéos d’exercices :</strong> dans l’espace client, « Voir la vidéo » affiche la vidéo dans la page
+          (YouTube, groupe Google, ou Vimeo) ou ouvre dans un autre onglet le site qui l’héberge. Rien n’est chargé depuis ce site
+          avant votre clic. Il reçoit alors votre adresse IP, peut déposer ses propres cookies et applique ses propres
+          règles. Votre choix n’est pas enregistré.
         </p>
       </LegalSection>
 

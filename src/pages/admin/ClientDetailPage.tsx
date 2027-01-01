@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronDown, Ellipsis } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,7 @@ import { PostureTab } from '@/components/admin/program/PostureTab'
 import { ProfileTab } from '@/components/admin/program/ProfileTab'
 import { ScheduleTab } from '@/components/admin/program/ScheduleTab'
 import { SessionsTab } from '@/components/admin/program/SessionsTab'
+import { MessagesTab } from '@/components/admin/program/MessagesTab'
 import { WorkoutHistoryTab } from '@/components/admin/program/WorkoutHistoryTab'
 import { useSaveConflict } from '@/hooks/useSaveConflict'
 import { discardUnsavedChanges, useUnsavedChanges } from '@/hooks/useUnsavedChanges'
@@ -93,6 +94,8 @@ export function ClientDetailPage() {
   const [failed, setFailed] = useState(false)
   const { conflict, resolve, cancel } = useSaveConflict<ProgramData>()
   const [profileDirty, setProfileDirty] = useState(false)
+  const [replyDirty, setReplyDirty] = useState(false)
+  const [params] = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [askMeals, setAskMeals] = useState(false)
@@ -101,7 +104,7 @@ export function ClientDetailPage() {
     () => JSON.stringify(program) !== JSON.stringify(savedProgram),
     [program, savedProgram],
   )
-  useUnsavedChanges(programDirty || profileDirty)
+  useUnsavedChanges(programDirty || profileDirty || replyDirty)
 
   // Ce que voit le client en ce moment.
   const shownProgram = useMemo(
@@ -285,7 +288,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, mesures et tests de l’onglet Progression, tests physiques, bilan mensuel, fatigue) et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, mesures et tests de l’onglet Progression, tests physiques, bilan mensuel, fatigue), vos échanges écrits et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -379,9 +382,10 @@ export function ClientDetailPage() {
 
       {minor ? <MinorRules /> : null}
 
-      <Tabs defaultValue="profile">
+      <Tabs defaultValue={params.get('onglet') ?? 'profile'}>
         <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
           <TabsTrigger value="profile">Profil</TabsTrigger>
+          {minor ? null : <TabsTrigger value="messages">Échanges</TabsTrigger>}
           <TabsTrigger value="posture">{minor ? 'Douleurs' : 'Bilan postural'}</TabsTrigger>
           {minor ? null : <TabsTrigger value="physical">Tests physiques</TabsTrigger>}
           <TabsTrigger value="phases">Phases</TabsTrigger>
@@ -405,6 +409,11 @@ export function ClientDetailPage() {
             onEraseHealthData={handleEraseHealthData}
           />
         </TabsContent>
+        {minor ? null : (
+          <TabsContent value="messages" forceMount className="data-[state=inactive]:hidden">
+            <MessagesTab client={client} onDirtyChange={setReplyDirty} onSaveClient={handleSaveClient} />
+          </TabsContent>
+        )}
         <TabsContent value="posture">
           <PostureTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
