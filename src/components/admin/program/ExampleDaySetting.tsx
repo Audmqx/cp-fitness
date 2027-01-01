@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Minus, Plus } from 'lucide-react'
+import { ChevronDown, Minus, Plus, TriangleAlert } from 'lucide-react'
 import type { ClientProfile } from '@/api/coachApi'
 import { ExampleDay } from '@/components/athlete/ExampleDay'
 import { Button } from '@/components/ui/button'
@@ -188,6 +188,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
                   goal={goal}
                   range={range}
                   kcal={needs.kcal}
+                  weightKg={profile.weightKg}
                   onChange={(kcal) => apply(goal, true, { ...settings, kcalAdjust: kcal - range.advised })}
                 />
               ) : null}
@@ -230,17 +231,26 @@ const PACE = {
     fast: 'Plus rapide que le réglage conseillé : souvent plus de graisse, pas forcément plus de muscle.',
   },
   perte: {
-    help: '« − » accélère la sèche, « + » la ralentit.',
-    fast: 'Plus rapide que le réglage conseillé : plus de fatigue, de faim et de risque de perdre du muscle. À garder quelques semaines au plus.',
+    help: '« − » accélère la perte de poids, « + » la ralentit.',
+    fast: 'Plus rapide que le réglage conseillé : plus de fatigue, de faim et de risque de perdre du muscle. Reposez la question santé, puis faites le point au bout de 4 semaines. Fatigue marquée ou performances en baisse : revenez au conseillé. Malaise ou règles absentes : arrêtez et orientez vers un médecin.',
   },
 }
 
+interface KcalSettingProps {
+  goal: MealGoal
+  range: KcalRange
+  kcal: number
+  weightKg: number
+  onChange: (kcal: number) => void
+}
+
 /** Calories en plus ou en moins, pour accélérer ou ralentir. */
-function KcalSetting({ goal, range, kcal, onChange }: { goal: MealGoal; range: KcalRange; kcal: number; onChange: (kcal: number) => void }) {
+function KcalSetting({ goal, range, kcal, weightKg, onChange }: KcalSettingProps) {
   const gap = kcal - range.maintenance
   const perWeek = ((Math.abs(gap) * 7) / KCAL_PER_KG).toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
   const faster = goal === 'masse' ? kcal > range.advised : kcal < range.advised
-  const atLimit = kcal === range.min || kcal === range.max
+  const fromAdvised = kcal - range.advised
+  const weekShare = ((Math.abs(gap) * 7 * 100) / KCAL_PER_KG / weightKg).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 
   return (
     <div className="flex flex-col gap-2">
@@ -256,7 +266,7 @@ function KcalSetting({ goal, range, kcal, onChange }: { goal: MealGoal; range: K
         >
           <Minus aria-hidden />
         </Button>
-        <p className="min-w-28 text-center text-lg font-bold text-primary" role="status">
+        <p className="min-w-28 text-center text-lg font-bold text-primary">
           {kcal.toLocaleString('fr-FR')} kcal
         </p>
         <Button
@@ -276,13 +286,23 @@ function KcalSetting({ goal, range, kcal, onChange }: { goal: MealGoal; range: K
         ) : null}
       </div>
       <p className="text-sm">
+        {fromAdvised === 0 ? 'Réglage conseillé' : `${fromAdvised > 0 ? '+' : '−'} ${Math.abs(fromAdvised)} kcal par rapport au conseillé`} :{' '}
         {Math.abs(gap)} kcal {gap > 0 ? 'au-dessus' : 'en dessous'} du maintien ({range.maintenance.toLocaleString('fr-FR')}), soit en théorie
-        environ {perWeek} kg {gap > 0 ? 'pris' : 'perdus'} par semaine.
+        environ {perWeek} kg {gap > 0 ? 'pris' : 'perdus'} par semaine ({weekShare} % du poids), si les quantités sont suivies.
       </p>
       <p className="text-sm text-muted-foreground">
-        {PACE[goal].help} {atLimit ? 'Limite du site atteinte.' : ''}
+        {PACE[goal].help} {kcal <= range.min ? 'Minimum atteint pour ce client.' : ''}
+        {kcal >= range.max ? 'Maximum atteint pour ce client.' : ''}
       </p>
-      {faster ? <p className="text-sm">{PACE[goal].fast}</p> : null}
+      {faster ? (
+        <p className="flex gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>
+            {PACE[goal].fast}
+            {gap < -500 ? ' Plus de 500 kcal de déficit : le muscle est nettement moins bien préservé.' : ''}
+          </span>
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -301,6 +321,7 @@ function Result({ needs }: { needs: SavedDayNeeds }) {
     return low === high ? `environ ${low}` : `${low} à ${high}`
   }
   const short = days.filter((day) => day.protein < protein * 0.9).length
+  const low = days.filter((day) => day.kcal < kcal * 0.92).length
   const rich = days.filter((day) => day.kcal > kcal * 1.08).length
 
   return (
@@ -319,6 +340,7 @@ function Result({ needs }: { needs: SavedDayNeeds }) {
           {short > DAYS / 2 ? ' Ces plats ne permettent pas d’y arriver avec si peu de calories : choisissez moins de g/kg.' : ''}
         </p>
       ) : null}
+      {low > 0 ? <p className="mt-1">Jours sous les calories visées de plus de 8 %, car les portions sont plafonnées : {low} sur {DAYS}.</p> : null}
       {rich > 0 ? <p className="mt-1">Jours au-dessus des calories visées de plus de 8 % : {rich} sur {DAYS}.</p> : null}
       <p className="mt-1 text-muted-foreground">
         Estimation, à ajuster selon le poids sur 2 à 4 semaines. Le client voit les quantités, pas ces chiffres.

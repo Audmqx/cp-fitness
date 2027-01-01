@@ -152,6 +152,7 @@ export const KCAL_STEP = 50
 /** Écart au maintien, en kcal par jour. Au-delà : surtout de la graisse en prise de masse, fatigue et perte de muscle en sèche. */
 const GAP_MIN = 100
 const SURPLUS_MAX = 500
+const SURPLUS_MAX_SHARE = 0.2
 const DEFICIT_MAX_SHARE = 0.25
 
 export interface KcalRange {
@@ -162,6 +163,7 @@ export interface KcalRange {
   max: number
 }
 
+const downToStep = (kcal: number) => Math.floor(kcal / KCAL_STEP) * KCAL_STEP
 const upToStep = (kcal: number) => Math.ceil(kcal / KCAL_STEP) * KCAL_STEP
 
 /** Calories possibles pour cet objectif. Null : aucune quantité adaptée possible. Une sèche reste au-dessus du métabolisme de base. */
@@ -174,7 +176,7 @@ export function kcalRange(profile: EnergyProfile, goal: MealGoal, { activity }: 
   const { maintenance } = estimates
   const advised = Math.round((range[0] + range[1]) / 2 / KCAL_STEP) * KCAL_STEP
   return goal === 'masse'
-    ? { maintenance, advised, min: maintenance + GAP_MIN, max: maintenance + SURPLUS_MAX }
+    ? { maintenance, advised, min: maintenance + GAP_MIN, max: Math.max(advised, downToStep(maintenance + Math.min(SURPLUS_MAX, maintenance * SURPLUS_MAX_SHARE))) }
     : { maintenance, advised, min: Math.min(advised, upToStep(Math.max(bmr, maintenance * (1 - DEFICIT_MAX_SHARE)))), max: maintenance - GAP_MIN }
 }
 

@@ -82,11 +82,12 @@ test('perte de poids avec peu de calories : jamais plus de 15 % au-dessus de la 
 test('calories en plus ou en moins : dans les limites, conseillé par défaut', () => {
   const settings = { activity, proteinPerKg: 1.8 }
   const kcal = (goal: 'perte' | 'masse', kcalAdjust: number, who = profile) => dayNeeds(who, goal, { ...settings, kcalAdjust })?.kcal
-  assert.deepEqual(kcalRange(profile, 'masse', settings), { maintenance: 2300, advised: 2550, min: 2400, max: 2800 })
+  assert.deepEqual(kcalRange(profile, 'masse', settings), { maintenance: 2300, advised: 2550, min: 2400, max: 2750 })
   assert.deepEqual(kcalRange(profile, 'perte', settings), { maintenance: 2300, advised: 1900, min: 1750, max: 2200 })
   assert.equal(kcal('masse', 100), 2650)
   assert.equal(kcal('perte', -100), 1800)
-  assert.equal(kcal('masse', 9000), 2800)
+  assert.equal(kcal('masse', 9000), 2750)
+  assert.equal(dayNeeds(profile, 'masse', settings)?.kcal, 2550, 'réglage enregistré avant cet ajout')
   assert.equal(kcal('perte', -9000), 1750)
   assert.equal(kcal('perte', 9000), 2200)
 })
