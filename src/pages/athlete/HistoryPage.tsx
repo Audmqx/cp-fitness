@@ -57,7 +57,7 @@ export function HistoryPage() {
                 <div className="text-sm">
                   {entry.sessionLabel ? <p className="font-medium">{entry.sessionLabel}</p> : null}
                   <p className={entry.sessionLabel ? 'text-muted-foreground' : 'font-medium'}>
-                    {new Date(entry.performedAt).toLocaleString()}
+                    {new Date(entry.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
                   </p>
                   <p className="text-muted-foreground">
                     {entry.totalSets} séries{entry.totalKg !== null ? ` · ${entry.totalKg}kg` : ''}
@@ -87,7 +87,7 @@ export function HistoryPage() {
               <CardContent className="py-3 text-sm">
                 {log.sessionLabel ? <p className="font-medium">{log.sessionLabel}</p> : null}
                 <p className={log.sessionLabel ? 'text-muted-foreground' : 'font-medium'}>
-                  {new Date(log.performedAt).toLocaleString()}
+                  {new Date(log.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
                 </p>
                 <p className="text-muted-foreground">
                   {log.durationMinutes !== null ? `${log.durationMinutes} min \u00b7 ` : ''}

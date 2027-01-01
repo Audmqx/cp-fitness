@@ -2,6 +2,7 @@ import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import { CLIENT_ID_KEY, getExpiredSessions, getStoredToken, saveExpiredSessions } from '@/api/http'
 import { findExpired, type QueuedLog, withoutMeasures } from '@/lib/local-data'
+import { latestPerformed, type PerformedSession } from '@/lib/today'
 import type { SetDraft, SetSlot } from '@/lib/workout'
 
 // Tout est rangé par client : un même appareil peut servir à plusieurs personnes, et une connexion peut être
@@ -82,8 +83,12 @@ export async function getCachedProgram(): Promise<ClientProgramView | null> {
 export async function setCachedProgram(data: ClientProgramView, owner: string): Promise<void> {
   // Réponse arrivée après une déconnexion : ne rien remettre sur l'appareil.
   if (owner !== currentOwner()) return
-  const db = await openLocal()
-  await db.put('program', { key: owner, data, cachedAt: new Date().toISOString() })
+  const tx = (await openLocal()).transaction('program', 'readwrite')
+  // Réponse préparée avant l'envoi d'une séance : garder la séance que cet appareil sait déjà faite.
+  const known = (await tx.store.get(owner))?.data.recentSessions ?? []
+  const recentSessions = latestPerformed(known, data.recentSessions ?? [])
+  await tx.store.put({ key: owner, data: { ...data, recentSessions }, cachedAt: new Date().toISOString() })
+  await tx.done
 }
 
 // Le propriétaire est donné par la page, qui l'a lu à son ouverture : un autre client peut s'être connecté depuis
@@ -114,9 +119,29 @@ export async function markLogRefused(log: QueuedLog): Promise<void> {
   window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
+// En mémoire seulement : séances parties depuis l'ouverture, absentes du programme téléchargé juste avant leur envoi.
+const sentLogs: (PerformedSession & { owner: string })[] = []
+
+export function getSentLogs(): PerformedSession[] {
+  return sentLogs.filter((log) => log.owner === currentOwner())
+}
+
+/** Séance reçue par le serveur : elle quitte la file et rejoint les séances faites du programme gardé. */
 export async function removeQueuedLog(clientUuid: string): Promise<void> {
   const db = await openLocal()
-  await db.delete('outbox', clientUuid)
+  const tx = db.transaction(['outbox', 'program'], 'readwrite')
+  const log = await tx.objectStore('outbox').get(clientUuid)
+  if (log) {
+    const sent = { sessionLabel: log.sessionLabel, performedAt: log.performedAt }
+    sentLogs.push({ ...sent, owner: log.owner })
+    const entry = await tx.objectStore('program').get(log.owner)
+    if (entry) {
+      const recentSessions = latestPerformed(entry.data.recentSessions ?? [], [sent])
+      await tx.objectStore('program').put({ ...entry, data: { ...entry.data, recentSessions } })
+    }
+  }
+  await tx.objectStore('outbox').delete(clientUuid)
+  await tx.done
   window.dispatchEvent(new Event(OUTBOX_CHANGE))
 }
 
@@ -135,15 +160,19 @@ export async function clearSavedProgress(owner: string): Promise<void> {
   await db.delete('progress', owner)
 }
 
-/** Mesures, cibles de la journée type et, au moment du refus, calories calculées avec le poids : elles partent aussi du programme gardé hors connexion. */
-async function forgetLocalMeasures(owner: string, macrosToo: boolean): Promise<void> {
+/** Mesures, cibles de la journée type et, au moment du refus, calories calculées avec le poids et notes des séries : elles partent aussi du programme gardé hors connexion. */
+async function forgetLocalMeasures(owner: string, refusing: boolean): Promise<void> {
   const db = await openLocal()
   const entry = await db.get('program', owner)
   if (!entry) return
-  await db.put('program', { ...entry, data: withoutMeasures(entry.data, macrosToo) })
+  const data = withoutMeasures(entry.data, refusing)
+  const lastPerformances = refusing
+    ? data.lastPerformances?.map((item) => ({ ...item, sets: withoutNotes(item.sets) }))
+    : data.lastPerformances
+  await db.put('program', { ...entry, data: { ...data, lastPerformances } })
 }
 
-const withoutNotes = <T extends { note: string } | null>(sets: T[]): T[] => sets.map((set) => (set ? { ...set, note: '' } : set))
+const withoutNotes = <T extends { note: string | null } | null>(sets: T[]): T[] => sets.map((set) => (set ? { ...set, note: '' } : set))
 
 /**
  * Sans accord santé, la douleur notée mais pas encore envoyée ne reste pas sur l'appareil. Au moment du refus

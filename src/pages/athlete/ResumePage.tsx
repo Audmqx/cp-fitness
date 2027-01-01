@@ -7,6 +7,7 @@ import type { WorkoutLog } from '@/api/coachApi'
 import { RefusedNotice } from '@/components/athlete/RefusedNotice'
 import { getLastFinished } from '@/db/local'
 import { useQueuedLogs } from '@/hooks/useQueuedLogs'
+import { formatSet } from '@/lib/workout'
 import type { QueuedLog } from '@/lib/local-data'
 
 const RATING_LABELS: Record<number, string> = { 1: 'Difficile', 2: 'Correcte', 3: 'Bien', 4: 'Excellent' }
@@ -92,7 +93,7 @@ export function ResumePage() {
           </span>
           <CardTitle>Séance terminée !</CardTitle>
           {log.sessionLabel ? <p className="font-medium">{log.sessionLabel}</p> : null}
-          <p className="text-sm text-muted-foreground">{new Date(log.performedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">{new Date(log.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</p>
           <div className="grid w-full grid-cols-4 gap-2">
             <StatTile value={totalSets} label="séries" />
             <StatTile value={totalKg ?? '—'} label="kg total" />
@@ -125,8 +126,7 @@ export function ResumePage() {
                 {exerciseSets.map((set, index) => (
                   <div key={index} className="rounded-md border bg-muted px-2 py-1 text-center">
                     <p className="text-[10px] text-muted-foreground">S{index + 1}</p>
-                    <p className="text-sm font-semibold text-primary">{set.load ? `${set.load}kg` : '—kg'}</p>
-                    <p className="text-xs text-muted-foreground">x{set.reps}</p>
+                    <p className="text-sm font-semibold text-primary">{formatSet(set)}</p>
                   </div>
                 ))}
               </div>
