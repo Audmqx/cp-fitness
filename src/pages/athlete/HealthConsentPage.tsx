@@ -7,10 +7,10 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, réglage de votre journée type) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
+  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, réglage de votre journée type) seront effacées définitivement, ainsi que vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Continuer ?'
 
 const REFUSE_WARNING =
-  'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que les commentaires et les notes de vos séances. Confirmer votre refus ?'
+  'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que vos échanges écrits avec lui, les commentaires et les notes de vos séances. Confirmer votre refus ?'
 
 const DETAILS = [
   {
@@ -18,12 +18,16 @@ const DETAILS = [
     text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Avant une estimation de vos besoins en calories, votre coach vous demande aussi si une grossesse, un allaitement ou un trouble alimentaire s’y oppose : cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les protéines par kilo, les calories et les protéines par jour utilisés sont alors gardés dans votre dossier.',
   },
   {
+    title: 'Ce que vous écrivez à votre coach',
+    text: 'Dans « Mon coach » et pendant vos séances, vous pouvez signaler une gêne, poser une question et faire le point de la semaine (forme, difficulté, douleur). Ces messages peuvent parler de votre santé : ils demandent le même accord. C’est toujours facultatif. Réservé aux adultes.',
+  },
+  {
     title: 'À quoi ça sert',
     text: 'Uniquement à adapter vos séances et vos repères alimentaires, dont les calories, à limiter les risques et à vous montrer votre progression dans votre espace. Cela ne remplace pas un avis médical.',
   },
   {
     title: 'Combien de temps',
-    text: 'Pendant votre accompagnement, puis 3 mois. Si vous ne donnez pas suite au bilan, 3 mois au plus après l’appel. Si vous retirez votre accord avant, elles sont effacées aussitôt.',
+    text: 'Pendant votre accompagnement, puis 3 mois ; vos échanges écrits, 12 mois au plus. Si vous ne donnez pas suite au bilan, 3 mois au plus après l’appel. Si vous retirez votre accord avant, elles sont effacées aussitôt.',
   },
   {
     title: 'Qui y a accès',
@@ -31,7 +35,7 @@ const DETAILS = [
   },
   {
     title: 'Vous gardez la main',
-    text: 'Vous pouvez changer d’avis ici à tout moment. En cas de refus, ces données sont effacées, avec les commentaires et les notes de vos séances, car ils ont pu parler de votre santé. Certains exercices, ou l’accompagnement, pourront ne pas être proposés, pour votre sécurité.',
+    text: 'Vous pouvez changer d’avis ici à tout moment. En cas de refus, ces données sont effacées, avec vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé. Certains exercices, ou l’accompagnement, pourront ne pas être proposés, pour votre sécurité.',
   },
 ]
 
@@ -111,7 +115,7 @@ export function HealthConsentPage() {
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Avancez à votre rythme. Si vous ressentez quelque chose d’inhabituel (douleur, vertige, essoufflement), arrêtez-vous et
           prévenez votre coach : il adaptera la suite avec vous. Si c’est fort ou si cela ne passe pas vite, demandez une aide
-          médicale sans attendre.
+          médicale sans attendre. Si une gêne revient ou empire, consultez un médecin.
         </p>
       </section>
 

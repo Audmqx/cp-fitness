@@ -79,7 +79,7 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
         Faites un premier relevé à la première séance : c’est le point de départ. Refaites-en un quand vous voulez, les champs vides ne sont pas
-        montrés. Environ toutes les 4 semaines pour le corps et 6 à 8 semaines pour les tests, c’est suffisant. Après « Enregistrer », le client voit les courbes dans « Mon suivi », sans pouvoir rien modifier.
+        montrés. Environ toutes les 4 semaines pour le corps et 6 à 8 semaines pour les tests, c’est suffisant. Après « Enregistrer », le client voit les courbes dans « Mon parcours », sans pouvoir rien modifier.
       </p>
 
       <Button onClick={addRecord} className="h-11 self-start">

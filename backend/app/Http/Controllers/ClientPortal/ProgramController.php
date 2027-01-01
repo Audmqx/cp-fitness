@@ -30,6 +30,8 @@ class ProgramController extends Controller
         return response()->json([
             'client' => ['name' => $client->name],
             'coach' => ['name' => $client->coach->name, 'phone' => $client->coach->phone],
+            // Gardé avec le programme : sans réseau, la séance sait si une question peut partir.
+            'messagesOpen' => $client->messagingClosed() === null,
             'sessions' => $data['sessions'] ?? [],
             // Liste volontairement fermée : le reste du dossier (antécédents, douleurs, bilans) reste chez le coach.
             'phases' => $data['phases'] ?? [],

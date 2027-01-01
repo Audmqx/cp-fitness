@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import { answerHealthConsent, fetchHealthConsent } from '@/api/clientApi'
-import { HEALTH_CONSENT_KEY } from '@/api/http'
-import { forgetLocalHealth } from '@/db/local'
+import { DRAFTS_KEY, HEALTH_CONSENT_KEY } from '@/api/http'
+import { currentOwner, forgetLocalHealth } from '@/db/local'
+import { clearQueuedMessages } from '@/db/messages'
+import { useMessages } from '@/stores/useMessages'
 import type { HealthConsent } from '@/lib/health-consent'
 
 function readStored(): HealthConsent | null {
@@ -27,7 +29,12 @@ export const useHealthConsent = create<HealthConsentState>((set) => {
     const justRefused = answered || (consent.status === 'refused' && previous !== undefined && previous !== 'refused')
     localStorage.setItem(HEALTH_CONSENT_KEY, JSON.stringify(consent))
     set({ consent })
-    if (consent.status !== 'granted') await forgetLocalHealth({ texts: justRefused })
+    if (consent.status !== 'granted') {
+      await forgetLocalHealth({ texts: justRefused })
+      await clearQueuedMessages(currentOwner())
+      sessionStorage.removeItem(DRAFTS_KEY)
+      useMessages.setState({ thread: null })
+    }
   }
 
   return {

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { AdminLayout } from '@/components/admin/AdminLayout'
 import { AthleteLayout } from '@/components/athlete/AthleteLayout'
@@ -17,7 +17,7 @@ import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { SessionPage } from '@/pages/athlete/SessionPage'
 import { ResumePage } from '@/pages/athlete/ResumePage'
 import { FollowUpPage } from '@/pages/athlete/FollowUpPage'
-import { HistoryPage } from '@/pages/athlete/HistoryPage'
+import { CoachPage } from '@/pages/athlete/CoachPage'
 import { HealthConsentPage } from '@/pages/athlete/HealthConsentPage'
 
 // Chargées à la demande : le dashboard coach embarque Chart.js, inutile au bundle
@@ -53,7 +53,8 @@ function AppRoutes() {
             <Route path="/entrainement" element={<SessionPage />} />
             <Route path="/entrainement/suivi" element={<FollowUpPage />} />
             <Route path="/entrainement/resume" element={<ResumePage />} />
-            <Route path="/entrainement/historique" element={<HistoryPage />} />
+            <Route path="/entrainement/historique" element={<Navigate to="/entrainement/suivi?vue=historique" replace />} />
+            <Route path="/entrainement/coach" element={<CoachPage />} />
             <Route path="/entrainement/sante" element={<HealthConsentPage />} />
           </Route>
         </Route>

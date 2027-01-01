@@ -51,7 +51,7 @@ export function ProgressTab({ client, program, onChange }: ProgressTabProps) {
 
       <div>
         <h3 className="text-sm font-semibold">Charges par semaine</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Le client voit aussi ces courbes dans « Mon suivi ».</p>
+        <p className="mt-1 text-sm text-muted-foreground">Le client voit aussi ces courbes dans « Mon parcours ».</p>
       </div>
       {lines.map((line, index) => (
         <div key={index} className="rounded-lg border p-4">

@@ -25,6 +25,8 @@ import { useCountdown, formatSeconds } from '@/hooks/useCountdown'
 import { CountdownBar } from '@/components/athlete/CountdownBar'
 import { ExercisePageCard } from '@/components/athlete/ExerciseCard'
 import { TextPageCard } from '@/components/athlete/TextPageCard'
+import { SessionHelp } from '@/components/athlete/SessionHelp'
+import { CheckinPrompt } from '@/components/athlete/CheckinPrompt'
 import { SessionGate } from '@/components/athlete/SessionGate'
 import { SummaryForm } from '@/components/athlete/SummaryForm'
 import { useHealthConsent } from '@/stores/useHealthConsent'
@@ -178,6 +180,13 @@ export function SessionPage() {
     if (!confirmDiscard()) return
     setResumeRecord(null)
     void clearSavedProgress(owner)
+  }
+
+  /** Gêne signalée pendant la séance : elle remplit déjà le bilan, qui part avec la séance. */
+  function notePain(zone: string) {
+    const exercises = currentPage?.type === 'exercise' ? currentPage.items.map((item) => item.row.exercise).join(' / ') : ''
+    const line = exercises ? `${zone} (${exercises})` : zone
+    setAnswers((prev) => ({ ...prev, painPresent: true, painZone: [prev.painZone, line].filter(Boolean).join(', ').slice(0, 255) }))
   }
 
   function setSlot(rowKey: string, slotIndex: number, value: SetSlot) {
@@ -385,9 +394,12 @@ export function SessionPage() {
           performed={performed}
           today={today}
           resuming={resumeRecord !== null}
+          canAsk={program.messagesOpen === true && consent === 'granted'}
           onStart={startSession}
         />
       ) : null}
+
+      {phase === 'gate' && !resumeRecord ? <CheckinPrompt today={today} /> : null}
 
       {phase === 'active' && movedCount > 0 ? (
         <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
@@ -463,6 +475,16 @@ export function SessionPage() {
             </Button>
           </div>
 
+          <SessionHelp
+            exercises={currentPage.type === 'exercise' ? currentPage.items.map((item) => item.row.exercise).filter(Boolean) : []}
+            canNotePain={consent === 'granted'}
+            messagesOpen={program.messagesOpen === true && consent === 'granted'}
+            hasNext={!isLastPage}
+            onPain={notePain}
+            onNext={() => goToPage(pageIndex + 1)}
+            onStop={handleConfirmFinish}
+          />
+
           {isLastPage ? (
             <motion.div whileTap={hasAnyValidatedSet ? { scale: 0.98 } : undefined}>
               <Button
@@ -474,7 +496,12 @@ export function SessionPage() {
                 Terminer la séance
               </Button>
             </motion.div>
-          ) : null}
+          ) : (
+            <Button variant="ghost" className="h-11 w-full text-muted-foreground" disabled={!hasAnyValidatedSet} onClick={() => setConfirmOpen(true)}>
+              Terminer plus tôt
+            </Button>
+          )}
+          <p className="text-center text-xs text-muted-foreground">Vos séries sont enregistrées sur ce téléphone au fur et à mesure.</p>
         </>
       ) : null}
 
@@ -524,7 +551,6 @@ export function SessionPage() {
                   </ul>
                 </>
               ) : null}
-              <p className="mt-2">Douleur ou fatigue inhabituelle ? Terminez ici et dites-le à votre coach.</p>
             </div>
           ) : null}
           <DialogFooter className="flex-col gap-2 sm:flex-col">

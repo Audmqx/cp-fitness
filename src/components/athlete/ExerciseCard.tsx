@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion'
-import { CirclePlay } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   effortAdvice,
@@ -20,6 +19,7 @@ import {
   type SetSlot,
   type WorkoutPage,
 } from '@/lib/workout'
+import { ExerciseVideo } from './ExerciseVideo'
 import { RepSetRow } from './RepSetRow'
 import { TimedSetRow } from './TimedSetRow'
 
@@ -123,17 +123,7 @@ function ExerciseCard({
           </div>
           {effort ? <p className="text-sm">{effort}</p> : null}
           {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}
-          {video ? (
-            <a
-              href={video}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-fit items-center gap-2 min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              <CirclePlay className="size-4" />
-              Voir la vidéo
-            </a>
-          ) : null}
+          {video ? <ExerciseVideo link={video} exercise={row.exercise} /> : null}
           {lastPerformance ? (
             <div className="rounded-lg border border-border/70 px-3 py-2 text-sm">
               <p className="text-xs text-muted-foreground">

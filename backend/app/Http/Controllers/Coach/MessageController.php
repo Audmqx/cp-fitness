@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Http\Controllers\Coach;
+
+use App\Http\Controllers\Controller;
+use App\Models\Client;
+use App\Models\Message;
+use App\Models\WorkoutSessionLog;
+use App\Services\RequestAlerts;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class MessageController extends Controller
+{
+    private const SILENT_DAYS = 7;
+
+    public function index(Request $request, Client $client)
+    {
+        $this->own($request, $client);
+        Message::purgeOld();
+
+        return response()->json($this->thread($client));
+    }
+
+    public function store(Request $request, Client $client)
+    {
+        $this->own($request, $client);
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+            // Dernière demande vue à l'écran : une demande arrivée entre-temps reste à lire.
+            'upTo' => ['nullable', 'integer'],
+        ]);
+
+        return DB::transaction(function () use ($client, $data) {
+            $client = Client::lockForUpdate()->findOrFail($client->id);
+
+            if ($closed = $client->messagingClosed()) {
+                return response()->json(['message' => 'Les échanges sont fermés.', 'closed' => $closed], 403);
+            }
+
+            $alreadyWaiting = $client->messages()->where('from_coach', true)->whereNull('read_at')->exists();
+            $client->messages()->create(['from_coach' => true, 'kind' => 'reply', 'body' => $data['body']]);
+            // Une gêne reste à traiter jusqu'à « Fait » : une réponse sur autre chose ne doit pas la faire disparaître.
+            $answered = $client->messages()->where('from_coach', false)->whereNull('read_at')->where('id', '<=', $data['upTo'] ?? 0)
+                ->get()->reject->reportsPain()->modelKeys();
+            $client->messages()->whereKey($answered)->update(['read_at' => now()]);
+
+            if (! $alreadyWaiting) {
+                RequestAlerts::toClient($client);
+            }
+
+            return response()->json($this->thread($client));
+        });
+    }
+
+    public function read(Request $request, Client $client)
+    {
+        $this->own($request, $client);
+        $ids = $request->validate(['ids' => ['required', 'array', 'max:500'], 'ids.*' => ['integer']])['ids'];
+        $client->messages()->where('from_coach', false)->whereNull('read_at')->whereIn('id', $ids)->update(['read_at' => now()]);
+
+        return response()->json(null, 204);
+    }
+
+    /** Ce qui attend le coach : gênes d'abord, puis questions, points de la semaine et clients silencieux. */
+    public function todo(Request $request)
+    {
+        Message::purgeOld();
+        $clients = $request->user()->clients()->where('status', 'active')->with('program')->get()->keyBy('id');
+        $items = [];
+
+        $waiting = Message::whereIn('client_id', $clients->keys())->where('from_coach', false)->whereNull('read_at')->orderBy('id')->get();
+        foreach ($waiting as $message) {
+            $pain = $message->reportsPain();
+            $items[] = [
+                'type' => $pain ? 'discomfort' : $message->kind,
+                'clientId' => $message->client_id,
+                'clientName' => $clients[$message->client_id]->name,
+                'messageId' => $message->id,
+                'logId' => null,
+                'text' => $message->body,
+                'zone' => $message->data['zone'] ?? null,
+                'exercise' => $message->exercise,
+                'data' => $message->data,
+                'date' => $message->created_at->toJSON(),
+            ];
+        }
+
+        $logs = WorkoutSessionLog::whereIn('client_id', $clients->keys())
+            ->where('pain_present', true)->whereNull('pain_handled_at')->orderBy('id')->get();
+        foreach ($logs as $log) {
+            $items[] = [
+                'type' => 'discomfort',
+                'clientId' => $log->client_id,
+                'clientName' => $clients[$log->client_id]->name,
+                'messageId' => null,
+                'logId' => $log->id,
+                'text' => $log->comment,
+                'zone' => $log->pain_zone,
+                'exercise' => $log->session_label,
+                'data' => null,
+                'date' => $log->performed_at->toJSON(),
+            ];
+        }
+
+        $last = WorkoutSessionLog::whereIn('client_id', $clients->keys())->groupBy('client_id')
+            ->selectRaw('client_id, max(performed_at) as last_at')->pluck('last_at', 'client_id');
+        foreach ($clients as $client) {
+            $since = isset($last[$client->id]) ? now()->parse($last[$client->id]) : $client->activated_at;
+            $hasSessions = ($client->program?->data['sessions'] ?? []) !== [];
+            if ($hasSessions && $since && $since->lt(now()->subDays(self::SILENT_DAYS))) {
+                $items[] = [
+                    'type' => 'silent',
+                    'clientId' => $client->id,
+                    'clientName' => $client->name,
+                    'messageId' => null,
+                    'logId' => null,
+                    'text' => null,
+                    'zone' => null,
+                    'exercise' => null,
+                    'data' => null,
+                    'date' => $since->toJSON(),
+                ];
+            }
+        }
+
+        $order = array_flip(['discomfort', 'question', 'checkin', 'silent']);
+        usort($items, fn ($a, $b) => [$order[$a['type']], $a['date']] <=> [$order[$b['type']], $b['date']]);
+
+        $open = $clients->map(fn (Client $client) => $client->messagingClosed() === null);
+
+        return response()->json(array_map(fn ($item) => [...$item, 'canReply' => $open[$item['clientId']]], $items));
+    }
+
+    public function painHandled(Request $request, WorkoutSessionLog $log)
+    {
+        $this->own($request, $log->client);
+        $log->update(['pain_handled_at' => now()]);
+
+        return response()->json(null, 204);
+    }
+
+    private function thread(Client $client): array
+    {
+        $closed = $client->messagingClosed();
+
+        // Fermés par le coach : il peut encore relire ce qui a été écrit.
+        return ['closed' => $closed, 'messages' => $client->messages()->orderBy('id')->get()->map->toApiArray()];
+    }
+
+    private function own(Request $request, Client $client): void
+    {
+        abort_if($client->coach_id !== $request->user()->id, 404);
+    }
+}

@@ -22,6 +22,7 @@ clients
   phone, sex, age, height_cm, weight_kg, level, program_duration_weeks,
   status enum('invited','active','archived') default 'invited',
   invite_token (nullable, unique), invited_at, activated_at,
+  messaging bool default true,  -- échanges écrits proposés (formule avec suivi)
   timestamps
 
 client_programs
@@ -30,6 +31,11 @@ client_programs
   draft JSON nullable,  -- { sessions, phases, weeklySchedule, nutrition } préparés par le coach, pas encore publiés
   revision int default 0,  -- +1 à chaque enregistrement du coach et à chaque effacement des données de santé
   timestamps
+
+messages  -- échanges client/coach ; effacés au refus santé et après 12 mois (à chaque lecture, sans tâche planifiée)
+  id, client_id (FK clients.id), client_uuid (unique par client, null pour le coach), from_coach bool,
+  kind ('question'|'discomfort'|'checkin'|'reply'), exercise, body, data JSON { energy 1-5, difficulty 'easy'|'right'|'hard', pain, zone },
+  read_at (lu ou traité par le destinataire), timestamps
 
 program_templates  -- programmes types du coach, sans donnée de client
   id, coach_id (FK coach.id), name, data JSON { description, level, sessions, phases, weeklySchedule }, revision int, timestamps
@@ -139,6 +145,17 @@ Coach — gestion clients (auth coach requise):
 - `POST /api/coach/clients/{id}/invite/resend` → régénère `inviteLink` (remplace le "lien expiré, réuploader" de Litterbox)
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
 
+Échanges (fermés — 403 `{message,closed}` — pour un mineur `minor`, si le coach les ferme `coach`, sans accord santé `consent`) :
+- `GET /api/coach/todo` → `[{type:"discomfort"|"question"|"checkin"|"silent",clientId,clientName,messageId,logId,text,zone,exercise,data,canReply,date}]`, gênes d'abord ; `silent` : client actif avec des séances, sans séance depuis plus de 7 jours
+- `POST /api/coach/workout-logs/{id}/pain-handled` → 204 ; la douleur notée en séance quitte la liste
+- `GET /api/coach/clients/{id}/messages` → `{closed,messages:[{id,clientUuid,fromCoach,kind,exercise,body,data,read,createdAt}]}`
+- `POST /api/coach/clients/{id}/messages` `{body,upTo?}` → même forme ; les demandes jusqu'à `upTo` passent en lues, sauf une gêne, qui attend `messages/read`
+- `POST /api/coach/clients/{id}/messages/read` `{ids}` → 204
+- `GET /api/client/messages` → `{closed,checkinDone,messages}` (`messages` vide si fermé)
+- `POST /api/client/messages` `{clientUuid,kind,writtenAt,exercise?,body?,data?}` → `{status:"created"|"duplicate"|"dropped"}` ; la date gardée est `writtenAt` (30 jours en arrière au plus) ; `checkinDone` : un `checkin` écrit cette semaine (lundi, heure de Paris) ; `dropped` : écrit avant un refus santé ; 40 par heure
+- `POST /api/client/messages/read` `{upTo}` → 204 ; réponses du coach vues
+- E-mails neutres (ni nom, ni contenu) : au coach pour une première demande non lue et pour chaque gêne, au client pour une première réponse non lue
+
 Coach — bibliothèque perso:
 - `GET /api/coach/library` → `{exercises:[],foods:[],revision}`
 - `PUT /api/coach/library` `{exercises,foods,revision?}` → remplace tout ; 409 `{message,current}` si `revision` n'est plus la bonne
@@ -149,14 +166,14 @@ Coach — modèles de programmes:
 - `DELETE /api/coach/templates/{id}` → 204
 
 Client (app Workout, auth client requise):
-- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements,exampleDay,exampleDayNeeds:{kcal,protein}|null},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}],recentSessions:[{sessionId,sessionLabel,performedAt}]}` (dernières séries de chaque exercice ; nom et date des 20 dernières séances, pour ouvrir sur la séance du jour). Lecture seule ; `nutrition.macros` est toujours `null` ; `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5, ou sous 20 pour `perte`) ; `exampleDayNeeds` = cibles qui servent à adapter les quantités, sans le poids ni les réglages : `null` (quantités générales) sans accord santé, avec un problème de santé noté autre que `ortho`, ou si le poids s'écarte de plus de 3 kg de celui du calcul ; `nutrition.supplements` est vide pour un mineur ; `measureLog` est `null` sans accord santé, toujours vide (`metrics` et `records` vides) pour un mineur, et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
+- `GET /api/client/program` → sous-ensemble filtré: `{client:{name},coach:{name,phone},messagesOpen,sessions:[...],phases:[...],weeklySchedule:[...],nutrition:{macros:null,meals,rules,supplements,exampleDay,exampleDayNeeds:{kcal,protein}|null},loadProgress:[...],measureLog:{metrics,records}|null,lastPerformances:[{exercise,performedAt,sets}],recentSessions:[{sessionId,sessionLabel,performedAt}]}` (dernières séries de chaque exercice ; nom et date des 20 dernières séances, pour ouvrir sur la séance du jour). Lecture seule ; `nutrition.macros` est toujours `null` ; `exampleDay` = journée type choisie par le coach : `"perte"`, `"masse"` ou `null` (toujours `null` pour un mineur, sans âge, avec un trouble métabolique noté ou un IMC sous 18,5, ou sous 20 pour `perte`) ; `exampleDayNeeds` = cibles qui servent à adapter les quantités, sans le poids ni les réglages : `null` (quantités générales) sans accord santé, avec un problème de santé noté autre que `ortho`, ou si le poids s'écarte de plus de 3 kg de celui du calcul ; `nutrition.supplements` est vide pour un mineur ; `measureLog` est `null` sans accord santé, toujours vide (`metrics` et `records` vides) pour un mineur, et ne contient jamais les mesures marquées `hidden` ; le reste du dossier (santé, bilans, suivi hebdo) n'est jamais envoyé au client
 - `weeklySchedule` : un jour de la semaine (« Lundi »…) sans `description` est une ligne pas encore remplie ; le front ne la montre pas au client.
 - `GET /api/client/workout-logs?page=` → propre historique
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionId?,planned?,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
 Accord sur les données de santé (auth client requise) :
 - `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
-- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé et le choix `nutrition.exampleDay`, ainsi que les commentaires et les notes des séances
+- `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé et le choix `nutrition.exampleDay`, les échanges écrits, ainsi que les commentaires et les notes des séances
 - Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis.allergies`,
   `physicalTests`, `nutrition.macros`, `nutrition.exampleDayNeeds` (`null` ou absent : quantités générales), `measurements`, `wellbeing`, `monthlyMetrics`, `measureLog`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
   `painPresent`/`painZone` des séances. Sans accord, le serveur ignore ces champs (programme, import, synchro) et garde

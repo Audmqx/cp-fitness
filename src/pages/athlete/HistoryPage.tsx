@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { WorkoutSetsDetail } from '@/components/WorkoutSetsDetail'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -60,7 +61,7 @@ export function HistoryPage() {
                     {new Date(entry.performedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
                   </p>
                   <p className="text-muted-foreground">
-                    {entry.totalSets} séries{entry.totalKg !== null ? ` · ${entry.totalKg}kg` : ''}
+                    {entry.totalSets} série{entry.totalSets > 1 ? 's' : ''}{entry.totalKg !== null ? ` · ${entry.totalKg}kg` : ''}
                     {entry.durationMinutes !== null ? ` \u00b7 ${entry.durationMinutes} min` : ''}
                   </p>
                 </div>
@@ -70,6 +71,12 @@ export function HistoryPage() {
           ))}
           {queuedLogs.some((entry) => entry.refused) ? <RefusedNotice /> : null}
         </div>
+      ) : null}
+
+      {logs.length + queuedLogs.length > 0 ? (
+        <Link to="/entrainement/resume" className="flex min-h-11 w-fit items-center text-sm text-primary underline underline-offset-4">
+          Voir le résumé de ma dernière séance
+        </Link>
       ) : null}
 
       {loading ? (
@@ -91,7 +98,7 @@ export function HistoryPage() {
                 </p>
                 <p className="text-muted-foreground">
                   {log.durationMinutes !== null ? `${log.durationMinutes} min \u00b7 ` : ''}
-                  {log.totalSets} séries
+                  {log.totalSets} série{log.totalSets > 1 ? 's' : ''}
                   {log.totalKg !== null ? ` \u00b7 ${log.totalKg}kg` : ''}
                 </p>
                 <WorkoutSetsDetail sets={log.sets} />

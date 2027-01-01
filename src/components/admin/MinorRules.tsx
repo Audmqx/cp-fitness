@@ -9,7 +9,7 @@ export function MinorRules({ open = false }: { open?: boolean }) {
         <li>10 minutes d’échauffement, technique avant la charge, 8 à 15 répétitions, pas de charge maximale (1RM). Charge augmentée de 10 % maximum par semaine, seulement si 15 répétitions passent facilement et proprement.</li>
         <li>Santé : seulement blessures, douleurs, allergies et fatigue, si le parent et le jeune ont coché « J’accepte » sur le papier. Ne notez rien d’autre dans les commentaires. Si la fiche contient déjà un poids ou des mesures, effacez les données de santé dans le profil.</li>
         <li>Ni calories, ni objectif de poids, ni repas personnalisé, ni complément.</li>
-        <li>Douleur inhabituelle : arrêter et prévenir le parent. Malaise, douleur dans la poitrine, essoufflement anormal ou choc à la tête : appeler aussi le 15 ou le 112. Reprise après avis médical.</li>
+        <li>Douleur inhabituelle : arrêter et prévenir le parent. Malaise, douleur dans la poitrine, essoufflement anormal ou choc à la tête : demander aussi une aide médicale sans attendre. Reprise après avis médical.</li>
       </ul>
     </details>
   )

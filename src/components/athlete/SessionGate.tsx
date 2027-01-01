@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { Check, Play } from 'lucide-react'
+import { AdaptAdvice } from '@/components/athlete/AdaptAdvice'
 import type { ProgramSession } from '@/api/coachApi'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,6 +16,8 @@ interface SessionGateProps {
   today: Date
   /** Une autre séance est en cours : « Reprendre » passe avant « Commencer ». */
   resuming: boolean
+  /** Échanges écrits ouverts avec le coach. */
+  canAsk: boolean
   onStart: () => void
 }
 
@@ -48,7 +51,7 @@ function dayStatus({ suggestion, week, performed, today }: Pick<SessionGateProps
   return planned.length > 0 ? `Prévu aujourd’hui : ${planned.join(', ')}` : 'Pas de séance prévue aujourd’hui.'
 }
 
-export function SessionGate({ session, suggestion, week, performed, today, resuming, onStart }: SessionGateProps) {
+export function SessionGate({ session, suggestion, week, performed, today, resuming, canAsk, onStart }: SessionGateProps) {
   const status = dayStatus({ suggestion, week, performed, today })
   // Jour sans séance à faire : on peut s'avancer, sans y être poussé.
   const secondary = resuming || (status !== '' && suggestion?.sessionId === session.id)
@@ -83,6 +86,7 @@ export function SessionGate({ session, suggestion, week, performed, today, resum
           </motion.div>
         </CardContent>
       </Card>
+      <AdaptAdvice canAsk={canAsk} />
       {week ? <WeekCard week={week} today={today} /> : null}
     </motion.div>
   )

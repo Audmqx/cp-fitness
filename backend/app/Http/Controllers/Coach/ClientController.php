@@ -80,6 +80,7 @@ class ClientController extends Controller
             'weightKg' => 'weight_kg',
             'level' => 'level',
             'programDurationWeeks' => 'program_duration_weeks',
+            'messaging' => 'messaging',
         ];
 
         $mapped = [];

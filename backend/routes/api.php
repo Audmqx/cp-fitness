@@ -4,10 +4,12 @@ use App\Http\Controllers\Coach\AccountController as CoachAccountController;
 use App\Http\Controllers\Coach\AuthController as CoachAuthController;
 use App\Http\Controllers\Coach\ClientController as CoachClientController;
 use App\Http\Controllers\Coach\LibraryController as CoachLibraryController;
+use App\Http\Controllers\Coach\MessageController as CoachMessageController;
 use App\Http\Controllers\Coach\PasswordController as CoachPasswordController;
 use App\Http\Controllers\Coach\ProgramTemplateController as CoachProgramTemplateController;
 use App\Http\Controllers\ClientPortal\AuthController as ClientAuthController;
 use App\Http\Controllers\ClientPortal\HealthConsentController as ClientHealthConsentController;
+use App\Http\Controllers\ClientPortal\MessageController as ClientMessageController;
 use App\Http\Controllers\ClientPortal\PasswordResetController as ClientPasswordResetController;
 use App\Http\Controllers\ClientPortal\ProgramController as ClientProgramController;
 use App\Http\Controllers\ClientPortal\WorkoutLogController as ClientWorkoutLogController;
@@ -37,6 +39,12 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
     Route::post('/clients/{client}/invite/resend', [CoachClientController::class, 'resendInvite']);
     Route::get('/clients/{client}/workout-logs', [CoachClientController::class, 'workoutLogs']);
 
+    Route::get('/todo', [CoachMessageController::class, 'todo']);
+    Route::post('/workout-logs/{log}/pain-handled', [CoachMessageController::class, 'painHandled'])->whereNumber('log');
+    Route::get('/clients/{client}/messages', [CoachMessageController::class, 'index']);
+    Route::post('/clients/{client}/messages', [CoachMessageController::class, 'store']);
+    Route::post('/clients/{client}/messages/read', [CoachMessageController::class, 'read']);
+
     Route::get('/library', [CoachLibraryController::class, 'show']);
     Route::put('/library', [CoachLibraryController::class, 'update']);
 
@@ -59,6 +67,9 @@ Route::middleware(['auth:sanctum', 'client'])->prefix('client')->group(function 
     Route::post('/health-consent', [ClientHealthConsentController::class, 'store']);
 
     Route::get('/program', [ClientProgramController::class, 'show']);
+    Route::get('/messages', [ClientMessageController::class, 'index']);
+    Route::post('/messages', [ClientMessageController::class, 'store'])->middleware('throttle:client-messages');
+    Route::post('/messages/read', [ClientMessageController::class, 'read']);
     Route::get('/workout-logs', [ClientWorkoutLogController::class, 'index']);
     Route::post('/workout-logs/sync', [ClientWorkoutLogController::class, 'sync']);
 });

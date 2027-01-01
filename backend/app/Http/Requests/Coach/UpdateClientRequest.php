@@ -30,6 +30,7 @@ class UpdateClientRequest extends FormRequest
             'weightKg' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:500'],
             'level' => ['sometimes', 'nullable', 'string', 'max:50'],
             'programDurationWeeks' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:104'],
+            'messaging' => ['sometimes', 'boolean'],
         ];
     }
 }

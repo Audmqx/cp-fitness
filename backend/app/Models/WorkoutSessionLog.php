@@ -27,6 +27,7 @@ class WorkoutSessionLog extends Model
         'rating',
         'pain_present',
         'pain_zone',
+        'pain_handled_at',
         'comment',
         'created_at',
     ];
@@ -38,6 +39,7 @@ class WorkoutSessionLog extends Model
             'sets' => 'array',
             'planned' => 'array',
             'pain_present' => 'boolean',
+            'pain_handled_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }
