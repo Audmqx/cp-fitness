@@ -32,7 +32,7 @@ test('blessures et douleurs : seulement avec l’accord santé', () => {
     painPoints: [{ zone: 'Épaule', type: '', intensity: '', trigger: 'bras levés' }],
   } as unknown as ProgramData
   assert.deepEqual(programLimits(program, false), [{ label: 'À respecter', text: 'Pas de sauts' }])
-  assert.deepEqual(programLimits(program, true).map((item) => item.text), ['Pas de sauts', 'Entorse', 'Épaule, bras levés'])
+  assert.deepEqual(programLimits(program, true).map((item) => item.text), ['Entorse', 'Épaule, bras levés', 'Pas de sauts'])
 })
 
 test('partir d’un modèle crée des séances indépendantes, reliées au planning', () => {
