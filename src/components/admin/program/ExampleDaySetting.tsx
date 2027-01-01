@@ -1,67 +1,281 @@
+import { useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import type { ClientProfile } from '@/api/coachApi'
 import { ExampleDay } from '@/components/athlete/ExampleDay'
-import { exampleDayBlocker, MEAL_GOALS, type MealGoal } from '@/lib/meals'
-import type { EnergyProfile } from '@/lib/protocols'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { adaptedDay, dayNeeds, proteinReferenceKg, type ExampleDaySettings, type SavedDayNeeds } from '@/lib/meal-portions'
+import { exampleDay, exampleDayBlocker, MEAL_GOALS, type MealGoal } from '@/lib/meals'
+import { energyBlocker, HEALTH_TAGS, NAP_NEAT, NAP_PRO, NAP_SPORT, PROTEIN_PER_KG } from '@/lib/protocols'
 import { cn } from '@/lib/utils'
 
 interface ExampleDaySettingProps {
-  profile: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>
-  value: MealGoal | null
-  onChange: (value: MealGoal | null) => void
+  client: ClientProfile
+  healthTags: string[]
+  goal: MealGoal | null
+  needs: SavedDayNeeds | null
+  onChange: (goal: MealGoal | null, needs: SavedDayNeeds | null) => void
 }
 
-const CHOICES: { id: MealGoal | null; label: string }[] = [
+const GOALS: { id: MealGoal | null; label: string }[] = [
   { id: null, label: 'Aucune' },
   { id: 'perte', label: MEAL_GOALS.perte },
   { id: 'masse', label: MEAL_GOALS.masse },
 ]
 
-/** Le coach choisit la journée type que le client lit dans « Mon suivi ». */
-export function ExampleDaySetting({ profile, value, onChange }: ExampleDaySettingProps) {
+const ACTIVITIES = [
+  { key: 'pro', label: 'Travail', options: NAP_PRO },
+  { key: 'sport', label: 'Sport', options: NAP_SPORT },
+  { key: 'neat', label: 'Reste de la journée', options: NAP_NEAT },
+] as const
+
+const DAYS = 14
+
+/** Le coach choisit la journée type que le client lit dans « Mon suivi », avec des quantités générales ou adaptées. */
+export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }: ExampleDaySettingProps) {
+  const [adapted, setAdapted] = useState(needs !== null)
+  const [settings, setSettings] = useState<ExampleDaySettings>({
+    activity: needs?.activity ?? { pro: '', sport: '', neat: '' },
+    proteinPerKg: needs?.proteinPerKg ?? 1.8,
+  })
+
+  const profile = {
+    weightKg: client.weightKg ?? 0,
+    heightCm: client.heightCm ?? 0,
+    age: client.age ?? 0,
+    sex: client.sex ?? '',
+    healthTags,
+  }
   const blocker = exampleDayBlocker(profile)
+  const notedIssue = HEALTH_TAGS.find(({ id }) => id !== 'ortho' && healthTags.includes(id))
+  const adaptedBlocker =
+    client.healthConsent.status !== 'granted'
+      ? 'Quantités adaptées : disponibles après l’accord santé du client.'
+      : (energyBlocker(profile) ??
+        (notedIssue ? `Problème de santé noté dans le profil (${notedIssue.label}) : pas de quantités adaptées.` : null))
+
+  const [refused, setRefused] = useState(false)
+  const complete = Object.values(settings.activity).every(Boolean)
+
+  const calculate = (nextGoal: MealGoal, next: ExampleDaySettings): SavedDayNeeds | null => {
+    const result = adaptedBlocker ? null : dayNeeds(profile, nextGoal, next)
+    return result && { ...result, ...next, weightKg: profile.weightKg, heightCm: profile.heightCm }
+  }
+
+  /** Une perte de poids impossible à adapter repasse à « Aucune », pour ne pas montrer les quantités générales à la place. */
+  function apply(nextGoal: MealGoal | null, nextAdapted: boolean, next: ExampleDaySettings) {
+    const result = nextGoal && nextAdapted ? calculate(nextGoal, next) : null
+    const impossible = nextGoal !== null && nextAdapted && !adaptedBlocker && Object.values(next.activity).every(Boolean) && !result
+    setRefused(impossible)
+    setAdapted(nextAdapted)
+    setSettings(next)
+    onChange(impossible ? null : nextGoal, result)
+  }
+
+  const shownGoal = goal ?? (refused ? 'perte' : null)
+  const current = goal && adapted ? calculate(goal, settings) : null
+  const outdated = needs !== null && (current?.kcal !== needs.kcal || current?.protein !== needs.protein)
+  // Même règle que le serveur (ProgramController) : trop d'écart avec le profil du calcul, quantités générales.
+  const drifted = needs !== null && (Math.abs(needs.weightKg - profile.weightKg) > 3 || needs.heightCm !== profile.heightCm)
+  const goalBlocker = blocker ?? exampleDayBlocker(profile, 'perte')
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-3">
       <h3 className="text-sm font-semibold">Journée type du client</h3>
       <p className="text-sm text-muted-foreground">
-        Un exemple général, le même pour tous ceux qui ont cet objectif, qui change chaque jour. Le client le lit dans
-        « Mon suivi » et ne règle rien.
+        Quatre repas d’exemple, qui changent chaque jour. Le client les lit dans « Mon suivi » et ne règle rien.
       </p>
       <p className="text-sm font-medium">
-        Posez d’abord la question au client. Laissez « Aucune » en cas d’allergie, maladie, traitement, grossesse, allaitement,
-        trouble alimentaire actuel ou passé, ou poids bas.
+        Posez d’abord la question au client. Laissez « Aucune » en cas d’allergie, maladie (des reins surtout), traitement,
+        grossesse, allaitement, trouble alimentaire actuel ou passé, ou poids bas.
       </p>
-      <div role="group" aria-label="Journée type du client" className="grid gap-2 sm:grid-cols-3">
-        {CHOICES.map(({ id, label }) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={value === id}
-            disabled={id !== null && blocker !== null}
-            onClick={() => onChange(id)}
-            className={cn(
-              'min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:opacity-50',
-              value === id ? 'border-primary bg-primary/10' : 'border-border enabled:hover:border-primary/60',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {blocker ? (
+      <Choices
+        label="Journée type du client"
+        options={GOALS.map(({ id, label }) => ({
+          label,
+          pressed: goal === id,
+          disabled: id !== null && exampleDayBlocker(profile, id) !== null,
+          onClick: () => apply(id, adapted, settings),
+        }))}
+      />
+      {goalBlocker ? (
         <p className="text-sm text-muted-foreground">
-          {blocker} {value ? 'Choisissez « Aucune », puis enregistrez.' : ''}
+          {goalBlocker} {goal && (blocker || goal === 'perte') ? 'Rien n’est montré au client. Choisissez « Aucune », puis enregistrez.' : ''}
         </p>
       ) : null}
-      {value ? (
+
+      {shownGoal && !blocker ? (
+        <div className="flex flex-col gap-3 border-t border-border/70 pt-3">
+          <p className="text-sm font-medium">Quantités</p>
+          <Choices
+            label="Quantités"
+            options={[
+              { label: 'Générales, les mêmes pour tous', pressed: !adapted, disabled: refused, onClick: () => apply(shownGoal, false, settings) },
+              { label: 'Adaptées à ce client', pressed: adapted, disabled: adaptedBlocker !== null && !adapted, onClick: () => apply(shownGoal, true, settings) },
+            ]}
+          />
+          {adaptedBlocker ? (
+            <p className="text-sm text-muted-foreground">
+              {adaptedBlocker} {adapted ? 'Choisissez « Générales », puis enregistrez.' : ''}
+            </p>
+          ) : null}
+
+          {adapted && !adaptedBlocker ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {ACTIVITIES.map(({ key, label, options }) => (
+                  <div key={key} className="flex min-w-0 flex-col gap-1.5">
+                    <Label htmlFor={`day-${key}`}>{label}</Label>
+                    <Select
+                      value={settings.activity[key]}
+                      onValueChange={(value) => apply(shownGoal, true, { ...settings, activity: { ...settings.activity, [key]: value } })}
+                    >
+                      <SelectTrigger id={`day-${key}`} className="min-h-11 w-full">
+                        <SelectValue placeholder="À choisir">
+                          {options.find(({ id }) => id === settings.activity[key])?.label}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options.map((option) => (
+                          <SelectItem key={option.id} value={option.id}>
+                            {option.sub ? `${option.label} (${option.sub})` : option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Label htmlFor="day-protein">Protéines par kg de poids</Label>
+                  <Select
+                    value={String(settings.proteinPerKg)}
+                    onValueChange={(value) => apply(shownGoal, true, { ...settings, proteinPerKg: Number(value) })}
+                  >
+                    <SelectTrigger id="day-protein" className="min-h-11 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROTEIN_PER_KG.map((value) => (
+                        <SelectItem key={value} value={String(value)}>
+                          {value.toLocaleString('fr-FR')} g/kg
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                1,6 g/kg suffit souvent. Plus haut : surtout pour un pratiquant entraîné. Après 65 ans, conseillez un avis médical
+                avant une perte de poids.
+              </p>
+              {refused ? (
+                <p className="text-sm font-medium" role="status">
+                  Pas de perte de poids avec ces réglages : les calories passeraient trop bas. Le choix est repassé à « Aucune »,
+                  rien n’est montré au client. Ces choix ne sont pas enregistrés : ils s’effacent si vous changez d’onglet.
+                </p>
+              ) : null}
+              {!complete ? (
+                <p className="text-sm" role="status">
+                  Choisissez les trois niveaux d’activité. En attendant, le client voit les quantités générales.
+                  Ces choix ne sont pas enregistrés : ils s’effacent si vous changez d’onglet.
+                </p>
+              ) : null}
+              {needs && !outdated ? <Result needs={needs} /> : null}
+              {outdated ? (
+                <div className="flex flex-wrap items-center gap-3" role="status">
+                  <p className="text-sm">
+                    Le profil a changé depuis le réglage (fait pour {needs.weightKg.toLocaleString('fr-FR')} kg). Au-delà de 3 kg d’écart, le
+                    client voit les quantités générales.
+                  </p>
+                  <Button type="button" className="min-h-11" variant="outline" onClick={() => apply(shownGoal, true, settings)}>
+                    Mettre à jour les quantités
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {goal && !blocker ? (
         <details className="group/day border-t border-border/70">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium [&::-webkit-details-marker]:hidden">
             Ce que le client voit aujourd’hui, après « Enregistrer »
             <ChevronDown aria-hidden className="size-4 transition-transform group-open/day:rotate-180" />
           </summary>
-          <ExampleDay goal={value} />
+          <ExampleDay goal={goal} needs={adaptedBlocker || drifted ? null : needs} open />
         </details>
       ) : null}
     </section>
+  )
+}
+
+/** Ce que les 14 journées apportent vraiment : les recettes ne permettent pas toujours d'atteindre la cible. */
+function Result({ needs }: { needs: SavedDayNeeds }) {
+  const { kcal, protein, weightKg, heightCm } = needs
+  const referenceKg = proteinReferenceKg(weightKg, heightCm)
+  const days = useMemo(
+    () => Array.from({ length: DAYS }, (_, day) => adaptedDay(exampleDay(day).map(({ recipe }) => recipe), { kcal, protein }).total),
+    [kcal, protein],
+  )
+  const range = (key: 'kcal' | 'protein', step: number) => {
+    const values = days.map((day) => Math.round(day[key] / step) * step)
+    const [low, high] = [Math.min(...values), Math.max(...values)].map((value) => value.toLocaleString('fr-FR'))
+    return low === high ? `environ ${low}` : `${low} à ${high}`
+  }
+  const short = days.filter((day) => day.protein < protein * 0.9).length
+  const rich = days.filter((day) => day.kcal > kcal * 1.08).length
+
+  return (
+    <div className="rounded-lg bg-muted p-3 text-sm" role="status">
+      <p>
+        Visé pour {weightKg.toLocaleString('fr-FR')} kg : environ <strong>{kcal.toLocaleString('fr-FR')} kcal</strong> et{' '}
+        <strong>{protein} g de protéines</strong> par jour
+        {referenceKg < Math.round(weightKg) ? ` (protéines calculées sur ${referenceKg} kg, car l’IMC dépasse 30)` : ''}.
+      </p>
+      <p className="mt-1">
+        Apporté selon les jours : {range('kcal', 50)} kcal, {range('protein', 5)} g de protéines.
+      </p>
+      {short > 0 ? (
+        <p className="mt-1">
+          Jours nettement sous les protéines visées : {short} sur {DAYS}.
+          {short > DAYS / 2 ? ' Ces plats ne permettent pas d’y arriver avec si peu de calories : choisissez moins de g/kg.' : ''}
+        </p>
+      ) : null}
+      {rich > 0 ? <p className="mt-1">Jours au-dessus des calories visées de plus de 8 % : {rich} sur {DAYS}.</p> : null}
+      <p className="mt-1 text-muted-foreground">
+        Estimation, à ajuster selon le poids sur 2 à 4 semaines. Le client voit les quantités, pas ces chiffres.
+      </p>
+    </div>
+  )
+}
+
+interface Choice {
+  label: string
+  pressed: boolean
+  disabled?: boolean
+  onClick: () => void
+}
+
+function Choices({ label, options }: { label: string; options: Choice[] }) {
+  return (
+    <div role="group" aria-label={label} className={cn('grid gap-2', options.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+      {options.map((option) => (
+        <button
+          key={option.label}
+          type="button"
+          aria-pressed={option.pressed}
+          disabled={option.disabled}
+          onClick={option.onClick}
+          className={cn(
+            'min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:opacity-50',
+            option.pressed ? 'border-primary bg-primary/10' : 'border-border enabled:hover:border-primary/60',
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
   )
 }

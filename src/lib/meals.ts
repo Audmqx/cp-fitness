@@ -1,10 +1,9 @@
 import type { EnergyProfile } from './protocols'
 
 /**
- * Exemples de journée type de « Mon suivi » : le coach choisit l'objectif, le client lit. Mêmes journées pour tous.
- * Tant qu'un juriste n'a pas répondu (métier de diététicien) : aucune retouche pour une personne, aucun calcul sur le
- * profil, ni calories, ni macros, ni complément, ni promesse de résultat.
- * Nouvel ingrédient : l'ajouter à INGREDIENTS avec ses allergènes. Ni viande, ni poisson, ni œuf cru.
+ * Exemples de journée type de « Mon suivi » : le coach choisit l'objectif, le client lit. Mêmes recettes pour tous ; les
+ * quantités adaptées sont dans meal-portions.ts. Ni complément, ni promesse de résultat.
+ * Nouvel ingrédient : l'ajouter à INGREDIENTS avec ses allergènes, et à NUTRITION (meal-portions.ts). Ni viande, ni poisson, ni œuf cru.
  */
 
 /** Allergènes repérés dans chaque ingrédient, parmi les 14 à déclaration obligatoire. Dans le doute, on le signale. */
@@ -28,7 +27,7 @@ const INGREDIENTS = {
   Citron: [],
   'Compote sans sucres ajoutés': [],
   Concombre: [],
-  'Cottage cheese': ['lait'],
+  'Petit-suisse 0 %': ['lait'],
   Courgettes: [],
   'Crème légère': ['lait'],
   Cumin: [],
@@ -175,11 +174,11 @@ const BREAKFASTS: readonly Recipe[] = [
     steps: ['Faites cuire les flocons dans le lait 5 min à feu doux.', 'Ajoutez la banane en rondelles et le chocolat en copeaux.'],
   },
   {
-    title: 'Tartines cottage cheese, concombre et œuf dur',
+    title: 'Tartines petit-suisse, concombre et œuf dur',
     family: 'matin',
     time: '15 min',
-    ingredients: [['Pain complet', '60 g', '100 g'], ['Cottage cheese', '100 g', '150 g'], ['Concombre', '1/2'], ['Œufs', '1', '2'], ['Orange', '1']],
-    steps: ['Faites cuire les œufs 10 min dans l’eau bouillante, puis écalez-les.', 'Garnissez le pain de cottage cheese, de concombre et d’œuf. Terminez par l’orange.'],
+    ingredients: [['Pain complet', '60 g', '100 g'], ['Petit-suisse 0 %', '100 g', '150 g'], ['Concombre', '1/2'], ['Œufs', '1', '2'], ['Orange', '1']],
+    steps: ['Faites cuire les œufs 10 min dans l’eau bouillante, puis écalez-les.', 'Garnissez le pain de petit-suisse, de concombre et d’œuf. Terminez par l’orange.'],
   },
   {
     title: 'Omelette aux épinards et pain complet',
@@ -228,9 +227,9 @@ const SNACKS: readonly Recipe[] = [
   { title: 'Poire et chocolat noir', family: 'collation', time: '2 min', ingredients: [['Poire', '1'], ['Chocolat noir', '10 g', '20 g'], ['Yaourt nature', '125 g', '250 g']], steps: ['À manger tel quel.'] },
   { title: 'Compote et fromage blanc', family: 'collation', time: '3 min', ingredients: [['Compote sans sucres ajoutés', '100 g'], ['Fromage blanc', '100 g', '200 g'], ['Flocons d’avoine', '—', '50 g']], steps: ['Mélangez le tout dans un bol.'] },
   { title: 'Banane glacée cacahuète et chocolat', family: 'collation', time: '10 min + 1 h au congélateur', ingredients: [['Banane', '1'], ['Beurre de cacahuète', '1 c. à café', '1 c. à soupe'], ['Chocolat noir', '10 g', '20 g']], steps: ['Coupez la banane en deux dans la longueur et étalez le beurre de cacahuète.', 'Nappez de chocolat fondu et laissez 1 h au congélateur.'] },
-  { title: 'Tartine au cottage cheese et concombre', family: 'collation', time: '5 min', ingredients: [['Pain complet', '30 g', '80 g'], ['Cottage cheese', '80 g', '150 g'], ['Concombre', '1/2']], steps: ['Étalez le cottage cheese sur le pain et ajoutez le concombre en tranches.'] },
+  { title: 'Tartine au petit-suisse et concombre', family: 'collation', time: '5 min', ingredients: [['Pain complet', '30 g', '80 g'], ['Petit-suisse 0 %', '80 g', '150 g'], ['Concombre', '1/2']], steps: ['Étalez le petit-suisse sur le pain et ajoutez le concombre en tranches.'] },
   { title: 'Orange et amandes', family: 'collation', time: '3 min', ingredients: [['Orange', '1'], ['Amandes', '20 g', '30 g'], ['Fromage blanc', '—', '200 g']], steps: ['À manger tel quel.'] },
-  { title: 'Cottage cheese et ananas', family: 'collation', time: '5 min', ingredients: [['Cottage cheese', '100 g', '200 g'], ['Ananas', '150 g'], ['Pain complet', '—', '60 g']], steps: ['Mélangez l’ananas en morceaux et le cottage cheese. Servez avec le pain s’il est dans votre liste.'] },
+  { title: 'Petit-suisse et ananas', family: 'collation', time: '5 min', ingredients: [['Petit-suisse 0 %', '100 g', '200 g'], ['Ananas', '150 g'], ['Pain complet', '—', '60 g']], steps: ['Mélangez l’ananas en morceaux et le petit-suisse. Servez avec le pain s’il est dans votre liste.'] },
   { title: 'Yaourt, abricots secs et noix', family: 'collation', time: '3 min', ingredients: [['Yaourt nature', '125 g', '250 g'], ['Abricots secs', '3', '6'], ['Noix', '10 g', '30 g']], steps: ['Coupez les abricots dans le yaourt et ajoutez les noix.'] },
   { title: 'Pomme et beurre de cacahuète', family: 'collation', time: '3 min', ingredients: [['Pomme', '1'], ['Beurre de cacahuète', '1 c. à soupe', '2 c. à soupe'], ['Lait', '—', '250 ml']], steps: ['Coupez la pomme en quartiers et trempez-les dans le beurre de cacahuète. Servez avec le lait s’il est dans votre liste.'] },
 ]
@@ -442,18 +441,22 @@ const ALLERGENS = [
   'gluten', 'œufs', 'poissons', 'arachides', 'soja', 'lait', 'fruits à coque', 'céleri', 'moutarde', 'sésame', 'sulfites',
 ] as const satisfies readonly (typeof INGREDIENTS)[IngredientName][number][]
 
+export function allergensOf(names: string[]) {
+  const found = new Set<string>(names.flatMap((name) => [...(INGREDIENTS[name as IngredientName] ?? [])]))
+  return ALLERGENS.filter((allergen) => found.has(allergen))
+}
+
 /** Recette pour un objectif : « — » veut dire que l'ingrédient n'est pas dans cette version. */
 export function recipeView(recipe: Recipe, goal: MealGoal) {
   const ingredients = recipe.ingredients
     .map(([name, light, large]) => ({ name, quantity: goal === 'masse' ? (large ?? light) : light }))
     .filter(({ quantity }) => quantity !== '—')
-  const found = new Set<string>(ingredients.flatMap(({ name }) => [...INGREDIENTS[name]]))
   return {
     title: recipe.title,
     time: recipe.time,
     ingredients,
     steps: recipe.steps,
-    allergens: ALLERGENS.filter((allergen) => found.has(allergen)),
+    allergens: allergensOf(ingredients.map(({ name }) => name)),
   }
 }
 
@@ -474,12 +477,12 @@ export function exampleDay(day: number): { slot: string; recipe: Recipe }[] {
 }
 
 /** Raison de ne pas proposer de journée type, ou null. Mêmes refus côté serveur (ProgramController). */
-export function exampleDayBlocker({ age, weightKg, heightCm, healthTags }: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>): string | null {
+export function exampleDayBlocker({ age, weightKg, heightCm, healthTags }: Pick<EnergyProfile, 'age' | 'weightKg' | 'heightCm' | 'healthTags'>, goal?: MealGoal): string | null {
   if (!age) return 'Renseignez l’âge dans le profil : la journée type est réservée aux adultes.'
   if (age < 18) return 'Client mineur : pas de journée type.'
   if (healthTags.includes('metabo')) return 'Trouble métabolique noté : l’alimentation se règle avec le médecin ou un diététicien.'
-  if (weightKg > 0 && heightCm > 0 && weightKg / (heightCm / 100) ** 2 < 18.5) {
-    return 'Poids bas pour la taille : à voir d’abord avec un médecin ou un diététicien.'
-  }
+  const bmi = weightKg > 0 && heightCm > 0 ? weightKg / (heightCm / 100) ** 2 : null
+  if (bmi !== null && bmi < 18.5) return 'Poids bas pour la taille : à voir d’abord avec un médecin ou un diététicien.'
+  if (goal === 'perte' && bmi !== null && bmi < 20) return 'Pas de perte de poids : le poids est déjà proche du minimum conseillé.'
   return null
 }

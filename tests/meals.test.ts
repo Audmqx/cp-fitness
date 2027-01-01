@@ -26,6 +26,8 @@ test('rien pour un mineur, un âge inconnu, un trouble métabolique ou un poids 
   const adult = { age: 30, weightKg: 75, heightCm: 178, healthTags: [] }
   assert.equal(exampleDayBlocker(adult), null)
   assert.equal(exampleDayBlocker({ ...adult, weightKg: 0, heightCm: 0 }), null)
+  assert.ok(exampleDayBlocker({ ...adult, weightKg: 62 }, 'perte'), 'IMC sous 20')
+  assert.equal(exampleDayBlocker({ ...adult, weightKg: 62 }, 'masse'), null)
   for (const risk of [{ age: 0 }, { age: 17 }, { weightKg: 50 }, { healthTags: ['metabo'] }]) assert.ok(exampleDayBlocker({ ...adult, ...risk }))
 })
 

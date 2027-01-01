@@ -1,7 +1,7 @@
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import { CLIENT_ID_KEY, getExpiredSessions, getStoredToken, saveExpiredSessions } from '@/api/http'
-import { findExpired, type QueuedLog } from '@/lib/local-data'
+import { findExpired, type QueuedLog, withoutMeasures } from '@/lib/local-data'
 import type { SetDraft, SetSlot } from '@/lib/workout'
 
 // Tout est rangé par client : un même appareil peut servir à plusieurs personnes, et une connexion peut être
@@ -135,16 +135,12 @@ export async function clearSavedProgress(owner: string): Promise<void> {
   await db.delete('progress', owner)
 }
 
-/** Mesures et, au moment du refus, calories calculées avec le poids : elles partent aussi du programme gardé hors connexion. */
+/** Mesures, cibles de la journée type et, au moment du refus, calories calculées avec le poids : elles partent aussi du programme gardé hors connexion. */
 async function forgetLocalMeasures(owner: string, macrosToo: boolean): Promise<void> {
   const db = await openLocal()
   const entry = await db.get('program', owner)
   if (!entry) return
-  const { nutrition } = entry.data
-  await db.put('program', {
-    ...entry,
-    data: { ...entry.data, measureLog: null, ...(macrosToo && nutrition ? { nutrition: { ...nutrition, macros: null } } : {}) },
-  })
+  await db.put('program', { ...entry, data: withoutMeasures(entry.data, macrosToo) })
 }
 
 const withoutNotes = <T extends { note: string } | null>(sets: T[]): T[] => sets.map((set) => (set ? { ...set, note: '' } : set))

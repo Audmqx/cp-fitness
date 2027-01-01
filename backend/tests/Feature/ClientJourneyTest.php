@@ -178,7 +178,7 @@ class ClientJourneyTest extends TestCase
                 'meals' => [['name' => 'Déjeuner', 'recipe' => '', 'items' => []]],
                 'rules' => ['Boire régulièrement'],
                 'supplements' => [],
-                'exampleDay' => null,
+                'exampleDay' => null, 'exampleDayNeeds' => null,
             ],
         ];
         $program = $this->api('GET', '/coach/clients/'.$client['id'], [], $coach)->json('program');
@@ -295,6 +295,61 @@ class ClientJourneyTest extends TestCase
         $program['nutrition']['exampleDay'] = 'autre';
         $this->api('PUT', '/coach/clients/'.$client['id'].'/program', $program, $coach)->assertOk();
         $this->assertNull($shown());
+    }
+
+    public function test_adapted_quantities_need_the_health_consent_and_no_noted_issue(): void
+    {
+        $coach = $this->coachToken();
+        $client = $this->inviteClient($coach);
+        $token = $this->activate($client['invite'])->json('token');
+        $url = '/coach/clients/'.$client['id'];
+        $consent = fn (bool $granted) => $this->api('POST', '/client/health-consent', ['granted' => $granted, 'textVersion' => HealthConsent::TEXT_VERSION], $token)->assertOk();
+        $shown = fn () => $this->api('GET', '/client/program', [], $token)->assertOk()->json('nutrition.exampleDayNeeds');
+        $stored = fn () => $this->api('GET', $url, [], $coach)->json('program.nutrition.exampleDayNeeds');
+
+        $program = $this->api('GET', $url, [], $coach)->json('program');
+        $program['nutrition']['exampleDay'] = 'masse';
+        $program['nutrition']['exampleDayNeeds'] = [
+            'kcal' => 2550, 'protein' => 135, 'weightKg' => 75, 'heightCm' => 178, 'proteinPerKg' => 1.8,
+            'activity' => ['pro' => 'bureau', 'sport' => 's34', 'neat' => 'n0'],
+        ];
+        $save = fn (array $data) => $this->api('PUT', $url.'/program', $data, $coach)->assertOk();
+        $this->api('PUT', $url, ['name' => 'Client Test', 'age' => 30], $coach)->assertOk();
+
+        $save($program);
+        $this->assertNull($stored(), 'Rien n’est enregistré sans accord santé.');
+
+        $consent(true);
+        $body = fn (float $weight, int $age = 30) => $this->api('PUT', $url, ['name' => 'Client Test', 'age' => $age, 'heightCm' => 178, 'weightKg' => $weight, 'parentalConsent' => true], $coach)->assertOk();
+        $body(75);
+        $save($program);
+        $this->assertSame(['kcal' => 2550, 'protein' => 135], $shown());
+        $this->assertSame(75, $stored()['weightKg']);
+
+        foreach (['ortho' => ['kcal' => 2550, 'protein' => 135], 'cardio' => null] as $tag => $expected) {
+            $save(array_replace_recursive($program, ['healthAnamnesis' => ['tags' => [$tag]]]));
+            $this->assertSame($expected, $shown());
+        }
+
+        $save($program);
+        foreach ([[77, true], [79, false], [75, true]] as [$weight, $adapted]) {
+            $body($weight);
+            $this->assertSame($adapted, $shown() !== null, "$weight kg");
+        }
+
+        // IMC sous 20 : plus de journée « perte de poids ».
+        $save(array_replace_recursive($program, ['nutrition' => ['exampleDay' => 'perte']]));
+        $goal = fn () => $this->api('GET', '/client/program', [], $token)->json('nutrition.exampleDay');
+        $this->assertSame('perte', $goal());
+        $body(62);
+        $this->assertNull($goal());
+
+        $body(75, 17);
+        $this->assertNull($shown());
+
+        $consent(false);
+        $this->assertNull($stored(), 'Le retrait de l’accord efface le calcul.');
+        $this->assertNull($this->api('GET', $url, [], $coach)->json('program.nutrition.exampleDay'));
     }
 
     public function test_deleting_a_client_deletes_their_data(): void

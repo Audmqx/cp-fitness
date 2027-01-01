@@ -117,7 +117,7 @@ function NutritionView({ program }: ViewProps) {
   const goal = program.nutrition?.exampleDay
   return (
     <div className="flex flex-col gap-8">
-      {goal ? <ExampleDay goal={goal} /> : null}
+      {goal ? <ExampleDay goal={goal} needs={program.nutrition?.exampleDayNeeds} /> : null}
       <CoachNutrition program={program} hideEmpty={Boolean(goal)} />
     </div>
   )

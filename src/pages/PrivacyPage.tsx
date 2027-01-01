@@ -45,7 +45,7 @@ export function PrivacyPage() {
           Pour adapter les séances et les repères alimentaires, limiter les risques et vous montrer votre progression, il peut vous être demandé vos antécédents, blessures,
           douleurs, traitements, allergies, votre consommation de tabac ou d’alcool, et des observations sur votre
           posture. Il peut aussi vous être demandé votre poids, votre taille, vos mensurations (taille, hanches, poitrine, bras, cuisses…), votre masse grasse, des tests physiques et cardio, des mesures de suivi,
-          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Pendant un bilan, votre coach peut vous montrer une estimation de vos besoins en calories, protéines et eau, calculée avec votre poids, votre taille, votre âge, votre sexe et votre activité. Il vous demande d’abord si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose. Cette réponse et cette estimation ne sont pas enregistrées. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
+          votre sommeil, votre énergie, votre fatigue ou votre ressenti. Pendant un bilan, votre coach peut vous montrer une estimation de vos besoins en calories, protéines et eau, calculée avec votre poids, votre taille, votre âge, votre sexe et votre activité. Il vous demande d’abord si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose. Cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les protéines par kilo, les calories et les protéines par jour utilisés sont alors gardés dans votre dossier. Ces données sont sensibles : elles ne sont utilisées qu’avec votre{' '}
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>
@@ -126,7 +126,7 @@ export function PrivacyPage() {
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
             pour les clients connectés, un identifiant de connexion (la connexion se ferme après 90 jours sans visite), votre numéro de client, votre réponse sur les données de santé, le programme (séances,
-            planning, phases, nutrition, progression avec vos mesures et vos tests), la séance en cours et les séances pas encore envoyées, avec le
+            planning, phases, nutrition, dont les calories et protéines visées qui servent à adapter votre journée type, progression avec vos mesures et vos tests), la séance en cours et les séances pas encore envoyées, avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
             sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur
