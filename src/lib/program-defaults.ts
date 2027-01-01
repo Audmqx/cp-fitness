@@ -1,5 +1,6 @@
 import type { ProgramData } from '@/api/coachApi'
 import { normalizeMeasureLog } from '@/lib/measures'
+import { withoutSessionLetters } from '@/lib/schedule'
 
 export function normalizeProgram(program: ProgramData): ProgramData {
   return {
@@ -31,7 +32,7 @@ export function normalizeProgram(program: ProgramData): ProgramData {
       strength: program.physicalTests?.strength ?? [],
     },
     weeklyTracking: {
-      dayLabels: program.weeklyTracking?.dayLabels ?? ['Lundi A', 'Mercredi B', 'Vendredi C'],
+      dayLabels: withoutSessionLetters(program.weeklyTracking?.dayLabels ?? ['Lundi', 'Mercredi', 'Vendredi']),
       weeks: program.weeklyTracking?.weeks ?? [],
     },
     wellbeing: program.wellbeing ?? {},
