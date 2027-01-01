@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Minus, Plus } from 'lucide-react'
 import type { ClientProfile } from '@/api/coachApi'
 import { ExampleDay } from '@/components/athlete/ExampleDay'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { adaptedDay, dayNeeds, proteinReferenceKg, type ExampleDaySettings, type SavedDayNeeds } from '@/lib/meal-portions'
+import { adaptedDay, dayNeeds, KCAL_STEP, kcalRange, proteinReferenceKg, type ExampleDaySettings, type KcalRange, type SavedDayNeeds } from '@/lib/meal-portions'
 import { exampleDay, exampleDayBlocker, MEAL_GOALS, type MealGoal } from '@/lib/meals'
 import { energyBlocker, HEALTH_TAGS, NAP_NEAT, NAP_PRO, NAP_SPORT, PROTEIN_PER_KG } from '@/lib/protocols'
 import { cn } from '@/lib/utils'
@@ -38,6 +38,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
   const [settings, setSettings] = useState<ExampleDaySettings>({
     activity: needs?.activity ?? { pro: '', sport: '', neat: '' },
     proteinPerKg: needs?.proteinPerKg ?? 1.8,
+    kcalAdjust: needs?.kcalAdjust ?? 0,
   })
 
   const profile = {
@@ -73,6 +74,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
     onChange(impossible ? null : nextGoal, result)
   }
 
+  const range = goal && adapted && !adaptedBlocker ? kcalRange(profile, goal, settings) : null
   const shownGoal = goal ?? (refused ? 'perte' : null)
   const current = goal && adapted ? calculate(goal, settings) : null
   const outdated = needs !== null && (current?.kcal !== needs.kcal || current?.protein !== needs.protein)
@@ -96,7 +98,7 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
           label,
           pressed: goal === id,
           disabled: id !== null && exampleDayBlocker(profile, id) !== null,
-          onClick: () => apply(id, adapted, settings),
+          onClick: () => apply(id, adapted, id === goal ? settings : { ...settings, kcalAdjust: 0 }),
         }))}
       />
       {goalBlocker ? (
@@ -181,6 +183,14 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
                   Ces choix ne sont pas enregistrés : ils s’effacent si vous changez d’onglet.
                 </p>
               ) : null}
+              {goal && range && needs && !outdated ? (
+                <KcalSetting
+                  goal={goal}
+                  range={range}
+                  kcal={needs.kcal}
+                  onChange={(kcal) => apply(goal, true, { ...settings, kcalAdjust: kcal - range.advised })}
+                />
+              ) : null}
               {needs && !outdated ? <Result needs={needs} /> : null}
               {outdated ? (
                 <div className="flex flex-wrap items-center gap-3" role="status">
@@ -208,6 +218,72 @@ export function ExampleDaySetting({ client, healthTags, goal, needs, onChange }:
         </details>
       ) : null}
     </section>
+  )
+}
+
+/** Environ 7 700 kcal par kg : repère théorique, le poids réel bouge aussi avec l'eau et le muscle. */
+const KCAL_PER_KG = 7700
+
+const PACE = {
+  masse: {
+    help: '« + » accélère la prise de masse, « − » la ralentit.',
+    fast: 'Plus rapide que le réglage conseillé : souvent plus de graisse, pas forcément plus de muscle.',
+  },
+  perte: {
+    help: '« − » accélère la sèche, « + » la ralentit.',
+    fast: 'Plus rapide que le réglage conseillé : plus de fatigue, de faim et de risque de perdre du muscle. À garder quelques semaines au plus.',
+  },
+}
+
+/** Calories en plus ou en moins, pour accélérer ou ralentir. */
+function KcalSetting({ goal, range, kcal, onChange }: { goal: MealGoal; range: KcalRange; kcal: number; onChange: (kcal: number) => void }) {
+  const gap = kcal - range.maintenance
+  const perWeek = ((Math.abs(gap) * 7) / KCAL_PER_KG).toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  const faster = goal === 'masse' ? kcal > range.advised : kcal < range.advised
+  const atLimit = kcal === range.min || kcal === range.max
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-medium">Calories visées par jour</p>
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Calories visées par jour">
+        <Button
+          type="button"
+          variant="outline"
+          className="size-11"
+          aria-label={`Enlever ${KCAL_STEP} kcal`}
+          disabled={kcal <= range.min}
+          onClick={() => onChange(kcal - KCAL_STEP)}
+        >
+          <Minus aria-hidden />
+        </Button>
+        <p className="min-w-28 text-center text-lg font-bold text-primary" role="status">
+          {kcal.toLocaleString('fr-FR')} kcal
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="size-11"
+          aria-label={`Ajouter ${KCAL_STEP} kcal`}
+          disabled={kcal >= range.max}
+          onClick={() => onChange(kcal + KCAL_STEP)}
+        >
+          <Plus aria-hidden />
+        </Button>
+        {kcal !== range.advised ? (
+          <Button type="button" variant="ghost" className="min-h-11" onClick={() => onChange(range.advised)}>
+            Revenir à {range.advised.toLocaleString('fr-FR')} (conseillé)
+          </Button>
+        ) : null}
+      </div>
+      <p className="text-sm">
+        {Math.abs(gap)} kcal {gap > 0 ? 'au-dessus' : 'en dessous'} du maintien ({range.maintenance.toLocaleString('fr-FR')}), soit en théorie
+        environ {perWeek} kg {gap > 0 ? 'pris' : 'perdus'} par semaine.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {PACE[goal].help} {atLimit ? 'Limite du site atteinte.' : ''}
+      </p>
+      {faster ? <p className="text-sm">{PACE[goal].fast}</p> : null}
+    </div>
   )
 }
 

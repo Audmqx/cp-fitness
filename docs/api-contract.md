@@ -77,7 +77,7 @@ health_consents  -- une ligne par réponse, jamais modifiée (preuve du consente
     "rules": ["..."],
     "supplements": [{ "name": "", "dose": "", "timing": "", "note": "" }],
     "exampleDay": "perte|masse|null",
-    "exampleDayNeeds": { "kcal": 2550, "protein": 135, "weightKg": 75, "heightCm": 178, "proteinPerKg": 1.8, "activity": { "pro": "", "sport": "", "neat": "" } }
+    "exampleDayNeeds": { "kcal": 2550, "protein": 135, "weightKg": 75, "heightCm": 178, "proteinPerKg": 1.8, "kcalAdjust": 0, "activity": { "pro": "", "sport": "", "neat": "" } }
   },
   "weeklyTracking": [{ "weekIndex": 0, "daysDone": [false], "fatigueScore": 0, "comment": "" }],
   "loadProgress": [{ "label": "", "values": [null], "color": "" }],
