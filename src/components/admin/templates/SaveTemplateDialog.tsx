@@ -72,7 +72,7 @@ export function SaveTemplateDialog({ plan, library, onClose }: SaveTemplateDialo
           </Label>
         ) : null}
         {keepTexts ? (
-          <div className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+          <div className="rounded-lg border border-primary/40 bg-accent px-3 py-2 text-sm">
             <p className="font-medium">Relisez : rien sur ce client ne doit rester.</p>
             <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-5">
               {texts.map((text) => (

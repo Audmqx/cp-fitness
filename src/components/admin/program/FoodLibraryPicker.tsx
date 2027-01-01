@@ -97,7 +97,7 @@ export function FoodLibraryPicker({ mealTotal, onAdd, onClose }: FoodLibraryPick
                     onClick={() => select(food)}
                     className={cn(
                       'flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors',
-                      food === selected ? 'border-primary/50 bg-primary/10' : 'border-border/70 hover:bg-muted',
+                      food === selected ? 'border-primary/50 bg-accent' : 'border-border/70 hover:bg-muted',
                     )}
                   >
                     <span className="min-w-0">

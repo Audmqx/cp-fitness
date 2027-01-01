@@ -114,7 +114,7 @@ export function TemplateEditorPage() {
           <Link to="/admin/library/modeles" className="inline-block py-1 text-sm text-primary">
             Tous les modèles
           </Link>
-          <h1 className="truncate text-xl font-semibold">{template.name || 'Modèle sans nom'}</h1>
+          <h1 className="truncate titre text-xl">{template.name || 'Modèle sans nom'}</h1>
         </div>
         <div className="flex items-center gap-3">
           {dirty ? <span role="status" className="text-xs text-primary">Non enregistré</span> : null}

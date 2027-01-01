@@ -4,7 +4,7 @@ import poster from '@/assets/espace-client.jpg'
 import video from '@/assets/espace-client.mp4'
 
 const DESCRIPTION =
-  'Vidéo sans son de l’espace client : le planning de la semaine, une série notée pendant la séance, le minuteur de repos qui se lance, les courbes de progression, puis le bilan envoyé au coach.'
+  'Vidéo sans son de l’espace client, avec des données fictives : la séance du jour, une série validée d’un geste, le minuteur de repos qui se lance, une courbe de progression, puis la réponse du coach à une question.'
 
 /** Présentation de l'espace client, filmée sur ses vrais écrans avec des données fictives. */
 export function ClientAreaVideo() {
@@ -38,7 +38,7 @@ export function ClientAreaVideo() {
 
   const Icon = playing ? Pause : Play
   return (
-    <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border/70">
+    <div className="relative aspect-[4/5] overflow-hidden nuit rounded-lg bg-background shadow-[0_26px_60px_rgb(5_14_32/0.45)]">
       <video
         ref={ref}
         src={video}
@@ -56,7 +56,7 @@ export function ClientAreaVideo() {
         type="button"
         onClick={toggle}
         aria-label={playing ? 'Mettre la vidéo en pause' : 'Lire la vidéo'}
-        className="absolute right-2 bottom-2 flex size-11 items-center justify-center rounded-full bg-background/70 text-foreground transition-colors hover:text-primary"
+        className="absolute right-2 bottom-2 flex size-11 items-center justify-center rounded-lg bg-background/85 text-foreground transition-colors hover:text-primary"
       >
         <Icon className="size-4" aria-hidden />
       </button>

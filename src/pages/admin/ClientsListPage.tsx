@@ -122,7 +122,7 @@ export function ClientsListPage() {
     <div className="flex flex-col gap-4">
       <TodoList />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Clients</h1>
+        <h1 className="titre text-xl">Clients</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : handleDialogClose())}>
             <Button onClick={() => setDialogOpen(true)}>Nouveau client</Button>
@@ -241,19 +241,24 @@ export function ClientsListPage() {
             <TableRow>
               <TableHead>Nom</TableHead>
               <TableHead>Statut</TableHead>
-              <TableHead>Niveau</TableHead>
-              <TableHead>Dernière mise à jour</TableHead>
+              <TableHead className="hidden sm:table-cell">Niveau</TableHead>
+              <TableHead className="hidden sm:table-cell">Dernière mise à jour</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {clients.map((client) => (
               <TableRow key={client.id} className="cursor-pointer" onClick={() => navigate(`/admin/clients/${client.id}`)}>
-                <TableCell className="font-medium">{client.name}</TableCell>
+                <TableCell className="font-medium whitespace-normal">
+                  {client.name}
+                  <span className="block text-sm font-normal text-muted-foreground sm:hidden">
+                    {[client.level, `mis à jour le ${new Date(client.updatedAt).toLocaleDateString('fr-FR')}`].filter(Boolean).join(', ')}
+                  </span>
+                </TableCell>
                 <TableCell>
                   <Badge variant={STATUS_VARIANT[client.status]}>{STATUS_LABEL[client.status]}</Badge>
                 </TableCell>
-                <TableCell>{client.level ?? '—'}</TableCell>
-                <TableCell>{new Date(client.updatedAt).toLocaleDateString('fr-FR')}</TableCell>
+                <TableCell className="hidden sm:table-cell">{client.level ?? '—'}</TableCell>
+                <TableCell className="hidden sm:table-cell">{new Date(client.updatedAt).toLocaleDateString('fr-FR')}</TableCell>
               </TableRow>
             ))}
           </TableBody>

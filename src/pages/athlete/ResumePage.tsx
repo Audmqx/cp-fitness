@@ -86,7 +86,7 @@ export function ResumePage() {
     <div className="flex flex-col gap-3 pb-4">
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-6 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
+          <span className="flex size-14 items-center justify-center rounded-full border border-primary/40 bg-accent text-primary">
             <Trophy className="size-6" aria-hidden />
           </span>
           <CardTitle>Séance terminée !</CardTitle>

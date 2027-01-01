@@ -68,19 +68,18 @@ export function SessionGate({ session, suggestion, week, performed, today, resum
     >
       {position ? <p className="text-sm text-muted-foreground">{position}</p> : null}
       {status ? <p className="text-sm">{status}</p> : null}
-      <Card className="relative overflow-hidden border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card">
-        <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/25 blur-3xl" />
-        <CardContent className="relative flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="border-l-4 border-primary">
+        <CardContent className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 break-words">
             <p className="text-sm font-medium text-muted-foreground">{heading(suggestion, session.id, today)}</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{session.label}</p>
+            <p className="titre mt-1 text-2xl leading-tight">{session.label}</p>
             {details ? <p className="mt-1 text-sm text-muted-foreground">{details}</p> : null}
           </div>
           <motion.div whileTap={{ scale: 0.93 }}>
             <Button
               size="lg"
               variant={secondary ? 'outline' : 'default'}
-              className={cn('h-12 w-full gap-2 px-4 sm:w-auto', !secondary && 'shadow-[0_10px_30px_-12px_var(--primary)]')}
+              className={"h-12 w-full gap-2 px-4 text-base sm:w-auto"}
               onClick={onStart}
             >
               <Play className="size-4 fill-current" />

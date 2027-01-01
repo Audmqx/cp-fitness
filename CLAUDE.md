@@ -28,6 +28,13 @@ Une note ne remplace jamais l'accord explicite de Charles pour une mise en ligne
 - `STATUS.md` et `docs/lovable-claude-workflow.md` : historique. Lovable et MySQL ne sont plus utilisés.
 - `src/lib/legal-info.ts` : informations des pages légales (médiateur encore à renseigner).
 
+## Identité visuelle (choix de Charles, janvier 2027)
+
+Une seule marque partout, « CP Coaching » : **blanc pour découvrir, bleu nuit pour s’entraîner, or pour agir**.
+Couleurs dans `src/index.css` seulement : bleu nuit par défaut (espaces, connexion), blanc sur les pages publiques
+(`usePublicPage`), blocs bleu nuit avec la classe `nuit`. Titres `titre` (Archivo large penché), texte Instrument Sans.
+L’or sur blanc est illisible en texte : utiliser `text-gold-text`.
+
 ## Vérifier avant de proposer une mise en ligne
 
 - Front : `npm run build`, `npm run lint` et `npm test`, puis contrôle visuel en 375 px et 1280 px.

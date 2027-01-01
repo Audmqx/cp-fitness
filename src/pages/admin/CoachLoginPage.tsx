@@ -31,7 +31,7 @@ export function CoachLoginPage() {
   return (
     <AuthCard title="Connexion coach">
       {search === SESSION_EXPIRED ? (
-        <p role="status" className="mb-4 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+        <p role="status" className="mb-4 rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
           Votre connexion a expiré. Reconnectez-vous pour continuer.
         </p>
       ) : null}
@@ -61,7 +61,7 @@ export function CoachLoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        <Button type="submit" disabled={loading} className="mt-2 h-11">
+        <Button type="submit" disabled={loading} className="mt-2 h-12 text-base">
           {loading ? 'Connexion…' : 'Se connecter'}
         </Button>
       </form>

@@ -37,7 +37,7 @@ export function LoginPage() {
   return (
     <AuthCard title="Connexion">
       {search === SESSION_EXPIRED ? (
-        <p role="status" className="mb-4 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+        <p role="status" className="mb-4 rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
           Votre connexion a expiré. Reconnectez-vous : vos séances pas encore envoyées sont gardées sur cet appareil.
         </p>
       ) : null}
@@ -47,6 +47,7 @@ export function LoginPage() {
           <Input
             id="email"
             type="email"
+            className="h-11"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
@@ -58,6 +59,7 @@ export function LoginPage() {
           <Input
             id="password"
             type="password"
+            className="h-11"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
@@ -74,7 +76,7 @@ export function LoginPage() {
             Rester connecté
           </Label>
         </div>
-        <Button type="submit" disabled={loading}>
+        <Button type="submit" disabled={loading} className="h-12 text-base">
           Se connecter
         </Button>
       </form>

@@ -27,7 +27,7 @@ export function HealthConsentNotice({ consent, lockedText }: { consent: HealthCo
   const text = lockedText && consent.status !== 'granted' ? lockedText : defaultText
 
   return (
-    <div className="flex gap-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+    <div className="flex gap-3 rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
       <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       <div>
         <p className="font-medium">{title}</p>

@@ -17,7 +17,7 @@ export function NotFoundPage() {
     const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
     const previousRobots = robots?.content
     const previousTitle = document.title
-    document.title = 'Page introuvable | Charles Pennone'
+    document.title = 'Page introuvable | CP Coaching'
     if (robots) robots.content = 'noindex'
     return () => {
       document.title = previousTitle

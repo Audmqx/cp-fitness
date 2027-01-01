@@ -1,6 +1,7 @@
 import { TrendingDown, TrendingUp, X } from 'lucide-react'
 import { Chart as ChartJS, Filler, Legend, LineElement, PointElement, RadialLinearScale, Tooltip } from 'chart.js'
 import { Radar } from 'react-chartjs-2'
+import '@/lib/chart-theme'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -93,21 +94,21 @@ export function MonthlyBilanTab({ client, program, onChange }: MonthlyBilanTabPr
                 {
                   label: 'Départ',
                   data: WELLBEING_AXES.map((axis) => (wellbeing[axis.key] ?? DEFAULT_AXIS).initial),
-                  borderColor: '#8B8896',
-                  backgroundColor: '#8B889633',
+                  borderColor: '#b6c4de',
+                  backgroundColor: '#b6c4de33',
                 },
                 {
                   label: 'Actuel',
                   data: WELLBEING_AXES.map((axis) => (wellbeing[axis.key] ?? DEFAULT_AXIS).current),
-                  borderColor: '#C9A84C',
-                  backgroundColor: '#C9A84C33',
+                  borderColor: '#e6b04a',
+                  backgroundColor: '#e6b04a33',
                 },
               ],
             }}
             options={{
               responsive: true,
               maintainAspectRatio: false,
-              scales: { r: { min: 0, max: 10, ticks: { stepSize: 2 } } },
+              scales: { r: { min: 0, max: 10, ticks: { stepSize: 2, backdropColor: 'transparent' } } },
             }}
           />
         </div>

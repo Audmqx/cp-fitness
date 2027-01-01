@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowUpRight, Clock, Play } from 'lucide-react'
-import { SiteFooter } from '@/components/SiteFooter'
+import { Clock, Play } from 'lucide-react'
+import { PageHeading, SiteShell } from '@/components/site/SiteShell'
+import { usePublicPage } from '@/hooks/usePublicPage'
 
 declare global {
   interface Window {
@@ -106,89 +106,52 @@ function useInstagramEmbed(enabled: boolean) {
   }, [enabled])
 }
 
-const fadeUp = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-80px' },
-  transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const },
-}
-
 export function RecipesPage() {
+  usePublicPage({
+    title: 'Recettes simples pour bien manger quand on s’entraîne | CP Coaching',
+    path: '/recettes',
+    description: 'Les recettes maison de Charles Pennone, coach sportif à Nice : des idées simples pour bien manger quand on s’entraîne.',
+  })
   const [videosEnabled, setVideosEnabled] = useState(false)
   useInstagramEmbed(videosEnabled)
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-8 sm:px-10">
-        <Link
-          to="/"
-          className="group flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
-        >
-          <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
-          Charles Pennone
-        </Link>
-        <Link
-          to="/login"
-          className="group flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
-        >
-          Espace client
-          <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </Link>
-      </header>
+    <SiteShell>
+      <PageHeading title="Mes recettes">
+        <p>Des idées simples et faites maison pour bien manger quand on s’entraîne, à refaire chez vous.</p>
+      </PageHeading>
 
-      <main className="mx-auto max-w-5xl px-6 pb-24 sm:px-10">
-        <section className="py-12 sm:py-20">
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="mb-6 text-xs font-semibold tracking-[0.3em] text-primary uppercase"
-          >
-            Cuisine et entraînement
-          </motion.p>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="font-serif text-[clamp(2.5rem,7vw,5rem)] leading-[0.98] font-light tracking-tight text-balance"
-          >
-            Mes recettes.
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground"
-          >
-            Des idées simples et faites maison pour bien manger quand on s’entraîne, à refaire chez vous.
-          </motion.p>
-        </section>
+      <div className="site-width py-12 sm:py-16">
+        {videosEnabled ? null : (
+          <div className="mb-10 flex flex-col items-start gap-4 rounded-lg border p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-2xl text-base">
+              Chaque recette existe en vidéo. Les vidéos sont hébergées par Instagram, qui peut déposer des cookies.{' '}
+              <Link to="/confidentialite" className="underline underline-offset-4">
+                En savoir plus
+              </Link>
+            </p>
+            <button type="button" onClick={() => setVideosEnabled(true)} className="bouton-trait shrink-0">
+              <Play className="size-5" aria-hidden />
+              Afficher les vidéos
+            </button>
+          </div>
+        )}
 
-        <div className="grid gap-16 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-20">
-          {RECIPES.map((recipe, index) => (
-            <motion.article
-              key={recipe.shortcode}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: 0.6, delay: (index % 2) * 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="flex flex-col"
-            >
-              <p className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Clock className="size-3" aria-hidden />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {RECIPES.map((recipe) => (
+            <article key={recipe.shortcode} className="coin flex flex-col bg-card p-6">
+              <h2 className="titre pr-4 text-[22px] leading-tight text-balance">{recipe.title}</h2>
+              <p className="mt-2 flex items-center gap-2 text-base font-semibold">
+                <Clock className="size-4" aria-hidden />
                 {recipe.time}
               </p>
-              <h2 className="font-serif text-2xl leading-snug font-light text-balance">{recipe.title}</h2>
-              <ul className="mt-4 flex flex-col gap-1.5 text-sm text-muted-foreground">
+              <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 text-base text-muted-foreground marker:text-gold-text">
                 {recipe.ingredients.map((ingredient) => (
-                  <li key={ingredient} className="flex gap-2">
-                    <span className="text-primary/60">—</span>
-                    {ingredient}
-                  </li>
+                  <li key={ingredient}>{ingredient}</li>
                 ))}
               </ul>
-              <div className="mt-6 overflow-hidden rounded-xl">
-                {videosEnabled ? (
+              {videosEnabled ? (
+                <div className="mt-5">
                   <blockquote
                     className="instagram-media"
                     data-instgrm-permalink={`https://www.instagram.com/reel/${recipe.shortcode}/`}
@@ -199,48 +162,26 @@ export function RecipesPage() {
                       href={`https://www.instagram.com/reel/${recipe.shortcode}/`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-sm text-primary underline-offset-4 hover:underline"
+                      className="text-base underline underline-offset-4"
                     >
                       Voir la vidéo sur Instagram
                     </a>
                   </blockquote>
-                ) : (
-                  <div className="flex flex-col items-start gap-4 rounded-xl border border-border bg-card p-6">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      Vidéo hébergée par Instagram, qui peut déposer des cookies.{' '}
-                      <Link to="/confidentialite" className="text-primary underline underline-offset-4">
-                        En savoir plus
-                      </Link>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setVideosEnabled(true)}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:border-primary hover:text-primary"
-                    >
-                      <Play className="size-4" aria-hidden />
-                      Afficher les vidéos
-                    </button>
-                  </div>
-                )}
-              </div>
-            </motion.article>
+                </div>
+              ) : null}
+            </article>
           ))}
         </div>
 
-        <motion.div {...fadeUp} className="mt-24 border-t border-border/70 pt-10 text-center">
-          <a
-            href="https://www.instagram.com/charlesp.coaching/"
-            target="_blank"
-            rel="noreferrer"
-            className="group inline-flex items-center gap-2 text-base font-medium text-foreground transition-colors hover:text-primary"
-          >
+        <div className="mt-12 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <a href="https://www.instagram.com/charlesp.coaching/" target="_blank" rel="noreferrer" className="bouton-trait">
             Toutes les recettes sur Instagram
-            <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
-        </motion.div>
-      </main>
-
-      <SiteFooter />
-    </div>
+          <Link to="/#bilan" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+            Demander mon bilan offert
+          </Link>
+        </div>
+      </div>
+    </SiteShell>
   )
 }

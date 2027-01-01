@@ -17,7 +17,7 @@ export function ExerciseOption({ exercise, active, onToggle, showNote }: Exercis
       onClick={onToggle}
       className={cn(
         'flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors',
-        active ? 'border-primary/50 bg-primary/10' : 'border-border/70 hover:bg-muted',
+        active ? 'border-primary/50 bg-accent' : 'border-border/70 hover:bg-muted',
       )}
     >
       <span className="min-w-0">

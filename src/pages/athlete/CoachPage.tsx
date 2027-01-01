@@ -67,7 +67,7 @@ export function CoachPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-4">
-      <h1 className="text-xl font-semibold">Mon coach</h1>
+      <h1 className="titre text-xl">Mon coach</h1>
       {closed ? (
         <>
           <Closed reason={closed} />
@@ -157,7 +157,7 @@ interface ActionProps {
 
 function Action({ Icon, title, text, onClick }: ActionProps) {
   return (
-    <button type="button" onClick={onClick} className="flex min-h-14 items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-left text-sm">
+    <button type="button" onClick={onClick} className="flex min-h-14 items-center gap-3 rounded-xl border border-primary/40 bg-accent px-4 py-2 text-left text-sm">
       <Icon className="size-5 shrink-0 text-primary" aria-hidden />
       <span className="flex-1">
         <span className="block font-medium">{title}</span>

@@ -58,7 +58,7 @@ export function ChooseTemplateDialog({ hasProgram, limits, onClose, onUse }: Cho
                 onClick={() => setChosen(template)}
                 className={cn(
                   'w-full rounded-lg border px-3 py-2.5 text-left transition-colors',
-                  chosen === template ? 'border-primary/50 bg-primary/10' : 'border-border/70 hover:bg-muted',
+                  chosen === template ? 'border-primary/50 bg-accent' : 'border-border/70 hover:bg-muted',
                 )}
               >
                 <span className="block font-medium">{template.name}</span>

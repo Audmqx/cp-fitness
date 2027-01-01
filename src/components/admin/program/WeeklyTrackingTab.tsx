@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from 'chart.js'
 import { Bar, Line } from 'react-chartjs-2'
+import '@/lib/chart-theme'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -36,12 +37,12 @@ function emptyWeek(dayCount: number): Week {
 }
 
 function attendanceColor(done: number, total: number) {
-  if (total === 0 || done === 0) return '#E24B4A'
+  if (total === 0 || done === 0) return '#ff8a80'
   const ratio = done / total
-  if (ratio >= 1) return '#4CAF82'
-  if (ratio >= 0.67) return '#C9A84C'
+  if (ratio >= 1) return '#5fcf9a'
+  if (ratio >= 0.67) return '#e6b04a'
   if (ratio >= 0.34) return '#EF9F27'
-  return '#E24B4A'
+  return '#ff8a80'
 }
 
 export function WeeklyTrackingTab({ client, program, onChange }: WeeklyTrackingTabProps) {
@@ -211,8 +212,8 @@ export function WeeklyTrackingTab({ client, program, onChange }: WeeklyTrackingT
                   {
                     label: 'Fatigue',
                     data: fatigueData,
-                    borderColor: '#E24B4A',
-                    backgroundColor: '#E24B4A',
+                    borderColor: '#ff8a80',
+                    backgroundColor: '#ff8a80',
                     spanGaps: true,
                   },
                 ],

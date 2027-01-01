@@ -69,9 +69,9 @@ export function AthleteLayout() {
   return (
     <div className="min-h-screen bg-background pb-20">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-md">
-        <span className="flex items-center gap-3 text-xs font-medium tracking-[0.18em] text-foreground uppercase sm:text-sm">
+        <span className="titre flex items-center gap-2.5 text-lg whitespace-nowrap">
           <BrandMark />
-          Charles Pennone
+          CP Coaching
         </span>
         <div className="flex items-center">
           {waitingCount > 0 ? (
@@ -108,7 +108,7 @@ export function AthleteLayout() {
         {consent?.status === 'pending' && !onHealthPage ? (
           <Link
             to="/entrainement/sante"
-            className="mb-4 block rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm"
+            className="mb-4 block rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm"
           >
             Votre coach attend votre réponse sur vos données de santé.{' '}
             <span className="font-medium text-primary underline underline-offset-4">Répondre</span>
@@ -139,7 +139,7 @@ export function AthleteLayout() {
                 {active ? (
                   <motion.span
                     layoutId="athlete-nav-active"
-                    className="absolute inset-x-3 inset-y-1.5 rounded-xl bg-primary/10"
+                    className="absolute inset-x-3 inset-y-1.5 rounded-xl bg-accent"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 ) : null}

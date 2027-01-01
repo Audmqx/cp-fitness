@@ -14,7 +14,7 @@ export function CheckinPrompt({ today }: { today: Date }) {
   if (!checkinTime(today) || !thread || thread.closed || thread.checkinDone || queued.some((message) => message.kind === 'checkin' && !message.refused)) return null
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-2 text-sm">
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-accent px-4 py-2 text-sm">
       <p>Comment s’est passée votre semaine ?</p>
       <Button variant="outline" className="h-11 shrink-0" onClick={() => setOpen(true)}>
         Faire le point
