@@ -48,7 +48,7 @@ class ProgramDefaults
                 'supplements' => [],
             ],
             'weeklyTracking' => [
-                'dayLabels' => ['Lundi A', 'Mercredi B', 'Vendredi C'],
+                'dayLabels' => ['Lundi', 'Mercredi', 'Vendredi'],
                 'weeks' => [],
             ],
             'loadProgress' => [],

@@ -10,6 +10,7 @@ import { useClientProgram } from '@/hooks/useClientProgram'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { formatNumber, macroTargets, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
 import { MEASURE_GROUPS, measureLines } from '@/lib/measures'
+import { filledDays } from '@/lib/schedule'
 
 const VIEWS = [
   { id: 'planning', label: 'Planning', View: ScheduleView },
@@ -63,7 +64,7 @@ function ColorBar({ color }: { color: string }) {
 }
 
 function ScheduleView({ program }: ViewProps) {
-  const days = (program.weeklySchedule ?? []).filter((item) => item.day || item.description)
+  const days = filledDays(program.weeklySchedule)
   if (days.length === 0) return <Empty>Votre coach n’a pas encore rempli votre planning.</Empty>
 
   return (
@@ -182,7 +183,7 @@ function CoachNutrition({ program, hideEmpty }: ViewProps & { hideEmpty: boolean
       ) : null}
 
       {rules.length > 0 ? (
-        <Section title="Règles à suivre">
+        <Section title="Conseils">
           <Card>
             <CardContent>
               <ul className="flex list-disc flex-col gap-2 pl-4 marker:text-primary">

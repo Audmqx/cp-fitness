@@ -29,6 +29,12 @@ const ITEM_MACROS = [
   { key: 'fiber', label: 'Fibres (g)' },
 ] as const
 
+const SUPPLEMENT_FIELDS = [
+  { key: 'name', label: 'Nom', className: 'col-span-2 sm:col-span-1' },
+  { key: 'dose', label: 'Dose', className: '' },
+  { key: 'timing', label: 'Moment', className: '' },
+] as const
+
 export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
   const nutrition = program.nutrition
 
@@ -60,7 +66,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         <p className="font-medium">Des repères, pas un régime</p>
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>
-            Dès que vous cliquez sur Enregistrer, le client voit les règles, les compléments et la journée type. Pour les repas nouveaux ou
+            Dès que vous cliquez sur Enregistrer, le client voit les conseils, les compléments et la journée type. Pour les repas nouveaux ou
             modifiés, le site vous demande d’abord. Sans l’accord écrit d’un juriste et de votre assureur, n’enregistrez
             et n’envoyez ni repas personnalisé, ni quantités adaptées, ni dose de complément : le conseil nutritionnel habituel peut relever du métier de diététicien.
           </li>
@@ -179,27 +185,30 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Règles</h3>
+        <h3 className="mb-2 text-sm font-semibold">Conseils</h3>
         <div className="flex flex-col gap-2">
           {nutrition.rules.map((rule, index) => (
-            <div key={index} className="flex items-center gap-2">
+            <div key={index} className="flex items-start gap-2">
               <Textarea
+                rows={3}
+                aria-label={`Conseil ${index + 1}`}
+                placeholder="Ex. : boire régulièrement dans la journée"
                 value={rule}
                 onChange={(event) => update({ rules: nutrition.rules.map((r, i) => (i === index ? event.target.value : r)) })}
-                className="min-h-9"
+                className="min-h-11 flex-1"
               />
               <Button
                 aria-label="Supprimer"
                 variant="destructive"
-                size="icon-sm"
+                className="size-11 shrink-0"
                 onClick={() => update({ rules: nutrition.rules.filter((_, i) => i !== index) })}
               >
                 <X />
               </Button>
             </div>
           ))}
-          <Button variant="outline" size="sm" onClick={() => update({ rules: [...nutrition.rules, ''] })} className="self-start">
-            + Règle
+          <Button variant="outline" className="h-11 self-start" onClick={() => update({ rules: [...nutrition.rules, ''] })}>
+            + Conseil
           </Button>
         </div>
       </section>
@@ -211,46 +220,42 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         ) : (
         <div className="flex flex-col gap-2">
           {nutrition.supplements.map((supplement, index) => (
-            <div key={index} className="flex flex-wrap items-end gap-2 rounded-lg border p-3">
-              <Input
-                className="flex-1"
-                placeholder="Nom"
-                value={supplement.name}
-                onChange={(event) => updateSupplement(index, { name: event.target.value })}
-              />
-              <Input
-                className="w-28"
-                placeholder="Dose"
-                value={supplement.dose}
-                onChange={(event) => updateSupplement(index, { dose: event.target.value })}
-              />
-              <Input
-                className="w-32"
-                placeholder="Moment"
-                value={supplement.timing}
-                onChange={(event) => updateSupplement(index, { timing: event.target.value })}
-              />
-              <Input
-                className="flex-1"
-                placeholder="Note"
-                value={supplement.note}
-                onChange={(event) => updateSupplement(index, { note: event.target.value })}
-              />
+            <div key={index} className="flex flex-col gap-3 rounded-lg border p-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {SUPPLEMENT_FIELDS.map(({ key, label, className }) => (
+                  <label key={key} className={`flex min-w-0 flex-col gap-1 text-xs text-muted-foreground ${className}`}>
+                    {label}
+                    <Input
+                      className="h-11 text-foreground"
+                      value={supplement[key]}
+                      onChange={(event) => updateSupplement(index, { [key]: event.target.value })}
+                    />
+                  </label>
+                ))}
+                <label className="col-span-full flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+                  Note
+                  <Textarea
+                    rows={2}
+                    className="min-h-11 text-foreground"
+                    value={supplement.note}
+                    onChange={(event) => updateSupplement(index, { note: event.target.value })}
+                  />
+                </label>
+              </div>
               <Button
-                aria-label="Supprimer"
                 variant="destructive"
-                size="icon-sm"
+                className="h-11 self-end"
+                aria-label={`Supprimer le complément ${supplement.name || index + 1}`}
                 onClick={() => update({ supplements: nutrition.supplements.filter((_, i) => i !== index) })}
               >
-                <X />
+                Supprimer
               </Button>
             </div>
           ))}
           <Button
             variant="outline"
-            size="sm"
             onClick={() => update({ supplements: [...nutrition.supplements, { name: '', dose: '', timing: '', note: '' }] })}
-            className="self-start"
+            className="h-11 self-start"
           >
             + Complément
           </Button>
