@@ -7,7 +7,7 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
+  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, réglage de votre journée type) seront effacées définitivement, ainsi que les commentaires et les notes de vos séances. Continuer ?'
 
 const REFUSE_WARNING =
   'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que les commentaires et les notes de vos séances. Confirmer votre refus ?'
@@ -15,7 +15,7 @@ const REFUSE_WARNING =
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Avant une estimation de vos besoins en calories, votre coach vous demande aussi si une grossesse, un allaitement ou un trouble alimentaire s’y oppose : ni cette réponse, ni l’estimation ne sont enregistrées.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Avant une estimation de vos besoins en calories, votre coach vous demande aussi si une grossesse, un allaitement ou un trouble alimentaire s’y oppose : cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les protéines par kilo, les calories et les protéines par jour utilisés sont alors gardés dans votre dossier.',
   },
   {
     title: 'À quoi ça sert',
@@ -73,8 +73,8 @@ export function HealthConsentPage() {
         </p>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           <strong className="text-foreground">Vous avez moins de 18 ans ?</strong> Lisez cette page avec un parent ou votre représentant légal. Vous
-          devez être d’accord tous les deux. Sans l’accord écrit de votre parent, votre coach ne note aucune information de santé. Vous ou votre
-          parent pouvez changer d’avis à tout moment.
+          devez être d’accord tous les deux. Sans l’accord écrit de votre parent, votre coach ne note aucune information de santé. Avec
+          votre accord, il note seulement les blessures, les douleurs, les allergies et la fatigue. Vous ou votre parent pouvez changer d’avis à tout moment.
         </p>
       </div>
 

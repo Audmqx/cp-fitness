@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { findExpired, sendLogs, type QueuedLog } from '../src/lib/local-data.ts'
+import { findExpired, sendLogs, withoutMeasures, type QueuedLog } from '../src/lib/local-data.ts'
 
 const log = (clientUuid: string, owner = '1', performedAt = '2026-12-30T10:00:00Z') => ({ clientUuid, owner, performedAt }) as QueuedLog
 
@@ -70,4 +70,12 @@ test('une connexion coupée laisse 30 jours au client pour revenir envoyer ses s
   assert.deepEqual(findExpired(old, '', now, { 1: now - 31 * day }), { cuts: {}, programs: [], progress: [], logs: ['a', 'b'] })
   // Reconnecté : la coupure est oubliée, ses séances restent jusqu'à l'envoi.
   assert.deepEqual(findExpired(old, '1', now, { 1: now }), { cuts: {}, programs: [], progress: [], logs: ['b'] })
+})
+
+test('sans accord santé, ni mesures ni cibles de la journée type sur l’appareil', () => {
+  const program = { measureLog: { metrics: [] }, nutrition: { macros: { kcal: 2000 }, exampleDay: 'masse', exampleDayNeeds: { kcal: 2550, protein: 135 } } }
+  const waiting = withoutMeasures(program, false)
+  assert.deepEqual(waiting, { measureLog: null, nutrition: { macros: { kcal: 2000 }, exampleDay: 'masse', exampleDayNeeds: null } })
+  assert.deepEqual(withoutMeasures(program, true).nutrition, { macros: null, exampleDay: null, exampleDayNeeds: null })
+  assert.deepEqual(withoutMeasures({}, true), { measureLog: null })
 })

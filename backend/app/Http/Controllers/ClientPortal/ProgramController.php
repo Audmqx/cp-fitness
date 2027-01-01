@@ -14,6 +14,8 @@ class ProgramController extends Controller
 
     private const RECENT_SESSIONS = 20;
 
+    private const WEIGHT_DRIFT_KG = 3;
+
     public function show(Request $request)
     {
         $client = $request->user();
@@ -23,6 +25,7 @@ class ProgramController extends Controller
             ->orderByDesc('id')
             ->limit(self::RECENT_LOGS)
             ->get(['id', 'performed_at', 'session_label', 'sets']);
+        $exampleDay = $this->exampleDay($client, $data);
 
         return response()->json([
             'client' => ['name' => $client->name],
@@ -36,11 +39,18 @@ class ProgramController extends Controller
                 'macros' => null,
                 'meals' => $data['nutrition']['meals'] ?? [],
                 'rules' => $data['nutrition']['rules'] ?? [],
-                'supplements' => $data['nutrition']['supplements'] ?? [],
-                'exampleDay' => $this->exampleDay($client, $data),
+                // Aucun complément pour un mineur, même si sa fiche en contient d'anciens.
+                'supplements' => $client->isMinor() ? [] : ($data['nutrition']['supplements'] ?? []),
+                'exampleDay' => $exampleDay,
+                'exampleDayNeeds' => $exampleDay === null ? null : $this->exampleDayNeeds($client, $data),
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
-            'measureLog' => $client->hasHealthConsent() ? MeasureLog::forClient($data['measureLog'] ?? []) : null,
+            // null = accord santé demandé. Pour un mineur, aucune mesure n'est suivie : toujours vide.
+            'measureLog' => match (true) {
+                $client->isMinor() => MeasureLog::forClient([]),
+                $client->hasHealthConsent() => MeasureLog::forClient($data['measureLog'] ?? []),
+                default => null,
+            },
             'lastPerformances' => $this->lastPerformances($logs),
             'recentSessions' => $logs->take(self::RECENT_SESSIONS)->map(fn ($log) => [
                 'sessionLabel' => $log->session_label,
@@ -59,10 +69,28 @@ class ProgramController extends Controller
 
         $height = (float) $client->height_cm / 100;
         $weight = (float) $client->weight_kg;
-        $lowWeight = $height > 0 && $weight > 0 && $weight / $height ** 2 < 18.5;
+        $lowWeight = $height > 0 && $weight > 0 && $weight / $height ** 2 < ($goal === 'perte' ? 20 : 18.5);
         $metabolic = in_array('metabo', $data['healthAnamnesis']['tags'] ?? [], true);
 
         return (int) $client->age >= 18 && ! $lowWeight && ! $metabolic && in_array($goal, ['perte', 'masse'], true) ? $goal : null;
+    }
+
+    /**
+     * Calories et protéines visées par les quantités adaptées, sans le poids ni les réglages. Null : quantités générales.
+     * Jamais sans accord santé, ni avec un problème de santé noté autre qu'une gêne articulaire, ni si le poids s'est
+     * éloigné de celui du calcul : le coach met alors à jour.
+     */
+    private function exampleDayNeeds(Client $client, array $data): ?array
+    {
+        $needs = $data['nutrition']['exampleDayNeeds'] ?? [];
+        $kcal = (int) ($needs['kcal'] ?? 0);
+        $protein = (int) ($needs['protein'] ?? 0);
+        $sameBody = (float) ($needs['heightCm'] ?? 0) === (float) $client->height_cm
+            && abs((float) ($needs['weightKg'] ?? 0) - (float) $client->weight_kg) <= self::WEIGHT_DRIFT_KG;
+        $issues = array_diff($data['healthAnamnesis']['tags'] ?? [], ['ortho']);
+        $plausible = $kcal >= 1000 && $kcal <= 7000 && $protein >= 30 && $protein <= 500;
+
+        return $plausible && $sameBody && $issues === [] && $client->hasHealthConsent() ? ['kcal' => $kcal, 'protein' => $protein] : null;
     }
 
     /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */

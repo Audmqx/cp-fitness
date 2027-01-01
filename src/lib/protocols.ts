@@ -1,3 +1,5 @@
+import { isMinor } from './minors.ts'
+
 export interface MobilityRow {
   targetArea: string
   test: string
@@ -220,6 +222,7 @@ export interface EnergyProfile {
 
 /** Raison de ne donner aucun repère de calories, ou null si le calcul est possible. */
 export function energyBlocker({ weightKg, heightCm, age, sex, healthTags }: EnergyProfile): string | null {
+  if (isMinor(age)) return 'Client mineur : pas de repère de calories. À voir avec ses parents et un professionnel de santé.'
   const missing = [
     sex === 'Homme' || sex === 'Femme' ? null : 'le sexe',
     age > 0 ? null : 'l’âge',
@@ -227,7 +230,6 @@ export function energyBlocker({ weightKg, heightCm, age, sex, healthTags }: Ener
     weightKg > 0 ? null : 'le poids',
   ].filter(Boolean)
   if (missing.length > 0) return `À renseigner dans le profil : ${missing.join(', ')}.`
-  if (age < 18) return 'Client mineur : pas de repère de calories. À voir avec ses parents et un professionnel de santé.'
   if (weightKg < 30 || weightKg > 300) return `Poids à vérifier dans le profil : ${weightKg} kg.`
   if (heightCm < 100 || heightCm > 230) return `Taille à vérifier dans le profil : ${heightCm} cm.`
   if (weightKg / (heightCm / 100) ** 2 < 18.5) {

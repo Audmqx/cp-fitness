@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
+import { isMinor } from '@/lib/minors'
 import {
   HEALTH_TAGS,
   NAP_NEAT,
@@ -41,7 +42,7 @@ export function DailyNeeds({ client, program }: { client: ClientProfile; program
   }
   const notedIssue = HEALTH_TAGS.find(({ id }) => id !== 'ortho' && program.healthAnamnesis.tags.includes(id))
   const blocker =
-    client.healthConsent.status !== 'granted'
+    client.healthConsent.status !== 'granted' && !isMinor(client.age)
       ? 'Disponible après l’accord santé du client, car le poids et la taille sont nécessaires.'
       : (energyBlocker(profile) ??
         (notedIssue ? `Problème de santé noté dans le profil (${notedIssue.label}) : à voir avec un médecin ou un diététicien.` : null))

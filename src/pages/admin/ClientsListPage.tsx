@@ -3,11 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { MinorRules } from '@/components/admin/MinorRules'
+import { isMinor } from '@/lib/minors'
 import { createClient, fetchClients, type ClientProfile, type ClientSummary } from '@/api/coachApi'
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
@@ -41,6 +44,7 @@ export function ClientsListPage() {
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
+  const [parentalConsent, setParentalConsent] = useState(false)
   const [creating, setCreating] = useState(false)
   const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [invitedByEmail, setInvitedByEmail] = useState(false)
@@ -60,6 +64,8 @@ export function ClientsListPage() {
     loadClients()
   }, [])
 
+  const minor = isMinor(Number(form.age))
+
   function set<K extends keyof typeof emptyForm>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
@@ -67,12 +73,13 @@ export function ClientsListPage() {
   async function handleCreate() {
     setCreating(true)
     try {
-      const payload: Partial<ClientProfile> = {
+      const payload: Partial<ClientProfile> & { parentalConsent?: true } = {
         name: form.name,
         email: form.email || null,
         phone: form.phone || null,
         sex: form.sex || null,
-        age: form.age ? Number(form.age) : null,
+        age: Number(form.age),
+        ...(minor ? { parentalConsent: true as const } : {}),
         level: form.level || null,
         programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
       }
@@ -90,8 +97,12 @@ export function ClientsListPage() {
   }
 
   function handleDialogClose() {
+    if (creating) return
+    const started = Object.values(form).some(Boolean)
+    if (!inviteLink && started && !window.confirm('Fermer sans créer le client ? La saisie sera perdue.')) return
     setDialogOpen(false)
     setForm(emptyForm)
+    setParentalConsent(false)
     setInviteLink(null)
     setInvitedByEmail(false)
     loadClients()
@@ -110,7 +121,7 @@ export function ClientsListPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : handleDialogClose())}>
             <Button onClick={() => setDialogOpen(true)}>Nouveau client</Button>
-          <DialogContent>
+          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
             {inviteLink ? (
               <>
                 <DialogHeader>
@@ -161,8 +172,8 @@ export function ClientsListPage() {
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field label="Âge">
-                    <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
+                  <Field label="Âge (obligatoire)">
+                    <Input type="number" min={1} aria-label="Âge" value={form.age} onChange={(event) => set('age', event.target.value)} />
                   </Field>
                   <Field label="Niveau">
                     <Select value={form.level || undefined} onValueChange={(value) => set('level', value)}>
@@ -186,11 +197,23 @@ export function ClientsListPage() {
                     />
                   </Field>
                 </div>
+                {minor ? (
+                  <>
+                    <label className="flex min-h-11 items-center gap-3 text-sm">
+                      <Checkbox checked={parentalConsent} onCheckedChange={(checked) => setParentalConsent(checked === true)} />
+                      J’ai l’accord parental signé, sur papier.
+                    </label>
+                    <MinorRules open />
+                  </>
+                ) : null}
+                {minor ? null : (
                 <p className="text-sm text-muted-foreground">
                   Le poids et la taille se notent ensuite dans le profil, avec l’accord santé du client.
                 </p>
+                )}
+                {minor && !parentalConsent ? <p className="text-sm">Cochez l’accord parental pour continuer.</p> : null}
                 <DialogFooter>
-                  <Button onClick={handleCreate} disabled={creating || !form.name}>
+                  <Button onClick={handleCreate} disabled={creating || !form.name || !(Number(form.age) >= 1) || (minor && !parentalConsent)}>
                     {creating ? 'Création…' : 'Créer le client'}
                   </Button>
                 </DialogFooter>

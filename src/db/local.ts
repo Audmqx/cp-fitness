@@ -1,7 +1,7 @@
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import { CLIENT_ID_KEY, getExpiredSessions, getStoredToken, saveExpiredSessions } from '@/api/http'
-import { findExpired, type QueuedLog } from '@/lib/local-data'
+import { findExpired, type QueuedLog, withoutMeasures } from '@/lib/local-data'
 import { latestPerformed, type PerformedSession } from '@/lib/today'
 import type { SetDraft, SetSlot } from '@/lib/workout'
 
@@ -160,23 +160,16 @@ export async function clearSavedProgress(owner: string): Promise<void> {
   await db.delete('progress', owner)
 }
 
-/** Mesures et, au moment du refus, calories calculées avec le poids et notes des séries : elles partent aussi du programme gardé hors connexion. */
+/** Mesures, cibles de la journée type et, au moment du refus, calories calculées avec le poids et notes des séries : elles partent aussi du programme gardé hors connexion. */
 async function forgetLocalMeasures(owner: string, refusing: boolean): Promise<void> {
   const db = await openLocal()
   const entry = await db.get('program', owner)
   if (!entry) return
-  const { nutrition, lastPerformances } = entry.data
-  await db.put('program', {
-    ...entry,
-    data: {
-      ...entry.data,
-      measureLog: null,
-      ...(refusing && nutrition ? { nutrition: { ...nutrition, macros: null } } : {}),
-      ...(refusing && lastPerformances
-        ? { lastPerformances: lastPerformances.map((item) => ({ ...item, sets: withoutNotes(item.sets) })) }
-        : {}),
-    },
-  })
+  const data = withoutMeasures(entry.data, refusing)
+  const lastPerformances = refusing
+    ? data.lastPerformances?.map((item) => ({ ...item, sets: withoutNotes(item.sets) }))
+    : data.lastPerformances
+  await db.put('program', { ...entry, data: { ...data, lastPerformances } })
 }
 
 const withoutNotes = <T extends { note: string | null } | null>(sets: T[]): T[] => sets.map((set) => (set ? { ...set, note: '' } : set))

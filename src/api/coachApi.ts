@@ -3,6 +3,7 @@ import { createApi, COACH_TOKEN_KEY, SESSION_EXPIRED } from './http'
 import { hasUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import type { HealthConsent } from '@/lib/health-consent'
 import type { MealGoal } from '@/lib/meals'
+import type { SavedDayNeeds } from '@/lib/meal-portions'
 import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/lib/protocols'
 
 export const coachApi = createApi(COACH_TOKEN_KEY, () => {
@@ -137,6 +138,8 @@ export interface ProgramData {
     supplements: { name: string; dose: string; timing: string; note: string }[]
     /** Objectif de la journée type montrée au client ; absent ou null : rien n'est montré. */
     exampleDay?: MealGoal | null
+    /** Quantités de la journée type adaptées au client (donnée de santé). Null : quantités générales. */
+    exampleDayNeeds?: SavedDayNeeds | null
   }
   weeklyTracking: {
     dayLabels: string[]
@@ -225,7 +228,7 @@ export async function fetchClients() {
   return data
 }
 
-export async function createClient(payload: Partial<ClientProfile>) {
+export async function createClient(payload: Partial<ClientProfile> & { parentalConsent?: true }) {
   const { data } = await coachApi.post<{ client: ClientProfile; inviteLink: string; emailSent: boolean }>(
     '/coach/clients',
     payload,

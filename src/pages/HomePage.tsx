@@ -3,9 +3,9 @@ import { motion } from 'framer-motion'
 import { ArrowUpRight, ChevronDown, History, Mail, MessageCircle, Timer } from 'lucide-react'
 import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
+import { ClientAreaVideo } from '@/components/ClientAreaVideo'
 import { SiteFooter } from '@/components/SiteFooter'
 import { LEGAL_INFO } from '@/lib/legal-info'
-import charlesHeroVideo from '@/assets/charles-hero.mp4'
 
 const CONTACT_GREETING = 'Bonjour Charles, je souhaite réserver mon bilan offert par téléphone.'
 // De quoi trier les demandes et préparer le bilan. Aucune question de santé : elle se pose plus tard, avec accord explicite.
@@ -175,6 +175,11 @@ const FAQ = [
     answer: 'À Nice et dans ses alentours : chez vous, en extérieur ou à votre hôtel.',
   },
   {
+    question: 'Acceptez-vous les moins de 18 ans ?',
+    answer:
+      'Oui, en présentiel, au cas par cas. Un parent signe le contrat et donne son accord écrit. Charles demande aussi un avis médical favorable avant la première séance : c’est une précaution qu’il a choisie. Un parent peut assister aux séances. Le coaching à distance est réservé aux adultes.',
+  },
+  {
     question: 'J’ai une blessure ou un problème de santé, que faire ?',
     answer:
       'Parlez-en avant la première séance, de préférence de vive voix. Selon votre situation, un avis médical pourra vous être demandé avant de commencer.',
@@ -251,21 +256,8 @@ export function HomePage() {
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-            className="relative aspect-[4/5] overflow-hidden rounded-2xl"
           >
-            <video
-              src={charlesHeroVideo}
-              className="h-full w-full object-cover"
-              autoPlay
-              muted
-              loop
-              playsInline
-              aria-hidden="true"
-            />
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{ boxShadow: 'inset 0 0 60px 10px oklch(0.17 0.014 265 / 0.35)' }}
-            />
+            <ClientAreaVideo />
           </motion.div>
         </section>
 
