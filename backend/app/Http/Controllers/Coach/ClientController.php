@@ -91,8 +91,8 @@ class ClientController extends Controller
             }
         }
 
-        // Poids et taille : seulement avec l'accord santé du client.
-        if (! $client->hasHealthConsent()) {
+        // Poids et taille : seulement avec l'accord santé du client, et jamais pour un mineur.
+        if (! $client->hasHealthConsent() || Client::isMinorAge($data['age'] ?? $client->age)) {
             $mapped = Arr::except($mapped, HealthData::PROFILE_COLUMNS);
         }
 
@@ -136,6 +136,8 @@ class ClientController extends Controller
             // Sans accord du client, les données de santé envoyées sont ignorées.
             if (! $client->hasHealthConsent()) {
                 $data = HealthData::replaceWith($data, $stored);
+            } elseif ($client->isMinor()) {
+                $data = HealthData::forMinor($data, $stored);
             }
 
             $client->program()->updateOrCreate(['client_id' => $client->id], ['data' => $data]);

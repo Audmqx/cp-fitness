@@ -13,6 +13,8 @@ import {
   type ClientProfile,
   type ProgramData,
 } from '@/api/coachApi'
+import { MinorRules } from '@/components/admin/MinorRules'
+import { isMinor } from '@/lib/minors'
 import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
 import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
@@ -208,6 +210,8 @@ export function ClientDetailPage() {
   if (loading) return <p className="text-muted-foreground">Chargement...</p>
   if (!client || !program) return <p className="text-muted-foreground">Client introuvable.</p>
 
+  const minor = isMinor(client.age)
+
   return (
     <div className="flex flex-col gap-4">
       <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
@@ -237,19 +241,21 @@ export function ClientDetailPage() {
         <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram(showMeals)} />
       ) : null}
 
+      {minor ? <MinorRules /> : null}
+
       <Tabs defaultValue="profile">
         <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
           <TabsTrigger value="profile">Profil</TabsTrigger>
-          <TabsTrigger value="posture">Bilan postural</TabsTrigger>
-          <TabsTrigger value="physical">Tests physiques</TabsTrigger>
+          <TabsTrigger value="posture">{minor ? 'Douleurs' : 'Bilan postural'}</TabsTrigger>
+          {minor ? null : <TabsTrigger value="physical">Tests physiques</TabsTrigger>}
           <TabsTrigger value="phases">Phases</TabsTrigger>
           <TabsTrigger value="schedule">Planning</TabsTrigger>
           <TabsTrigger value="sessions">Séances</TabsTrigger>
           <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
           <TabsTrigger value="progress">Progression</TabsTrigger>
           <TabsTrigger value="tracking">Suivi hebdo</TabsTrigger>
-          <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>
-          <TabsTrigger value="onerm">1RM</TabsTrigger>
+          {minor ? null : <TabsTrigger value="monthly">Bilan mensuel</TabsTrigger>}
+          {minor ? null : <TabsTrigger value="onerm">1RM</TabsTrigger>}
           <TabsTrigger value="history">Historique</TabsTrigger>
         </TabsList>
         {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}

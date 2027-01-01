@@ -225,7 +225,7 @@ export async function fetchClients() {
   return data
 }
 
-export async function createClient(payload: Partial<ClientProfile>) {
+export async function createClient(payload: Partial<ClientProfile> & { parentalConsent?: true }) {
   const { data } = await coachApi.post<{ client: ClientProfile; inviteLink: string; emailSent: boolean }>(
     '/coach/clients',
     payload,

@@ -58,6 +58,20 @@ export function PrivacyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Clients de moins de 18 ans">
+        <p>
+          Un parent donne son accord écrit sur papier avant l’ouverture de l’espace client. Ce papier contient l’identité
+          et les coordonnées du jeune, du ou des parents et de la personne à prévenir. Il sert à organiser les séances, à
+          prévenir en cas d’urgence et à garder la preuve de l’accord (intérêt légitime). Il est conservé hors du site,
+          pendant l’accompagnement puis 1 an, ou plus longtemps en cas d’accident ou de litige.
+        </p>
+        <p>
+          Les données de santé ne sont notées que si le jeune et son parent sont d’accord tous les deux ; chacun peut
+          changer d’avis à tout moment. Pour un mineur, seuls les blessures, les douleurs, les allergies et la fatigue peuvent être notés. L’avis médical est montré puis rendu : il n’est ni copié, ni enregistré. Aucune
+          estimation de calories n’est calculée pour un mineur.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Combien de temps sont-elles conservées ?">
         <ul>
           <li>Messages et e-mails d’une demande de contact sans suite : 3 ans maximum après le dernier échange.</li>

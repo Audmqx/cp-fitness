@@ -11,6 +11,7 @@ import { Line } from 'react-chartjs-2'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { isMinor } from '@/lib/minors'
 import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
 import { MeasuresSection } from '@/components/admin/program/MeasuresSection'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
@@ -39,12 +40,14 @@ export function ProgressTab({ client, program, onChange }: ProgressTabProps) {
 
   return (
     <div className="flex flex-col gap-6">
+      {isMinor(client.age) ? null : (
       <section className="rounded-lg border p-4">
         <h3 className="mb-3 text-sm font-semibold">Mesures et tests</h3>
         <HealthConsentGate consent={client.healthConsent}>
           <MeasuresSection client={client} program={program} onChange={(measureLog) => onChange({ measureLog })} />
         </HealthConsentGate>
       </section>
+      )}
 
       <div>
         <h3 className="text-sm font-semibold">Charges par semaine</h3>

@@ -79,6 +79,15 @@ export function LegalNoticePage() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Clients mineurs">
+        <p>
+          Le coaching en présentiel est ouvert aux mineurs, au cas par cas. Un parent ou représentant légal signe le
+          contrat et donne son accord écrit. Un avis médical favorable est demandé avant la première séance. Le coaching
+          à distance est réservé aux adultes. Aucun objectif de calories ou de poids, ni complément alimentaire, n’est
+          donné à un mineur.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Données personnelles">
         <p>
           L’utilisation de vos données est expliquée dans la{' '}
