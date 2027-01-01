@@ -15,7 +15,7 @@ export function PrivacyPage() {
         <ul>
           <li>
             <strong>Vous prenez contact</strong> (WhatsApp, message Instagram ou e-mail, puis appel pour le bilan) : vos coordonnées et votre
-            message (objectif, niveau, rythme, date de début souhaitée, ville, disponibilités) servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
+            message (formule souhaitée, objectif, niveau, rythme, date de début souhaitée, ville, disponibilités) servent à vous répondre, à fixer le rendez-vous et à préparer un éventuel accompagnement. Base légale : mesures prises à votre
             demande avant un contrat. Pour parler de votre santé pendant cet appel, Charles vous envoie d’abord un lien :
             vous créez votre espace client et vous acceptez ou refusez l’utilisation de vos données de santé. Rien n’est
             noté sur votre santé avant votre accord explicite. Ouvrir cet espace ne vous engage pas à devenir client.
@@ -24,6 +24,18 @@ export function PrivacyPage() {
             <strong>Vous êtes client</strong> : nom, e-mail, téléphone, sexe, âge, niveau, activité au travail, au sport et au quotidien, objectifs,
             programmes (date de début, séances, planning, phases, idées de repas), séances réalisées (avec ce qui était prévu ce jour-là), charges, notes et commentaires. Ces données servent à créer votre compte, à
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
+          </li>
+          <li>
+            <strong>Vous choisissez le programme avec suivi</strong> : les appels et vos messages, par WhatsApp ou par
+            e-mail, servent à suivre votre entraînement. Les vidéos d’exercices que vous décidez d’envoyer servent
+            seulement à corriger vos mouvements. Filmez-vous seul, sans autre personne visible, et ne parlez ni de
+            douleur ni de blessure dans la vidéo ou le message : utilisez votre espace client ou l’appel. Vos vidéos ne
+            sont jamais publiées sans votre accord écrit. Base légale : exécution du contrat.
+          </li>
+          <li>
+            <strong>Vous demandez un devis pour une entreprise</strong> : vos coordonnées professionnelles et votre
+            besoin (lieu, participants, horaires) servent à vous répondre. Base légale : intérêt légitime à répondre aux
+            demandes reçues.
           </li>
           <li>
             <strong>Facturation</strong> : identité, prestations et montants. Base légale : obligations comptables et
@@ -74,10 +86,14 @@ export function PrivacyPage() {
 
       <LegalSection title="Combien de temps sont-elles conservées ?">
         <ul>
-          <li>Messages et e-mails d’une demande de contact sans suite : 3 ans maximum après le dernier échange.</li>
+          <li>Messages et e-mails d’une demande de contact ou de devis sans suite : 3 ans maximum après le dernier échange.</li>
           <li>
             Espace ouvert pour le bilan, sans suite de votre part : supprimé en entier, données de santé comprises, au
             plus tard 3 mois après l’appel, ou dès que vous le demandez.
+          </li>
+          <li>
+            Programme avec suivi : les vidéos sont effacées après la correction, au plus tard sous 7 jours, copies du
+            téléphone et de la messagerie comprises ; les autres messages, 12 mois au plus.
           </li>
           <li>Compte client, programmes et suivi : pendant l’accompagnement, puis 1 an.</li>
           <li>
@@ -96,7 +112,7 @@ export function PrivacyPage() {
           <li>le prestataire technique chargé de la maintenance du site ;</li>
           <li>Abby, le logiciel de facturation, et l’administration, pour les obligations légales ;</li>
           <li>
-            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact. Le bouton du site ouvre
+            WhatsApp (groupe Meta), uniquement si vous choisissez ce moyen de contact ou de suivi. Le bouton du site ouvre
             WhatsApp avec un message à compléter : rien n’est transmis à WhatsApp avant votre clic. À ce moment-là,
             WhatsApp reçoit votre adresse IP et le modèle de message ; Charles, lui, ne reçoit rien tant que vous
             n’avez pas envoyé le message. Il voit ensuite votre numéro et votre nom de profil. WhatsApp traite aussi

@@ -21,7 +21,7 @@ Une note ne remplace jamais l'accord explicite de Charles pour une mise en ligne
 
 ## Structure
 
-- `src/` : front React 19 + Vite + TypeScript + Tailwind v4. Vitrine `/`, recettes `/recettes`, client
+- `src/` : front React 19 + Vite + TypeScript + Tailwind v4. Vitrine `/`, offres et prix `/tarifs` (`src/lib/offers.ts`), recettes `/recettes`, client
   `/entrainement`, coach `/admin`.
 - `backend/` : API Laravel 13 (PHP 8.4), Sanctum. SQLite en local, PostgreSQL en production.
 - `docs/api-contract.md` : contrat d'API, à mettre à jour avant toute divergence.
