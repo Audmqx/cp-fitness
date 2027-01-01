@@ -4,10 +4,11 @@ import { toast } from 'sonner'
 import { FieldCard, type CardField } from '@/components/admin/FieldCard'
 import { FoodCatalogDialog } from '@/components/admin/library/FoodCatalogDialog'
 import { FoodFixesDialog } from '@/components/admin/library/FoodFixesDialog'
+import { RawFoodsDialog } from '@/components/admin/library/RawFoodsDialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { checkFoods, energyKcal, foodBasis, foodGrams, matchesFood, missingFoods, type LibraryFood } from '@/lib/foods'
+import { checkFoods, energyKcal, foodBasis, foodGrams, matchesFood, missingFoods, rawFoodIndexes, type LibraryFood } from '@/lib/foods'
 
 const PAGE_SIZE = 30
 
@@ -32,7 +33,7 @@ export function FoodsCard({ foods, onChange }: FoodsCardProps) {
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
-  const [dialog, setDialog] = useState<'catalog' | 'fixes' | null>(null)
+  const [dialog, setDialog] = useState<'catalog' | 'fixes' | 'raw' | null>(null)
 
   // L'annulation d'une suppression peut arriver après d'autres modifications : repartir de la liste actuelle.
   const latest = useRef(foods)
@@ -41,6 +42,10 @@ export function FoodsCard({ foods, onChange }: FoodsCardProps) {
   }, [foods])
 
   const missing = useMemo(() => missingFoods(foods), [foods])
+  const rawCount = useMemo(() => {
+    const { known, unknown } = rawFoodIndexes(foods)
+    return known.length + unknown.length
+  }, [foods])
   const issues = useMemo(() => checkFoods(foods), [foods])
 
   // La fiche ouverte reste affichée même si sa modification ne correspond plus à la recherche.
@@ -49,7 +54,7 @@ export function FoodsCard({ foods, onChange }: FoodsCardProps) {
     .filter(({ food, index }) => index === openIndex || matchesFood(food, query))
   const visible = matches.filter(({ index }, position) => position < limit || index === openIndex)
 
-  function openDialog(next: 'catalog' | 'fixes') {
+  function openDialog(next: 'catalog' | 'fixes' | 'raw') {
     // Sur téléphone, un message encore affiché couvrirait les boutons de la fenêtre.
     toast.dismiss()
     setDialog(next)
@@ -96,6 +101,11 @@ export function FoodsCard({ foods, onChange }: FoodsCardProps) {
           <Button variant="outline" className="h-11" onClick={addEmpty}>
             + Aliment
           </Button>
+          {rawCount > 0 ? (
+            <Button variant="outline" className="h-11" onClick={() => openDialog('raw')}>
+              Retirer les aliments crus ({rawCount})
+            </Button>
+          ) : null}
           {issues.length > 0 ? (
             <Button variant="outline" className="h-11" onClick={() => openDialog('fixes')}>
               Voir les valeurs à vérifier ({issues.length})
@@ -191,6 +201,20 @@ export function FoodsCard({ foods, onChange }: FoodsCardProps) {
             setDialog(null)
             toast.success(
               `${added.length > 1 ? `${added.length} aliments ajoutés` : 'Aliment ajouté'}. Cliquez sur « Enregistrer » pour garder ce changement.`,
+            )
+          }}
+        />
+      ) : null}
+      {dialog === 'raw' ? (
+        <RawFoodsDialog
+          foods={foods}
+          onClose={() => setDialog(null)}
+          onApply={(next, count) => {
+            onChange(next)
+            setDialog(null)
+            setOpenIndex(null)
+            toast.success(
+              `${count > 1 ? `${count} aliments crus retirés` : 'Aliment cru retiré'}. Cliquez sur « Enregistrer » pour garder ce changement.`,
             )
           }}
         />
