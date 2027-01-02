@@ -143,6 +143,10 @@ export function ClientDetailPage() {
     [program, shownProgram],
   )
   const canPublish = clientWouldSee || clientVersion !== null
+  // Un poids ou une note en plus n'envoie pas au client un programme encore en brouillon.
+  const keepsDraft =
+    clientVersion !== null &&
+    (programDirty ? program !== null && savedProgram !== null && visiblePart(program) === visiblePart(savedProgram) : profileDirty)
 
   /** Affiche la fiche telle que le serveur vient de l'envoyer. */
   const showFile = useCallback((file: ClientFile) => {
@@ -226,13 +230,17 @@ export function ClientDetailPage() {
 
   async function handleSaveClick() {
     const onlyProfile = profileDirty && !programDirty
-    // Un brouillon en attente ne part pas au client parce que le coach a corrigé un numéro de téléphone.
+    const draft = keepsDraft
     if (!(await savedProfile()) || onlyProfile) return
+    if (draft) {
+      void handleSaveProgram({ showMeals: true, draft, quiet: true })
+      return
+    }
     if (program && showsNewMeals(program, shownProgram)) setAskMeals(true)
     else void handleSaveProgram({ showMeals: true, draft: false })
   }
 
-  async function handleSaveProgram({ showMeals, draft }: { showMeals: boolean; draft: boolean }) {
+  async function handleSaveProgram({ showMeals, draft, quiet = false }: { showMeals: boolean; draft: boolean; quiet?: boolean }) {
     if (!program || !savedProgram) return
     setAskMeals(false)
     setSaving(true)
@@ -257,8 +265,10 @@ export function ClientDetailPage() {
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
       setClient((current) => (current ? { ...current, healthConsent, weightKg, ...erased } : current))
-      const done = draft
-        ? 'Brouillon gardé. Le client voit toujours l’ancienne version.'
+      const done = quiet
+        ? 'Enregistré. Le brouillon du programme attend toujours.'
+        : draft
+        ? 'Brouillon gardé. Le client voit toujours l’ancienne version de son programme.'
         : canPublish
           ? 'Publié : le client voit cette version.'
           : 'Programme enregistré.'
@@ -397,7 +407,7 @@ export function ClientDetailPage() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          {canPublish ? (
+          {canPublish && !keepsDraft ? (
             <Button
               variant="outline"
               size="sm"
@@ -409,13 +419,13 @@ export function ClientDetailPage() {
             </Button>
           ) : null}
           <Button size="sm" className="h-11 sm:h-9" onClick={() => void handleSaveClick()} disabled={saving || !(programDirty || profileDirty || canPublish)}>
-            {saving ? 'Enregistrement…' : canPublish && !(profileDirty && !programDirty) ? 'Publier au client' : 'Enregistrer'}
+            {saving ? 'Enregistrement…' : canPublish && !keepsDraft && (programDirty || !profileDirty) ? 'Publier au client' : 'Enregistrer'}
           </Button>
         </div>
       </div>
 
       {clientVersion ? (
-        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-lg border border-primary/40 bg-accent px-3 text-sm">
+        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-lg border border-primary/40 bg-accent px-3 pt-2 text-sm sm:pt-0">
           Brouillon : le client voit encore l’ancienne version.
           <Button variant="link" className="h-11 px-0 sm:h-8" onClick={() => void handleDiscardDraft()}>
             Revenir à sa version
@@ -491,7 +501,7 @@ export function ClientDetailPage() {
           <SessionsTab
             clientId={clientId}
             program={program}
-            limits={programLimits(program, client.healthConsent.status === 'granted')}
+            limits={programLimits(program, client.healthConsent.status === 'granted', minor)}
             nextMonth={minor ? undefined : { healthAllowed: client.healthConsent.status === 'granted', ageKnown: client.age !== null }}
             onChange={handleProgramChange}
           />

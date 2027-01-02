@@ -69,6 +69,16 @@ export function sessionLoadLines(lines: SessionLoad[] | undefined): ChartLine[] 
   }))
 }
 
+const sameName = (label: string) => label.trim().toLowerCase().replace(/\s+/g, ' ')
+
+/** Charges d'un client : une seule courbe par exercice, celle des séances quand elle existe. */
+export function loadLines(sessions: SessionLoad[] | undefined, manual: LoadProgress): ChartLine[] {
+  const automatic = sessionLoadLines(sessions)
+  const names = automatic.map(({ label }) => sameName(label))
+  const noted = progressLines(manual).filter(({ label }) => !names.includes(sameName(label)))
+  return [...automatic, ...noted.map((line) => ({ ...line, label: `${line.label || 'Charge'} (noté par le coach)` }))]
+}
+
 /** Nombre de séances par semaine, sans la semaine en cours, pas encore finie. `weeks` : la plus récente d'abord. */
 export function attendanceLine(weeks: { monday: Date; done: number }[]): ChartLine {
   return {

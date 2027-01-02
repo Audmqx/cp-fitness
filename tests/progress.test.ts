@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { attendanceLine, sessionLoadLines } from '../src/lib/follow-up.ts'
-import { isPossible, USUAL_MEASURES, withProtocolTests } from '../src/lib/measures.ts'
+import { attendanceLine, loadLines, sessionLoadLines } from '../src/lib/follow-up.ts'
+import { isPossible, parseMeasure, USUAL_MEASURES, withProtocolTests } from '../src/lib/measures.ts'
 import { oldValues, WITHOUT_OLD_VALUES } from '../src/lib/old-values.ts'
 import { estimateOneRepMax, withProtocolMobility } from '../src/lib/protocols.ts'
 import { weekPosition } from '../src/lib/program-weeks.ts'
@@ -68,6 +68,24 @@ test('trace les charges et les semaines finies', () => {
   assert.deepEqual(sessionLoadLines(undefined), [])
   const weeks = [{ monday: new Date(2026, 11, 28), done: 1 }, { monday: new Date(2026, 11, 21), done: 2 }, { monday: new Date(2026, 11, 14), done: 3 }]
   assert.deepEqual(attendanceLine(weeks).points.map((point) => point.value), [3, 2])
+})
+
+test('une seule courbe par exercice, celle des séances d’abord', () => {
+  const sessions = [{ label: 'Squat gobelet', points: [{ date: '2026-12-01T10:00:00Z', value: 20 }, { date: '2026-12-08T10:00:00Z', value: 22 }] }]
+  const manual = [
+    { label: ' squat  Gobelet', values: [18, 20], color: '' },
+    { label: 'Tirage', values: [30], color: '' },
+  ]
+  assert.deepEqual(loadLines(sessions, manual).map(({ label }) => label), ['Squat gobelet', 'Tirage (noté par le coach)'])
+  assert.equal(loadLines([], manual).length, 2)
+})
+
+test('comprend une valeur tapée avec son unité', () => {
+  assert.equal(parseMeasure('82 kg'), 82)
+  assert.equal(parseMeasure('7/10'), 7)
+  assert.equal(parseMeasure(' 79,5 '), 79.5)
+  assert.equal(parseMeasure('82 ou 83'), null)
+  assert.equal(parseMeasure(''), null)
 })
 
 test('situe une semaine du programme', () => {

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ClientProfile, MeasureGroup, MeasureLog, MeasureMetric, ProgramData } from '@/api/coachApi'
-import { formatNumber, toNumber } from '@/lib/follow-up'
+import { formatNumber } from '@/lib/follow-up'
 import {
   formatDay,
   isPossible,
@@ -14,6 +14,7 @@ import {
   MEASURE_GROUPS,
   MEASURE_REFERENCES,
   measureLines,
+  parseMeasure,
   previousValue,
   today,
   USUAL_MEASURES,
@@ -127,7 +128,7 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
                           onChange={(event) => updateRecord(index, { date: event.target.value })}
                         />
                       </div>
-                      <Button variant="destructive" size="sm" onClick={() => removeRecord(index)}>
+                      <Button variant="destructive" className="h-11" onClick={() => removeRecord(index)}>
                         Supprimer le relevé
                       </Button>
                     </div>
@@ -142,6 +143,7 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
                       return (
                         <fieldset key={group.id}>
                           <legend className="mb-2 text-sm font-semibold">{group.label}</legend>
+                          {group.id === 'test' ? <p className="text-sm">Pas de test en cas de douleur ou de malaise.</p> : null}
                           <details className="mb-3 text-sm text-muted-foreground">
                             <summary className="flex min-h-11 w-fit cursor-pointer gap-2 after:content-['▾'] items-center text-primary">{ADVICE_TITLE[group.id]}</summary>
                             <p>{ADVICE[group.id]}</p>
@@ -222,11 +224,12 @@ interface MeasureFieldProps {
 function MeasureField({ id, metric, value, hint, onChange }: MeasureFieldProps) {
   // Texte tel qu'il est tapé, pour accepter « 79,5 » comme « 79.5 » sur tous les téléphones.
   const [text, setText] = useState(value == null ? '' : String(value).replace('.', ','))
-  const typed = toNumber(text.trim())
+  const typed = parseMeasure(text)
   const invalid = text.trim() !== '' && (typed === null || !isPossible(metric.group, typed))
 
   return (
-    <div className="flex h-full flex-col justify-end gap-1.5">
+    // Un repère long a besoin de toute la largeur pour rester lisible.
+    <div className={`flex h-full flex-col justify-end gap-1.5 ${(MEASURE_REFERENCES[metric.id] ?? '').length > 60 ? 'col-span-full' : ''}`}>
       <Label htmlFor={id} className="leading-snug">
         {withStatus(metric)}
         {metric.unit ? ` (${metric.unit})` : ''}
@@ -241,12 +244,12 @@ function MeasureField({ id, metric, value, hint, onChange }: MeasureFieldProps) 
         value={text}
         onChange={(event) => {
           setText(event.target.value)
-          const next = toNumber(event.target.value.trim())
+          const next = parseMeasure(event.target.value)
           onChange(next !== null && isPossible(metric.group, next) ? next : null)
         }}
       />
-      <p id={`${id}-aide`} className="min-h-4 text-xs text-muted-foreground">
-        {invalid ? (metric.group === 'feeling' ? 'Une note de 1 à 10' : 'Écrivez un nombre, par exemple 79,5') : [hint, MEASURE_REFERENCES[metric.id]].filter(Boolean).join('. ')}
+      <p id={`${id}-aide`} className={`min-h-4 text-xs ${invalid ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>
+        {invalid ? (metric.group === 'feeling' ? 'Pas enregistré : une note de 1 à 10' : 'Pas enregistré : écrivez un nombre, par exemple 79,5') : [hint, MEASURE_REFERENCES[metric.id]].filter(Boolean).join('. ')}
       </p>
     </div>
   )

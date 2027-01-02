@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useClientHistory } from '@/hooks/useClientHistory'
 import { useToday } from '@/hooks/useToday'
-import { attendanceLine, progressLines, sessionLoadLines, type ChartLine } from '@/lib/follow-up'
+import { attendanceLine, loadLines, type SessionLoad } from '@/lib/follow-up'
 import { isMinor } from '@/lib/minors'
 import { weekSummaries } from '@/lib/next-month'
 
@@ -37,7 +37,7 @@ export function ProgressTab({ client, program, onChange }: ProgressTabProps) {
       )}
       <SessionCharts clientId={client.id} manual={program.loadProgress} />
       <ManualLoads lines={program.loadProgress} onChange={(loadProgress) => onChange({ loadProgress })} />
-      {minor ? null : <OldValues program={program} onChange={onChange} />}
+      {minor || client.healthConsent.status !== 'granted' ? null : <OldValues program={program} onChange={onChange} />}
     </div>
   )
 }
@@ -46,7 +46,7 @@ export function ProgressTab({ client, program, onChange }: ProgressTabProps) {
 function SessionCharts({ clientId, manual }: { clientId: number; manual: LoadLine[] }) {
   const today = useToday()
   const { history, failed, reload } = useClientHistory(clientId)
-  const [loads, setLoads] = useState<ChartLine[] | null>(null)
+  const [loads, setLoads] = useState<SessionLoad[] | null>(null)
   const [loadsFailed, setLoadsFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
@@ -55,7 +55,7 @@ function SessionCharts({ clientId, manual }: { clientId: number; manual: LoadLin
     fetchSessionLoads(clientId).then(
       (lines) => {
         if (stopped) return
-        setLoads(sessionLoadLines(lines))
+        setLoads(lines)
         setLoadsFailed(false)
       },
       () => !stopped && setLoadsFailed(true),
@@ -71,16 +71,17 @@ function SessionCharts({ clientId, manual }: { clientId: number; manual: LoadLin
   }
 
   const attendance = history ? attendanceLine(weekSummaries(history.logs, history.messages, today)) : null
-  const lines = [...(loads ?? []), ...progressLines(manual)]
+  const lines = loadLines(loads ?? [], manual)
 
   return (
     <section className="flex flex-col gap-3">
       <h3 className="font-semibold">Charges et régularité</h3>
       <p className="text-sm text-muted-foreground">
-        Ces courbes se remplissent seules avec ses séances : la charge la plus lourde de chaque séance. Le client voit celles de ses charges.
+        Ces courbes se remplissent seules avec ses séances : la charge la plus lourde de chaque séance. Le client voit celles de ses charges. Une charge stable avec plus de répétitions, c’est aussi un progrès.
       </p>
       {failed || loadsFailed ? <LoadError message="Des courbes n’ont pas pu se charger." onRetry={retry} /> : null}
-      {attendance && attendance.points.length > 0 ? <ChartGrid lines={[attendance, ...lines]} /> : lines.length > 0 ? <ChartGrid lines={lines} /> : null}
+      {(history && loads) || failed || loadsFailed ? null : <p className="text-sm text-muted-foreground">Chargement des courbes…</p>}
+      {loads || loadsFailed ? <ChartGrid lines={attendance && attendance.points.length > 0 ? [attendance, ...lines] : lines} limit={4} /> : null}
       {history && loads && lines.length === 0 ? (
         <p className="text-sm text-muted-foreground">Une courbe apparaît dès qu’un exercice avec une charge a été fait deux fois.</p>
       ) : null}
@@ -107,7 +108,7 @@ function ManualLoads({ lines, onChange }: { lines: LoadLine[]; onChange: (lines:
         Noter une charge à la main{lines.length > 0 ? ` (${lines.length})` : ''}
       </summary>
       <div className="flex flex-col gap-4 pb-4">
-        <p className="text-sm text-muted-foreground">Seulement si votre client n’enregistre pas ses séances. Une case par semaine ; il voit aussi ces courbes.</p>
+        <p className="text-sm text-muted-foreground">Seulement si votre client n’enregistre pas ses séances. Une case par semaine ; il voit aussi ces courbes, sauf si ses séances en donnent déjà une pour le même exercice.</p>
         {lines.map((line, index) => (
           <div key={index} className="flex flex-col gap-3 rounded-lg border p-3">
             <div className="flex items-end gap-3">

@@ -19,9 +19,11 @@ const CATALOG: (MeasureMetric & { usual?: boolean; protocol?: number[] })[] = [
   { id: 'bodyFat', label: 'Masse grasse (estimation)', unit: '%', group: 'body' },
   { id: 'plank', label: 'Gainage (planche)', unit: 's', group: 'test', usual: true, protocol: [1, 2, 3] },
   { id: 'chair', label: 'Lever de chaise en 30 secondes', unit: 'répétitions', group: 'test', usual: true },
-  { id: 'balance', label: 'Tenir sur une jambe, yeux ouverts', unit: 's', group: 'test', usual: true, protocol: [1, 2, 3] },
+  { id: 'balanceRight', label: 'Tenir sur la jambe droite, yeux ouverts', unit: 's', group: 'test', usual: true, protocol: [1, 2, 3] },
+  { id: 'balanceLeft', label: 'Tenir sur la jambe gauche, yeux ouverts', unit: 's', group: 'test', usual: true, protocol: [1, 2, 3] },
   { id: 'pushups', label: 'Pompes', unit: 'répétitions', group: 'test', protocol: [3] },
-  { id: 'sidePlank', label: 'Gainage latéral', unit: 's', group: 'test', protocol: [2, 3] },
+  { id: 'sidePlankRight', label: 'Gainage latéral, côté droit', unit: 's', group: 'test', protocol: [2, 3] },
+  { id: 'sidePlankLeft', label: 'Gainage latéral, côté gauche', unit: 's', group: 'test', protocol: [2, 3] },
   { id: 'sitAndReach', label: 'Souplesse (assis, mains vers les pieds)', unit: 'cm', group: 'test' },
   { id: 'walk6', label: 'Marche de 6 minutes', unit: 'm', group: 'test', protocol: [2] },
   { id: 'cooper', label: 'Test de Cooper (12 minutes, sportif déjà entraîné)', unit: 'm', group: 'test' },
@@ -38,11 +40,21 @@ export const MEASURE_CATALOG: MeasureMetric[] = CATALOG.map(({ id, label, unit, 
 export const USUAL_MEASURES: MeasureMetric[] = MEASURE_CATALOG.filter((_, index) => CATALOG[index].usual)
 
 /** Repères affichés au coach à côté du champ. */
+const BALANCE = 'Moyenne : environ 40 s avant 60 ans, 30 s de 60 à 69 ans, 20 s de 70 à 79 ans, 10 s après. Arrêter à 45 s, appui à portée de main'
+const SIDE_PLANK = 'Repère indicatif, adulte sans douleur : à travailler sous 20 s, bon dès 45 s'
+
 export const MEASURE_REFERENCES: Record<string, string> = {
-  plank: 'À travailler sous 30 s, bon dès 60 s',
-  balance: 'À travailler sous 20 s, bon dès 45 s',
-  sidePlank: 'À travailler sous 20 s, bon dès 45 s',
-  pushups: 'À travailler sous 10, bon dès 20',
+  plank: 'Repère indicatif, adulte sans douleur : à travailler sous 30 s, bon dès 60 s',
+  // Moyennes de Springer et al. 2007 (549 adultes), doi.org/10.1519/00139143-200704000-00003
+  balance: BALANCE,
+  balanceRight: BALANCE,
+  balanceLeft: BALANCE,
+  sidePlank: SIDE_PLANK,
+  sidePlankRight: SIDE_PLANK,
+  sidePlankLeft: SIDE_PLANK,
+  pushups: 'Même version à chaque fois (pieds ou genoux), à comparer à lui-même',
+  ruffier:
+    '30 flexions en 45 s. Pouls par minute au repos (P1), juste après (P2), puis 1 minute après (P3) : (P1 + P2 + P3 − 200) ÷ 10. À éviter si genoux douloureux ou senior fragile. Faussé par les bêta-bloquants',
 }
 
 /** Ajoute les tests chiffrés d'un protocole de bilan, sans toucher aux mesures déjà choisies. */
@@ -54,6 +66,12 @@ export function withProtocolTests(log: MeasureLog, level: number): MeasureLog {
 
 /** Un ressenti se note de 1 à 10. */
 export const isPossible = (group: MeasureGroup, value: number) => group !== 'feeling' || (value >= 1 && value <= 10)
+
+/** Nombre tapé, avec ou sans unité : « 82 », « 82,5 kg » ou « 7/10 ». Null si rien de sûr. */
+export function parseMeasure(text: string): number | null {
+  const found = /^(-?\d+(?:[.,]\d+)?)\s*(?:\/\s*10|sur\s*10|kg|cm|m|s|sec|%|reps?)?\.?$/i.exec(text.trim())
+  return found ? toNumber(found[1]) : null
+}
 
 /** Le serveur renvoie `[]` à la place d'un objet vide. */
 export function normalizeMeasureLog(log: Partial<MeasureLog> | null | undefined): MeasureLog {

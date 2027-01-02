@@ -89,6 +89,13 @@ class ProgressTest extends TestCase
         $this->save($records, $revision)->assertJsonPath('weightKg', 79);
     }
 
+    public function test_a_future_date_typed_by_mistake_does_not_set_the_weight(): void
+    {
+        $this->consent();
+        $future = now()->addYear()->toDateString();
+        $this->save([['date' => $future, 'values' => ['weight' => 60]], ['date' => '2026-12-01', 'values' => ['weight' => 82]]], 0)->assertJsonPath('weightKg', 82);
+    }
+
     public function test_weight_is_not_updated_without_consent_or_for_a_minor(): void
     {
         $records = [['date' => '2027-01-02', 'values' => ['weight' => 70]]];

@@ -47,11 +47,11 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="flex flex-col gap-1.5">
               <Label>Nom</Label>
-              <Input value={phase.label} onChange={(event) => update(index, { label: event.target.value })} />
+              <Input className="h-11" value={phase.label} onChange={(event) => update(index, { label: event.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Semaines</Label>
-              <Input
+              <Input className="h-11"
                 type="number"
                 min={0}
                 value={phase.weeks}
@@ -60,7 +60,7 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Intensité (%)</Label>
-              <Input
+              <Input className="h-11"
                 type="number"
                 min={0}
                 max={100}
@@ -70,7 +70,7 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Couleur</Label>
-              <Input
+              <Input className="h-11"
                 type="color"
                 value={phase.color || '#2563eb'}
                 onChange={(event) => update(index, { color: event.target.value })}
@@ -82,19 +82,19 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
             <Textarea value={phase.description} onChange={(event) => update(index, { description: event.target.value })} />
           </div>
           <div className="mt-3 flex justify-end gap-2">
-            <Button aria-label="Monter" variant="outline" size="icon-sm" onClick={() => move(index, -1)} disabled={index === 0}>
+            <Button aria-label="Monter" variant="outline" size="icon" className="size-11" onClick={() => move(index, -1)} disabled={index === 0}>
               <ArrowUp />
             </Button>
-            <Button aria-label="Descendre" variant="outline" size="icon-sm" onClick={() => move(index, 1)} disabled={index === phases.length - 1}>
+            <Button aria-label="Descendre" variant="outline" size="icon" className="size-11" onClick={() => move(index, 1)} disabled={index === phases.length - 1}>
               <ArrowDown />
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => remove(index)}>
+            <Button variant="destructive" className="h-11" onClick={() => remove(index)}>
               Supprimer
             </Button>
           </div>
         </div>
       ))}
-      <Button variant="outline" onClick={add} className="self-start">
+      <Button variant="outline" onClick={add} className="h-11 self-start">
         + Ajouter une phase
       </Button>
     </div>

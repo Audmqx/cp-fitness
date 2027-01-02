@@ -101,7 +101,8 @@ export function BilanTab({ client, program, onChange, onOpen }: BilanTabProps) {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={NONE}>Non noté</SelectItem>
-                        {options.map((option) => (
+                        {/* Une ancienne observation, notée avec d'autres mots, reste affichée. */}
+                        {(posture[key] && !options.includes(posture[key]) ? [posture[key], ...options] : options).map((option) => (
                           <SelectItem key={option} value={option}>
                             {option}
                           </SelectItem>
@@ -142,6 +143,10 @@ function PainPoints({ points, onChange }: { points: PainPoint[]; onChange: (poin
   return (
     <section className="flex flex-col gap-3">
       <h3 className="font-semibold">Douleurs et zones sensibles</h3>
+      <p className="text-sm text-muted-foreground">
+        Douleur forte, qui dure, qui réveille la nuit, après un choc récent, ou avec fourmillements ou perte de force : pas d’exercice sur cette zone, et
+        orientez vers un médecin. Douleur dans la poitrine ou malaise : arrêt et aide médicale sans attendre.
+      </p>
       {points.length === 0 ? <p className="text-sm text-muted-foreground">Aucune notée.</p> : null}
       {points.map((point, index) => (
         <div key={index} className="flex flex-col gap-3 rounded-lg border p-3">
@@ -225,6 +230,11 @@ function MobilityTests({ rows, onChange }: { rows: MobilityRow[]; onChange: (row
 }
 
 function StiffMuscles({ rows, onChange }: { rows: MuscleRow[]; onChange: (rows: MuscleRow[]) => void }) {
+  function remove(index: number) {
+    if (rows[index].name.trim() && !window.confirm(`Supprimer « ${rows[index].name} » ?`)) return
+    onChange(rows.filter((_, i) => i !== index))
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">Muscles raides</p>
@@ -247,7 +257,7 @@ function StiffMuscles({ rows, onChange }: { rows: MuscleRow[]; onChange: (rows: 
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="ghost" size="icon" className="size-11" aria-label={`Supprimer ${name}`} onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+            <Button variant="ghost" size="icon" className="size-11" aria-label={`Supprimer ${name}`} onClick={() => remove(index)}>
               <X />
             </Button>
           </div>

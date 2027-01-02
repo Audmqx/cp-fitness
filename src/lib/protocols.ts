@@ -49,7 +49,8 @@ const MOB_ALL: (Omit<MobilityRow, 'test' | 'targetArea'> & { art: string; g: str
   { art: 'Épaule RI + RE + Scapula', g: 'Apley Scratch Test', side: 'Bi', minutes: 1.5, score: '', alertLimit: 'Distance mains > 5 cm', normal: 'Mains qui se touchent ou se chevauchent', lvls: [1, 2, 3] },
   { art: 'Cheville', g: 'Dorsiflexion genou fléchi (dist. mur)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 10 cm', normal: '≥ 10 cm', lvls: [1, 2, 3] },
   { art: 'Chaîne postérieure (ischio-jambiers+lombaires)', g: 'Sit-and-Reach (assis-mains-pieds)', side: 'Bi', minutes: 1, score: '', alertLimit: "Doigts n'atteignent pas les pieds", normal: 'Mains dépassent les pieds (≥ 5 cm)', lvls: [1, 2, 3] },
-  { art: 'Ischio+Hanche+Stabilité lombaire', g: 'Single-Leg RDL', side: 'Bi', minutes: 2, score: '', alertLimit: 'Oscillation > 5cm / genou fléchi', normal: 'Stable, jambe tendue, dos neutre', lvls: [2, 3] },
+  { art: 'Ischio+Hanche+Stabilité lombaire', g: 'Single-Leg RDL', side: 'Bi', minutes: 2, score: '', alertLimit: 'Oscillation > 5 cm / genou d’appui qui bouge', normal: 'Stable, genou d’appui légèrement fléchi, dos neutre', lvls: [2, 3] },
+  { art: 'Hanche+Dos', g: 'Charnière de hanche (bâton le long du dos)', side: 'Bi', minutes: 1, score: '', alertLimit: 'Dos qui s’arrondit ou bâton qui décolle', normal: 'Hanches en arrière, dos neutre, bâton en contact', lvls: [2, 3] },
   { art: 'Ischio+Hanche+Stabilité lombaire', g: 'Active SLR (Straight Leg Raise)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 70° / lombaires qui se soulèvent', normal: '70-90° sans compensation lombaire', lvls: [2, 3] },
   { art: 'Thoracique+Hanche+Tronc', g: 'Half-Kneeling Rotation', side: 'Bi', minutes: 2, score: '', alertLimit: '< 40° ou bassin qui tourne', normal: '≥ 45° rotation pure sans compensation', lvls: [2, 3] },
   { art: 'Hanche', g: 'Rotation interne (assis)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 30°', normal: '30-45°', lvls: [2, 3] },
@@ -99,26 +100,26 @@ export const POSTURE_FRONT_OPTIONS = [
   'Épaule gauche abaissée',
   'Inclinaison latérale droite',
   'Inclinaison latérale gauche',
-  'Genou valgus (rentrant)',
-  'Genou varus (sortant)',
+  'Genoux rentrants',
+  'Genoux vers l’extérieur',
 ]
 
 export const POSTURE_PROFILE_OPTIONS = [
   'Posture neutre',
-  'Hyperlordose lombaire',
-  'Hypercyphose dorsale (dos rond)',
-  'Tête en avant (forward head)',
-  'Bassin antéversé',
-  'Bassin rétroversé',
-  'Sway back (dos cambré + bassin en avant)',
+  'Bas du dos très creusé',
+  'Haut du dos arrondi',
+  'Tête en avant',
+  'Bassin basculé vers l’avant',
+  'Bassin basculé vers l’arrière',
+  'Dos cambré et bassin en avant',
 ]
 
 export const POSTURE_BACK_OPTIONS = [
   'Alignement correct',
-  'Scoliose légère',
-  'Scoliose marquée',
-  'Scapulas décollées',
-  'Asymétrie lombaire',
+  'Dos qui semble dévié',
+  'Dos nettement dévié : conseiller un avis médical',
+  'Omoplates décollées',
+  'Bas du dos asymétrique',
 ]
 
 export const SMOKING_OPTIONS = ['Non', 'Occasionnel', 'Quotidien', 'Sevré']

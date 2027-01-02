@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
+import { cloneElement, useEffect, useId, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -136,17 +136,17 @@ export function ProfileTab({
         <h3 className="mb-3 text-sm font-semibold">Informations personnelles</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="Nom">
-            <Input value={form.name} onChange={(event) => set('name', event.target.value)} />
+            <Input className="h-11" value={form.name} onChange={(event) => set('name', event.target.value)} />
           </Field>
           <Field label="Email">
-            <Input type="email" value={form.email} onChange={(event) => set('email', event.target.value)} />
+            <Input className="h-11" type="email" value={form.email} onChange={(event) => set('email', event.target.value)} />
           </Field>
           <Field label="Téléphone">
-            <Input value={form.phone} onChange={(event) => set('phone', event.target.value)} />
+            <Input className="h-11" value={form.phone} onChange={(event) => set('phone', event.target.value)} />
           </Field>
           <Field label="Sexe">
             <Select value={form.sex || undefined} onValueChange={(value) => set('sex', value)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Sexe" className="data-[size=default]:h-11">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
@@ -159,21 +159,21 @@ export function ProfileTab({
             </Select>
           </Field>
           <Field label="Âge">
-            <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
+            <Input className="h-11" type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
           </Field>
           {minor ? null : (
             <>
           <Field label="Taille (cm)">
-            <Input type="number" disabled={locked} value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
+            <Input className="h-11" type="number" disabled={locked} value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
           </Field>
           <Field label="Poids (kg)">
-            <Input type="number" disabled={locked} value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
+            <Input className="h-11" type="number" disabled={locked} value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
           </Field>
             </>
           )}
           <Field label="Niveau">
             <Select value={form.level || undefined} onValueChange={(value) => set('level', value)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Niveau" className="data-[size=default]:h-11">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
@@ -251,7 +251,7 @@ export function ProfileTab({
               value={program.healthAnamnesis.smoking || NOT_NOTED}
               onValueChange={(value) => updateHealthAnamnesis({ smoking: value === NOT_NOTED ? '' : value })}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Tabac" className="data-[size=default]:h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -265,7 +265,7 @@ export function ProfileTab({
             </Select>
           </div>
           <Field label="Alcool (verres / semaine)">
-            <Input
+            <Input className="h-11"
               type="number"
               value={program.healthAnamnesis.alcohol}
               onChange={(event) => updateHealthAnamnesis({ alcohol: event.target.value })}
@@ -295,7 +295,7 @@ export function ProfileTab({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {minor ? null : (
           <Field label="Médicaments">
-            <Input
+            <Input className="h-11"
               placeholder="Ex : bêta-bloquants, Levothyrox…"
               value={program.healthAnamnesis.medications}
               onChange={(event) => updateHealthAnamnesis({ medications: event.target.value })}
@@ -303,7 +303,7 @@ export function ProfileTab({
           </Field>
           )}
           <Field label="Blessures passées">
-            <Input
+            <Input className="h-11"
               placeholder="Ex : entorse cheville droite (2022), tendinite épaule…"
               value={program.healthAnamnesis.injuries}
               onChange={(event) => updateHealthAnamnesis({ injuries: event.target.value })}
@@ -312,7 +312,7 @@ export function ProfileTab({
         </div>
         </HealthConsentGate>
         {client.healthConsent.status !== 'refused' ? (
-          <Button variant="destructive" size="sm" className="mt-4" onClick={onEraseHealthData}>
+          <Button variant="destructive" className="mt-4 h-11" onClick={onEraseHealthData}>
             Effacer les données de santé
           </Button>
         ) : null}
@@ -324,11 +324,12 @@ export function ProfileTab({
   )
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <Label>{label}</Label>
-      {children}
+      <Label htmlFor={id}>{label}</Label>
+      {cloneElement(children, { id })}
     </div>
   )
 }

@@ -34,11 +34,13 @@ class MeasureLog
     public static function latestWeight(array $log): ?float
     {
         $weights = [];
+        // Une date future est une faute de frappe ; un jour de marge pour le fuseau horaire.
+        $limit = now()->addDay()->toDateString();
 
         foreach ($log['records'] ?? [] as $record) {
             $weight = $record['values']['weight'] ?? null;
 
-            if (($record['date'] ?? null) && is_numeric($weight) && $weight >= 20 && $weight <= 400) {
+            if (($record['date'] ?? null) && $record['date'] <= $limit && is_numeric($weight) && $weight >= 20 && $weight <= 400) {
                 $weights[$record['date']] = (float) $weight;
             }
         }
