@@ -37,6 +37,8 @@ interface EnergySettingProps {
   /** Problème de santé noté : le maintien s'affiche, aucun objectif ne se choisit. */
   locked: boolean
   onGoal: (goal: MealGoal) => void
+  /** Le client a un souci de santé, ou ne sait pas : rien ne doit lui être proposé. */
+  onRefuse: () => void
   onActivity: (activity: Activity) => void
   onProtein: (proteinPerKg: number) => void
   onKcal: (kcal: number) => void
@@ -44,7 +46,7 @@ interface EnergySettingProps {
 
 /** Calories de maintien, de perte et de prise, toujours visibles. Toucher une case choisit l'objectif du client. */
 export function EnergySetting(props: EnergySettingProps) {
-  const { ranges, missing, goal, kcal, activity, proteinPerKg, proteinGrams, water, weightKg, medications, locked, onGoal, onActivity, onProtein, onKcal } = props
+  const { ranges, missing, goal, kcal, activity, proteinPerKg, proteinGrams, water, weightKg, medications, locked, onGoal, onRefuse, onActivity, onProtein, onKcal } = props
   const [asked, setAsked] = useState<MealGoal | null>(null)
   const [refused, setRefused] = useState(false)
 
@@ -100,7 +102,10 @@ export function EnergySetting(props: EnergySettingProps) {
             >
               Non
             </Button>
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => setRefused(true)}>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => {
+                setRefused(true)
+                onRefuse()
+              }}>
               Oui ou ne sait pas
             </Button>
           </div>
@@ -109,9 +114,10 @@ export function EnergySetting(props: EnergySettingProps) {
       {refused ? (
         <p role="status" className="rounded-lg border border-primary/40 bg-accent p-4 text-sm">
           Pas de semaine type dans ce cas : orientez la personne vers son médecin ou un diététicien.
-          {goal ? ' Retirez aussi la semaine ci-dessous.' : ''}
         </p>
       ) : null}
+
+      {goal && kcal !== null && ranges[goal] ? <KcalSetting goal={goal} range={ranges[goal]} kcal={kcal} weightKg={weightKg} onChange={onKcal} /> : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {ACTIVITIES.map(({ key, label, options }) => (
@@ -140,8 +146,6 @@ export function EnergySetting(props: EnergySettingProps) {
         {water ? `Eau : environ ${water.toLocaleString('fr-FR')} L, aliments compris. ` : ''}
         Estimations à 10 % près, à ajuster après 2 à 3 semaines.
       </p>
-
-      {goal && kcal !== null && ranges[goal] ? <KcalSetting goal={goal} range={ranges[goal]} kcal={kcal} weightKg={weightKg} onChange={onKcal} /> : null}
     </section>
   )
 }

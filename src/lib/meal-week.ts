@@ -3,12 +3,20 @@ import { isAllowed, isAvoided, recipeById, SLOT_RECIPES, SLOTS, type Recipe } fr
 
 export const WEEK_DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const
 
-/** Semaine type enregistrée : pour chaque jour, le numéro des quatre plats dans l'ordre de SLOTS. */
-export interface MealWeek {
+/** Semaine type que lit le client : pour chaque jour, le numéro des quatre plats dans l'ordre de SLOTS. */
+export interface ClientWeek {
   days: string[][]
   /** Faux : ne jamais ajouter de petit-suisse pour compléter les protéines. */
   dairy: boolean
 }
+
+export interface MealWeek extends ClientWeek {
+  /** Aliments évités quand la semaine a été faite : s'il en manque un, le serveur ne la montre pas. Jamais envoyé au client. */
+  avoid: string[]
+}
+
+/** Aliments ajoutés depuis : la semaine doit être revue avant d'être montrée. */
+export const notYetAvoided = (week: MealWeek, avoid: readonly string[]) => avoid.filter((item) => !(week.avoid ?? []).includes(item))
 
 /** Sous ce nombre de plats possibles pour un repas, le coach est prévenu que les mêmes reviennent souvent. */
 const FEW = 3
@@ -97,7 +105,7 @@ export function buildWeek(avoid: readonly string[], seed: number, needs: DayNeed
     const score = faults(days, needs)
     if (!best || score < best.score) best = { days, score }
   }
-  const week = best && { days: best.days.map((day) => day.map(({ id }) => id)), dairy: dairyAllowed(avoid) }
+  const week = best && { days: best.days.map((day) => day.map(({ id }) => id)), dairy: dairyAllowed(avoid), avoid: [...avoid] }
   if (!week || avoid.length === 0) return week
   // Partir d'une semaine sans contrainte et remplacer un à un les plats interdits donne parfois mieux.
   const adjusted = withoutAvoided(buildWeek([], seed, needs)!, avoid, needs)
@@ -124,11 +132,11 @@ export function withoutAvoided(week: MealWeek, avoid: readonly string[], needs: 
       day[slot] = allowed[slot].reduce((a, b) => (score(b) < score(a) ? b : a)).id
     }
   }
-  return { days, dairy: dairyAllowed(avoid) }
+  return { days, dairy: dairyAllowed(avoid), avoid: [...avoid] }
 }
 
 /** Les quatre plats d'un jour. Null si la semaine vient d'une autre version du site. */
-export function dayRecipes(week: MealWeek, day: number): Recipe[] | null {
+export function dayRecipes(week: ClientWeek, day: number): Recipe[] | null {
   const recipes = (week.days[day] ?? []).flatMap((id) => recipeById(id) ?? [])
   return recipes.length === SLOTS.length ? recipes : null
 }

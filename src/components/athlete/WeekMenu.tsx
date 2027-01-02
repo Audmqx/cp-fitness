@@ -2,12 +2,12 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDown, Clock } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { adaptedDay, type DayNeeds } from '@/lib/meal-portions'
-import { dayRecipes, WEEK_DAYS, weekDayIndex, type MealWeek } from '@/lib/meal-week'
+import { dayRecipes, WEEK_DAYS, weekDayIndex, type ClientWeek } from '@/lib/meal-week'
 import { SLOTS } from '@/lib/meals'
 import { cn } from '@/lib/utils'
 
 interface WeekMenuProps {
-  week: MealWeek
+  week: ClientWeek
   needs: DayNeeds
   /** Côté coach : calories du jour. Jamais affichées au client. */
   showTotals?: boolean

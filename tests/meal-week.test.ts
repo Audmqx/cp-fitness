@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { adaptedDay } from '../src/lib/meal-portions.ts'
-import { buildWeek, choicesFor, dayRecipes, weekDayIndex, weekLimits, withoutAvoided, type MealWeek } from '../src/lib/meal-week.ts'
+import { buildWeek, choicesFor, dayRecipes, notYetAvoided, weekDayIndex, weekLimits, withoutAvoided, type MealWeek } from '../src/lib/meal-week.ts'
 import { AVOID_GROUPS, isAvoided, recipeById } from '../src/lib/meals.ts'
+import { adjustAdvice, adviceFor, B12_ADVICE, FISH_ADVICE } from '../src/lib/nutrition-lists.ts'
 
 const needs = { kcal: 2300, protein: 130 }
 const dishes = (week: MealWeek) => week.days.flat().map((id) => recipeById(id)!)
@@ -48,6 +49,8 @@ test('éviter un aliment ne change que les plats concernés', () => {
   }
   assert.ok(dishes(next).every(({ family }) => !family.startsWith('poisson')))
   assert.equal(withoutAvoided(week, ['lait'], needs)!.dairy, false)
+  assert.deepEqual(notYetAvoided(week, ['poissons']), ['poissons'], 'semaine faite avant l’ajout')
+  assert.deepEqual(notYetAvoided(next, ['poissons']), [])
 })
 
 test('plus aucun plat possible : pas de semaine, et le repas concerné est nommé', () => {
@@ -67,4 +70,14 @@ test('un plat inconnu rend le jour illisible, sans erreur', () => {
 test('la semaine s’ouvre sur le jour de l’appareil', () => {
   assert.equal(weekDayIndex(new Date(2027, 0, 4)), 0)
   assert.equal(weekDayIndex(new Date(2027, 0, 10)), 6)
+})
+
+test('les conseils suivent les aliments à éviter', () => {
+  const all = adviceFor([])
+  assert.ok(all.includes(FISH_ADVICE) && !all.includes(B12_ADVICE))
+  assert.ok(!adviceFor(['poissons']).includes(FISH_ADVICE))
+  const vegetarian = adjustAdvice(all, ['viande', 'poissons'])
+  assert.ok(vegetarian.includes(B12_ADVICE) && !vegetarian.includes(FISH_ADVICE))
+  assert.ok(!adjustAdvice(vegetarian, ['poissons']).includes(B12_ADVICE))
+  assert.deepEqual(adjustAdvice([], ['viande', 'poissons']), [], 'rien de coché sans le coach')
 })

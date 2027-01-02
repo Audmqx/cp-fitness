@@ -17,7 +17,7 @@ class HealthData
     /** Colonnes de la fiche client. */
     public const PROFILE_COLUMNS = ['height_cm', 'weight_kg'];
 
-    private const KEYS = ['healthAnamnesis', 'painPoints', 'postureProtocol', 'measurements', 'wellbeing', 'monthlyMetrics', 'measureLog'];
+    private const KEYS = ['healthAnamnesis', 'nutritionAnamnesis', 'painPoints', 'postureProtocol', 'measurements', 'wellbeing', 'monthlyMetrics', 'measureLog'];
 
     /** Remplace les données de santé de $program par celles de $source. */
     public static function replaceWith(array $program, array $source): array
@@ -26,7 +26,6 @@ class HealthData
             $program[$key] = $source[$key] ?? [];
         }
 
-        $program['nutritionAnamnesis']['allergies'] = $source['nutritionAnamnesis']['allergies'] ?? [];
         $program['physicalTests'] = $source['physicalTests'] ?? ProgramDefaults::emptyData()['physicalTests'];
         $program['nutrition']['macros'] = $source['nutrition']['macros'] ?? ProgramDefaults::emptyData()['nutrition']['macros'];
 

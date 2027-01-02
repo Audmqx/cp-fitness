@@ -1,5 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Shuffle, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -8,10 +9,10 @@ import type { ClientProfile, ProgramData } from '@/api/coachApi'
 import { EnergySetting, type Activity } from '@/components/admin/program/EnergySetting'
 import { WeekMenu } from '@/components/athlete/WeekMenu'
 import { adaptedDay, ADVISED_PROTEIN, dayNeeds, kcalRange, type SavedDayNeeds } from '@/lib/meal-portions'
-import { buildWeek, choicesFor, dayRecipes, weekLimits, withoutAvoided, type MealWeek } from '@/lib/meal-week'
+import { buildWeek, choicesFor, dayRecipes, notYetAvoided, WEEK_DAYS, weekLimits, withoutAvoided, type MealWeek } from '@/lib/meal-week'
 import { AVOID_GROUPS, exampleDayBlocker, INGREDIENT_NAMES, type MealGoal } from '@/lib/meals'
 import { isMinor } from '@/lib/minors'
-import { ADVICE, FISH_ADVICE, SUPPLEMENTS, WEIGHING_ADVICE } from '@/lib/nutrition-lists'
+import { adjustAdvice, adviceFor, B12_ADVICE, SUPPLEMENTS, WEIGHING_ADVICE } from '@/lib/nutrition-lists'
 import { energyBlocker, HEALTH_TAGS, hydrationLitersPerDay, proteinGramsPerDay } from '@/lib/protocols'
 import { cn } from '@/lib/utils'
 
@@ -54,6 +55,25 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     onChange({ ...others, nutrition: { ...nutrition, ...patch } })
   }
 
+  // « Annuler » repart de l'écran du moment, sans défaire ce qui a changé depuis.
+  const latest = useRef(nutrition)
+  const undoToast = useRef<string | number | undefined>(undefined)
+  useEffect(() => {
+    latest.current = nutrition
+  }, [nutrition])
+  useEffect(() => () => void toast.dismiss(undoToast.current), [])
+
+  /** Change la fiche en laissant quelques secondes pour revenir en arrière. */
+  function updateWithUndo(message: string, patch: Partial<Nutrition>) {
+    const before = Object.fromEntries(Object.keys(patch).map((key) => [key, nutrition[key as keyof Nutrition]]))
+    update(patch)
+    toast.dismiss(undoToast.current)
+    undoToast.current = toast(message, {
+      duration: 10_000,
+      action: { label: 'Annuler', onClick: () => onChange({ nutrition: { ...latest.current, ...before } }) },
+    })
+  }
+
   function calculate(nextGoal: MealGoal, settings: { activity?: Activity; proteinPerKg?: number; kcalAdjust?: number }): SavedDayNeeds | null {
     const next = { activity, proteinPerKg, kcalAdjust: needs?.kcalAdjust ?? 0, ...settings }
     const result = dayNeeds(profile, nextGoal, next)
@@ -66,25 +86,26 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     update({
       exampleDay: nextGoal,
       exampleDayNeeds: next,
-      week: week ?? buildWeek(avoid, client.id, next),
-      rules: nutrition.rules.length > 0 ? nutrition.rules : ADVICE.filter((rule) => rule !== FISH_ADVICE || !avoid.includes('poissons')),
+      week: week ? (withoutAvoided(week, avoid, next) ?? week) : buildWeek(avoid, client.id, next),
+      rules: nutrition.rules.length > 0 ? nutrition.rules : adviceFor(avoid),
     })
   }
 
-  /** Recalcule avec de nouveaux réglages. Une perte devenue impossible retire la semaine. */
+  /** Recalcule avec de nouveaux réglages. Une perte devenue impossible ne retire la semaine qu'avec l'accord du coach. */
   function recalculate(settings: Parameters<typeof calculate>[1], others: Partial<ProgramData> = {}) {
     if (!goal || !needs) return onChange(others)
     const next = calculate(goal, settings)
-    update(next ? { exampleDayNeeds: next } : { exampleDay: null, exampleDayNeeds: null, week: null }, others)
+    if (next) return update({ exampleDayNeeds: next }, others)
+    const agreed = window.confirm('Avec ce réglage, cet objectif n’est plus conseillé : calories trop basses. Retirer l’objectif et la semaine type ?')
+    if (agreed) update({ exampleDay: null, exampleDayNeeds: null, week: null }, others)
   }
 
   function chooseAvoid(next: string[]) {
     const others = { nutritionAnamnesis: { ...program.nutritionAnamnesis, allergies: next } }
-    if (!needs) return onChange(others)
-    // Un conseil « poisson » n'a plus de sens pour qui n'en mange pas.
-    const noFish = !avoid.includes('poissons') && next.includes('poissons')
-    const rules = noFish ? nutrition.rules.filter((rule) => rule !== FISH_ADVICE) : nutrition.rules
-    update({ rules, week: week ? withoutAvoided(week, next, needs) : buildWeek(next, client.id, needs) }, others)
+    const rules = adjustAdvice(nutrition.rules, next)
+    if (!needs || weekBlocker) return update({ rules }, others)
+    // Plus aucun plat possible : la semaine reste à l'écran du coach, mais le serveur ne la montre plus au client.
+    update({ rules, week: week ? (withoutAvoided(week, next, needs) ?? week) : buildWeek(next, client.id, needs) }, others)
   }
 
   const current = goal && needs && !blocker ? calculate(goal, {}) : null
@@ -95,7 +116,8 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     maintien: kcalRange(profile, 'maintien', { activity }),
     masse: notedIssue ? null : kcalRange(profile, 'masse', { activity }),
   }
-  const removeWeek = () => update({ exampleDay: null, exampleDayNeeds: null, week: null })
+  const noWeek = { exampleDay: null, exampleDayNeeds: null, week: null }
+  const removeWeek = () => updateWithUndo('Semaine retirée.', noWeek)
 
   return (
     <div className="flex flex-col gap-8">
@@ -118,6 +140,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           medications={program.healthAnamnesis.medications.trim()}
           locked={Boolean(notedIssue)}
           onGoal={chooseGoal}
+          onRefuse={() => (goal || nutrition.supplements.length > 0) && updateWithUndo('Semaine et compléments retirés.', { ...noWeek, supplements: [] })}
           onActivity={(next) =>
             recalculate({ activity: next }, { metabolism: { activityPro: next.pro, activitySport: next.sport, activityNeat: next.neat } })
           }
@@ -126,11 +149,13 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
         />
       )}
 
+      {client.healthConsent.status === 'granted' ? <AvoidSection avoid={avoid} onChange={chooseAvoid} /> : null}
+
       {weekBlocker ? (
         goal || notedIssue ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm">
-              {weekBlocker === blocker ? '' : `${weekBlocker.replace(/\.$/, '')}. `}Pas de semaine type pour ce client : rien ne lui est montré.
+              {weekBlocker === blocker ? '' : `${weekBlocker.replace(/\.$/, '')}. `}Pas de semaine type pour ce client. Les conseils restent visibles.
             </p>
             {goal ? (
               <Button type="button" variant="outline" className="min-h-11" onClick={removeWeek}>
@@ -140,24 +165,34 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           </div>
         ) : null
       ) : (
-        <>
-          <AvoidSection avoid={avoid} onChange={chooseAvoid} />
-          <WeekSection
-            goal={goal}
-            needs={needs}
-            week={week}
-            avoid={avoid}
-            outdated={outdated}
-            onRefresh={() => recalculate({})}
-            onWeek={(next) => update({ week: next })}
-            onRemove={removeWeek}
-          />
-        </>
+        <WeekSection
+          goal={goal}
+          needs={needs}
+          week={week}
+          avoid={avoid}
+          outdated={outdated}
+          onRefresh={() => recalculate({})}
+          onWeek={(next) => update({ week: next })}
+          onShuffle={(next) => (week ? updateWithUndo('Semaine remplacée.', { week: next }) : update({ week: next }))}
+          onRemove={removeWeek}
+        />
       )}
 
       <OldMeals meals={nutrition.meals} onChange={(meals) => update({ meals })} />
-      <AdviceSection rules={nutrition.rules} minor={minor} onChange={(rules) => update({ rules })} />
-      {minor || notedIssue ? null : <SupplementsSection supplements={nutrition.supplements} onChange={(supplements) => update({ supplements })} />}
+      <AdviceSection
+        rules={nutrition.rules}
+        avoid={avoid}
+        minor={minor}
+        onChange={(rules) => update({ rules })}
+        onRemove={(rules) => updateWithUndo('Conseil retiré.', { rules })}
+      />
+      {minor || notedIssue ? null : (
+        <SupplementsSection
+          supplements={nutrition.supplements}
+          onChange={(supplements) => update({ supplements })}
+          onRemove={(supplements) => updateWithUndo('Complément retiré.', { supplements })}
+        />
+      )}
     </div>
   )
 }
@@ -227,6 +262,7 @@ function AvoidSection({ avoid, onChange }: { avoid: string[]; onChange: (avoid: 
       {avoid.length > 0 ? (
         <p className="text-sm text-muted-foreground">Les plats qui en contiennent sont retirés. Cela ne garantit pas l’absence de traces.</p>
       ) : null}
+      {avoid.includes('viande') && avoid.includes('poissons') ? <p className="text-sm">{B12_ADVICE}</p> : null}
     </Section>
   )
 }
@@ -239,18 +275,23 @@ interface WeekSectionProps {
   outdated: boolean
   onRefresh: () => void
   onWeek: (week: MealWeek | null) => void
+  onShuffle: (week: MealWeek | null) => void
   onRemove: () => void
 }
 
-function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, onRemove }: WeekSectionProps) {
+function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, onShuffle, onRemove }: WeekSectionProps) {
   const limits = weekLimits(avoid)
+  const unchecked = week ? notYetAvoided(week, avoid) : []
   const targetKcal = needs?.kcal
   const targetProtein = needs?.protein
   const short = useMemo(() => {
-    if (!week || !targetKcal || !targetProtein) return 0
-    const days = week.days.map((_, day) => dayRecipes(week, day)).flatMap((recipes) => (recipes ? [recipes] : []))
-    const totals = days.map((recipes) => adaptedDay(recipes, { kcal: targetKcal, protein: targetProtein }, week.dairy).total)
-    return totals.filter(({ kcal, protein }) => protein < targetProtein * 0.9 || Math.abs(kcal / targetKcal - 1) > 0.08).length
+    if (!week || !targetKcal || !targetProtein) return []
+    return WEEK_DAYS.filter((_, day) => {
+      const recipes = dayRecipes(week, day)
+      if (!recipes) return false
+      const { kcal, protein } = adaptedDay(recipes, { kcal: targetKcal, protein: targetProtein }, week.dairy).total
+      return protein < targetProtein * 0.9 || Math.abs(kcal / targetKcal - 1) > 0.08
+    })
   }, [week, targetKcal, targetProtein])
 
   if (!goal) return <Section title="Semaine type"><p className="text-sm text-muted-foreground">Touchez l’un des trois objectifs ci-dessus : la semaine se remplit toute seule.</p></Section>
@@ -269,6 +310,16 @@ function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, on
       {limits.none.length === 0 && limits.few.length > 0 ? (
         <p className="text-sm">Peu de plats possibles ({limits.few.join(', ').toLowerCase()}) : les mêmes reviennent souvent.</p>
       ) : null}
+      {unchecked.length > 0 && limits.none.length === 0 && week && needs ? (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-accent p-3">
+          <p className="text-sm">
+            Cette semaine ne tient pas compte de : {unchecked.map((item) => AVOID_GROUPS[item] ?? item).join(', ')}. Le client ne la voit pas.
+          </p>
+          <Button type="button" className="min-h-11" onClick={() => onWeek(withoutAvoided(week, avoid, needs))}>
+            Remplacer ces plats
+          </Button>
+        </div>
+      ) : null}
       {outdated ? (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-accent p-3">
           <p className="text-sm">Le poids ou le profil a changé depuis le calcul{needs ? ` (${needs.weightKg.toLocaleString('fr-FR')} kg)` : ''}.</p>
@@ -277,7 +328,7 @@ function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, on
           </Button>
         </div>
       ) : null}
-      {week && needs ? (
+      {week && needs && limits.none.length === 0 ? (
         <WeekMenu
           week={week}
           needs={needs}
@@ -301,14 +352,15 @@ function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, on
           }}
         />
       ) : null}
-      {short > 0 ? (
+      {week && short.length > 0 ? (
         <p className="text-sm text-muted-foreground">
-          {short} jour{short > 1 ? 's' : ''} sur 7 loin des calories ou des protéines visées. Changez un plat, touchez « Une autre semaine » ou baissez les protéines.
+          {short.length === 7 ? 'Tous les jours sont' : `${new Intl.ListFormat('fr').format(short)} : ${short.length > 1 ? 'jours' : 'jour'}`} loin des calories ou des
+          protéines visées. Changez un plat, ou baissez les protéines (1,6 g/kg suffit souvent).
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         {needs && limits.none.length === 0 ? (
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => onWeek(buildWeek(avoid, Math.floor(Math.random() * 1e9), needs))}>
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => onShuffle(buildWeek(avoid, Math.floor(Math.random() * 1e9), needs))}>
             <Shuffle aria-hidden />
             {week ? 'Une autre semaine' : 'Créer la semaine'}
           </Button>
@@ -335,7 +387,7 @@ function OldMeals({ meals, onChange }: { meals: Nutrition['meals']; onChange: (m
   if (meals.length === 0) return null
   return (
     <Section title="Anciens repas écrits à la main">
-      <p className="text-sm text-muted-foreground">Le client les voit encore : {meals.map((meal, index) => meal.name || `Repas ${index + 1}`).join(', ')}.</p>
+      <p className="text-sm text-muted-foreground">Le client les voit encore, et ils ne tiennent pas compte des aliments à éviter : {meals.map((meal, index) => meal.name || `Repas ${index + 1}`).join(', ')}.</p>
       <Button
         type="button"
         variant="outline"
@@ -348,18 +400,29 @@ function OldMeals({ meals, onChange }: { meals: Nutrition['meals']; onChange: (m
   )
 }
 
-function AdviceSection({ rules, minor, onChange }: { rules: string[]; minor: boolean; onChange: (rules: string[]) => void }) {
+interface AdviceSectionProps {
+  rules: string[]
+  avoid: string[]
+  minor: boolean
+  onChange: (rules: string[]) => void
+  /** Une phrase du coach disparaît de la liste une fois décochée : il doit pouvoir la reprendre. */
+  onRemove: (rules: string[]) => void
+}
+
+function AdviceSection({ rules, avoid, minor, onChange, onRemove }: AdviceSectionProps) {
   const [text, setText] = useState('')
-  const ready = minor ? ADVICE : [...ADVICE, WEIGHING_ADVICE]
+  const list = adviceFor(avoid)
+  const ready = minor ? list : [...list, WEIGHING_ADVICE]
   const own = rules.filter((rule) => rule.trim() && !ready.includes(rule))
   // Toujours dans l'ordre de la liste, les phrases du coach à la fin.
-  const save = (chosen: string[], ownRules = own) => onChange([...ready.filter((rule) => chosen.includes(rule)), ...ownRules])
-  const all = ADVICE.every((rule) => rules.includes(rule))
+  const sorted = (chosen: string[], ownRules = own) => [...ready.filter((rule) => chosen.includes(rule)), ...ownRules]
+  const save = (chosen: string[], ownRules = own) => onChange(sorted(chosen, ownRules))
+  const all = list.every((rule) => rules.includes(rule))
 
   return (
     <Section title="Conseils">
       {all ? null : (
-        <Button type="button" variant="outline" className="min-h-11 self-start" onClick={() => save([...rules, ...ADVICE])}>
+        <Button type="button" variant="outline" className="min-h-11 self-start" onClick={() => save([...rules, ...list])}>
           Cocher toute la liste
         </Button>
       )}
@@ -370,7 +433,7 @@ function AdviceSection({ rules, minor, onChange }: { rules: string[]; minor: boo
           </Check>
         ))}
         {own.map((rule) => (
-          <Check key={rule} checked onChange={() => save(rules, own.filter((item) => item !== rule))}>
+          <Check key={rule} checked onChange={() => onRemove(sorted(rules, own.filter((item) => item !== rule)))}>
             {rule}
           </Check>
         ))}
@@ -384,14 +447,18 @@ function AdviceSection({ rules, minor, onChange }: { rules: string[]; minor: boo
           setText('')
         }}
       >
-        <Input className="h-11" aria-label="Conseil pour ce client" placeholder="Un conseil pour ce client seulement" value={text} onChange={(event) => setText(event.target.value)} />
+        <Input className="h-11" aria-label="Conseil pour ce client" placeholder="Ajouter un conseil" value={text} onChange={(event) => setText(event.target.value)} />
         <Button type="submit" variant="outline" className="h-11" disabled={!text.trim()}>
           Ajouter
         </Button>
       </form>
+      {own.length > 0 || text ? <p className="text-sm text-muted-foreground">{NO_HEALTH}</p> : null}
     </Section>
   )
 }
+
+/** Ces textes libres restent dans le dossier si le client retire son accord santé. */
+const NO_HEALTH = 'Rien sur la santé dans vos propres textes : ils ne s’effacent pas si le client retire son accord.'
 
 const SUPPLEMENT_FIELDS = [
   { key: 'name', label: 'Nom' },
@@ -401,10 +468,24 @@ const SUPPLEMENT_FIELDS = [
 ] as const
 const EMPTY_SUPPLEMENT: Supplement = { name: '', dose: '', timing: '', note: '' }
 
-function SupplementsSection({ supplements, onChange }: { supplements: Supplement[]; onChange: (supplements: Supplement[]) => void }) {
+interface SupplementsSectionProps {
+  supplements: Supplement[]
+  onChange: (supplements: Supplement[]) => void
+  /** Même règle que pour les conseils. */
+  onRemove: (supplements: Supplement[]) => void
+}
+
+function SupplementsSection({ supplements, onChange, onRemove }: SupplementsSectionProps) {
   const [draft, setDraft] = useState<Supplement | null>(null)
   const same = (a: Supplement, b: Supplement) => a.name === b.name
   const own = supplements.filter((item) => !SUPPLEMENTS.some((ready) => same(ready, item)))
+
+  function toggle(item: Supplement, checked: boolean) {
+    if (!checked) return onChange([...supplements, item])
+    const rest = supplements.filter((chosen) => !same(chosen, item))
+    if (own.includes(item)) onRemove(rest)
+    else onChange(rest)
+  }
 
   return (
     <Section title="Compléments (facultatif)">
@@ -412,9 +493,10 @@ function SupplementsSection({ supplements, onChange }: { supplements: Supplement
         {[...SUPPLEMENTS, ...own].map((item) => {
           const checked = supplements.some((chosen) => same(chosen, item))
           return (
-            <Check key={item.name} checked={checked} onChange={() => onChange(checked ? supplements.filter((chosen) => !same(chosen, item)) : [...supplements, item])}>
+            <Check key={item.name} checked={checked} onChange={() => toggle(item, checked)}>
               <span className="block font-medium text-foreground">{item.name}</span>
               <span className="block">{[item.dose, item.timing].filter(Boolean).join(', ')}</span>
+              {item.note ? <span className="mt-1 block">{item.note}</span> : null}
             </Check>
           )
         })}
@@ -436,6 +518,7 @@ function SupplementsSection({ supplements, onChange }: { supplements: Supplement
               <Input id={`supplement-${key}`} className="h-11" required={key === 'name'} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
             </div>
           ))}
+          <p className="text-sm text-muted-foreground sm:col-span-2">{NO_HEALTH}</p>
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" className="h-11">Ajouter</Button>
             <Button type="button" variant="ghost" className="h-11" onClick={() => setDraft(null)}>Annuler</Button>

@@ -15,7 +15,7 @@ const REFUSE_WARNING =
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Votre coach voit une estimation de vos besoins en calories, calculée avec ces informations et votre activité. Avant de créer votre semaine type de repas, il vous demande si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose : cette réponse n’est pas enregistrée. Votre semaine type est gardée dans votre dossier avec le poids, la taille, l’activité, les calories et les protéines utilisés.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Votre coach voit une estimation de vos besoins en calories, calculée avec ces informations et votre activité. Avant de créer votre semaine type de repas, il vous demande si une grossesse, un allaitement, un trouble alimentaire (même passé), une allergie grave, une maladie ou un traitement s’y oppose : cette réponse n’est pas enregistrée. Votre semaine type est gardée dans votre dossier avec le poids, la taille, l’activité, les calories et les protéines utilisés.',
   },
   {
     title: 'Les aliments que vous évitez',

@@ -73,7 +73,8 @@ class SaveProgramRequest extends FormRequest
         }
 
         $days = is_array($week) ? ($week['days'] ?? null) : null;
-        $valid = is_array($days) && count($days) === 7 && is_bool($week['dairy'] ?? null);
+        $valid = is_array($days) && count($days) === 7 && is_bool($week['dairy'] ?? null)
+            && is_array($week['avoid'] ?? null) && count($week['avoid']) <= 150 && self::allShortTexts($week['avoid'], 60);
 
         foreach ($valid ? $days : [] as $dishes) {
             $valid = $valid && is_array($dishes) && count($dishes) === 4 && self::allShortTexts($dishes, 10);

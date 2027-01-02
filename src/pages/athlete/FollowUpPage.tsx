@@ -124,11 +124,11 @@ function PhasesView({ program }: ViewProps) {
 }
 
 function NutritionView({ program }: ViewProps) {
-  const { exampleDay: goal, exampleDayNeeds: needs, week, meals = [], rules = [], supplements = [] } = program.nutrition ?? {}
+  const { exampleDayNeeds: needs, week, meals = [], rules = [], supplements = [] } = program.nutrition ?? {}
   const oldMeals = meals.filter((meal) => meal.name || meal.recipe || meal.items?.length)
   const advice = rules.filter(Boolean)
   const extras = supplements.filter((supplement) => supplement.name)
-  const shownWeek = goal && needs && week ? { needs, week } : null
+  const shownWeek = needs && week ? { needs, week } : null
 
   if (!shownWeek && oldMeals.length + advice.length + extras.length === 0) {
     return <Empty>Votre coach n’a pas encore rempli votre nutrition.</Empty>

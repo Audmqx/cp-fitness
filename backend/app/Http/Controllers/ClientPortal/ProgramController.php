@@ -73,7 +73,8 @@ class ProgramController extends Controller
     /**
      * Semaine type et ce qui sert à calculer ses quantités, sans le poids ni les réglages. Tout est null dès qu'une règle
      * manque (mêmes refus que dans l'espace coach, src/lib/meals.ts), pour qu'un changement du dossier masque aussitôt la
-     * semaine : mineur, sans accord santé, problème de santé noté, poids bas, ou poids trop loin de celui du calcul.
+     * semaine : mineur, sans accord santé, problème de santé noté, poids bas, aliment à éviter ajouté depuis,
+     * ou poids trop loin de celui du calcul.
      */
     private function mealWeek(Client $client, array $data): array
     {
@@ -89,16 +90,19 @@ class ProgramController extends Controller
         $lowWeight = $height <= 0 || $weight / $height ** 2 < ($goal === 'perte' ? 20 : 18.5);
         $sameBody = (float) ($needs['heightCm'] ?? 0) === (float) $client->height_cm
             && abs((float) ($needs['weightKg'] ?? 0) - $weight) <= self::WEIGHT_DRIFT_KG;
+        // Un aliment ajouté depuis (brouillon, autre écran) : la semaine attend d'être refaite par le coach.
+        $avoided = array_diff($data['nutritionAnamnesis']['allergies'] ?? [], $week['avoid'] ?? []) === [];
         $plausible = $kcal >= 1000 && $kcal <= 7000 && $protein >= 30 && $protein <= 500;
 
         $shown = $week !== null && in_array($goal, ['perte', 'maintien', 'masse'], true)
             && (int) $client->age >= 18 && $client->hasHealthConsent() && ! $this->hasHealthIssue($data)
-            && ! $lowWeight && $sameBody && $plausible;
+            && ! $lowWeight && $sameBody && $avoided && $plausible;
 
         return [
-            'exampleDay' => $shown ? $goal : null,
+            // Lu seulement par l'ancienne page, qui montrerait des plats sans tenir compte des aliments à éviter.
+            'exampleDay' => null,
             'exampleDayNeeds' => $shown ? ['kcal' => $kcal, 'protein' => $protein] : null,
-            'week' => $shown ? $week : null,
+            'week' => $shown ? ['days' => $week['days'], 'dairy' => $week['dairy']] : null,
         ];
     }
 

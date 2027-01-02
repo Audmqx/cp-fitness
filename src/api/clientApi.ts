@@ -1,4 +1,5 @@
 import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, SESSION_EXPIRED } from './http'
+import type { ClientWeek } from '@/lib/meal-week'
 import type { DayNeeds } from '@/lib/meal-portions'
 import type { MeasureLog, PlannedExercise, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
@@ -24,9 +25,10 @@ export interface ClientProgramView {
   startDate?: string | null
   phases?: ProgramData['phases']
   weeklySchedule?: ProgramData['weeklySchedule']
-  nutrition?: Omit<ProgramData['nutrition'], 'macros' | 'exampleDayNeeds'> & {
+  nutrition?: Omit<ProgramData['nutrition'], 'macros' | 'exampleDay' | 'exampleDayNeeds' | 'week'> & {
     macros: Partial<ProgramData['nutrition']['macros']> | null
     exampleDayNeeds?: DayNeeds | null
+    week?: ClientWeek | null
   }
   loadProgress?: ProgramData['loadProgress']
   /** null : pas d'accord santé en cours. */

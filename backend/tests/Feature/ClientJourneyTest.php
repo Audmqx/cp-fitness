@@ -291,17 +291,18 @@ class ClientJourneyTest extends TestCase
         $nutrition = fn () => $this->api('GET', '/client/program', [], $token)->assertOk()->json('nutrition');
         $shown = function () use ($nutrition) {
             $now = $nutrition();
-            // Tout ou rien : jamais un objectif sans ses quantités, ni des plats sans objectif.
-            $this->assertCount(1, array_unique([$now['exampleDay'] === null, $now['exampleDayNeeds'] === null, $now['week'] === null]));
+            // Tout ou rien : jamais des plats sans leurs quantités.
+            $this->assertSame($now['week'] === null, $now['exampleDayNeeds'] === null);
+            $this->assertNull($now['exampleDay'], 'L’ancienne page ne doit plus rien montrer.');
 
-            return $now['exampleDay'];
+            return $now['week'] !== null;
         };
         $stored = fn () => $this->api('GET', $url, [], $coach)->json('program');
         $save = fn (array $data) => $this->api('PUT', $url.'/program', $data, $coach)->assertOk();
         $body = fn (float $weight, int $age = 30) => $this->api('PUT', $url, ['name' => 'Client Test', 'age' => $age, 'heightCm' => 178, 'weightKg' => $weight, 'parentalConsent' => true], $coach)->assertOk();
 
         $program = $stored();
-        $week = ['days' => array_fill(0, 7, ['p1', 'm1', 'c1', 'm2']), 'dairy' => false];
+        $week = ['days' => array_fill(0, 7, ['p1', 'm1', 'c1', 'm2']), 'dairy' => false, 'avoid' => ['lait', 'Brocoli', 'porc']];
         $program['nutritionAnamnesis']['allergies'] = ['lait', 'Brocoli'];
         $program['nutrition'] = [
             ...$program['nutrition'],
@@ -318,39 +319,50 @@ class ClientJourneyTest extends TestCase
         $save($program);
         $this->assertNull($stored()['nutrition']['week'], 'Rien n’est enregistré sans accord santé.');
         $this->assertSame([], $stored()['nutritionAnamnesis']['allergies']);
-        $this->assertNull($shown());
+        $this->assertFalse($shown());
 
         $consent(true);
         $body(75);
         $save($program);
-        $this->assertSame('maintien', $shown());
+        $this->assertTrue($shown());
         $this->assertSame(['kcal' => 2300, 'protein' => 120], $nutrition()['exampleDayNeeds']);
-        $this->assertSame($week, $nutrition()['week']);
+        $this->assertSame(['days' => $week['days'], 'dairy' => false], $nutrition()['week'], 'La liste à éviter reste chez le coach.');
         $this->assertStringNotContainsString('Brocoli', $this->api('GET', '/client/program', [], $token)->getContent());
 
-        foreach (['ortho' => 'maintien', 'cardio' => null, 'metabo' => null] as $tag => $expected) {
+        foreach (['ortho' => true, 'cardio' => false, 'metabo' => false] as $tag => $expected) {
             $save(array_replace_recursive($program, ['healthAnamnesis' => ['tags' => [$tag]]]));
             $this->assertSame($expected, $shown(), $tag);
-            $this->assertCount($expected === null ? 0 : 1, $nutrition()['supplements']);
+            $this->assertCount($expected ? 1 : 0, $nutrition()['supplements']);
         }
 
         $save($program);
-        foreach ([[79, 'maintien'], [81, null], [75, 'maintien']] as [$weight, $expected]) {
+        foreach ([[79, true], [81, false], [75, true]] as [$weight, $expected]) {
             $body($weight);
             $this->assertSame($expected, $shown(), "$weight kg");
         }
 
-        foreach ([17 => null, 18 => 'maintien'] as $age => $expected) {
+        foreach ([17 => false, 18 => true] as $age => $expected) {
             $body(75, $age);
             $this->assertSame($expected, $shown(), "$age ans");
         }
 
         $needs = ['weightKg' => 62];
         $body(62);
-        foreach (['perte' => null, 'maintien' => 'maintien', 'masse' => 'masse', 'autre' => null] as $goal => $expected) {
+        foreach (['perte' => false, 'maintien' => true, 'masse' => true, 'autre' => false] as $goal => $expected) {
             $save(array_replace_recursive($program, ['nutrition' => ['exampleDay' => $goal, 'exampleDayNeeds' => $needs]]));
             $this->assertSame($expected, $shown(), $goal);
         }
+
+        // Aliment ajouté en brouillon : l'ancienne semaine publiée est masquée, puis revient une fois refaite.
+        $body(75);
+        $save($program);
+        $more = $program;
+        $more['nutritionAnamnesis']['allergies'][] = 'poissons';
+        $save([...$more, 'draft' => true]);
+        $this->assertFalse($shown(), 'aliment ajouté en brouillon');
+        $more['nutrition']['week']['avoid'][] = 'poissons';
+        $save($more);
+        $this->assertTrue($shown());
 
         $short = $program;
         $short['nutrition']['week']['days'] = [['p1']];
@@ -360,7 +372,7 @@ class ClientJourneyTest extends TestCase
         $this->assertNull($stored()['nutrition']['week'], 'Le retrait de l’accord efface la semaine.');
         $this->assertNull($stored()['nutrition']['exampleDay']);
         $this->assertSame([], $stored()['nutritionAnamnesis']['allergies']);
-        $this->assertNull($shown());
+        $this->assertFalse($shown());
     }
 
     public function test_deleting_a_client_deletes_their_data(): void

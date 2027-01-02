@@ -16,6 +16,24 @@ export const ADVICE: readonly string[] = [
   'Visez au moins 7 h de sommeil par nuit. Mal dormir peut donner plus faim.',
 ]
 
+/** Proposé, et coché d'office, seulement pour qui ne mange ni viande ni poisson. */
+export const B12_ADVICE =
+  'Sans viande ni poisson, parlez de la vitamine B12 à votre médecin ou pharmacien. Sans œufs ni laitages non plus, un complément est nécessaire.'
+
+const noMeatNorFish = (avoid: readonly string[]) => avoid.includes('viande') && avoid.includes('poissons')
+
+/** La liste pour ce client : pas de conseil sur le poisson s'il l'évite, la vitamine B12 s'il évite aussi la viande. */
+export const adviceFor = (avoid: readonly string[]) => [
+  ...ADVICE.filter((rule) => rule !== FISH_ADVICE || !avoid.includes('poissons')),
+  ...(noMeatNorFish(avoid) ? [B12_ADVICE] : []),
+]
+
+/** Conseils cochés après un changement des aliments à éviter. */
+export function adjustAdvice(rules: readonly string[], avoid: readonly string[]): string[] {
+  const kept = rules.filter((rule) => rule !== B12_ADVICE && (rule !== FISH_ADVICE || !avoid.includes('poissons')))
+  return noMeatNorFish(avoid) && rules.length > 0 ? [...kept, B12_ADVICE] : kept
+}
+
 /** Jamais coché d'office, ni proposé pour un mineur : la balance peut peser sur le moral. */
 export const WEIGHING_ADVICE =
   'Si vous vous pesez, faites-le le matin, une fois par semaine. Regardez l’évolution sur un mois, pas le chiffre du jour.'
