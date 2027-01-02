@@ -1,19 +1,21 @@
-import { useState } from 'react'
-import { X } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Shuffle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
-import { DailyNeeds } from '@/components/admin/program/DailyNeeds'
-import { ExampleDaySetting } from '@/components/admin/program/ExampleDaySetting'
-import { FoodLibraryPicker } from '@/components/admin/program/FoodLibraryPicker'
-import { mealKcal } from '@/lib/foods'
+import { EnergySetting, type Activity } from '@/components/admin/program/EnergySetting'
+import { WeekMenu } from '@/components/athlete/WeekMenu'
+import { adaptedDay, ADVISED_PROTEIN, dayNeeds, kcalRange, type SavedDayNeeds } from '@/lib/meal-portions'
+import { buildWeek, choicesFor, dayRecipes, weekLimits, withoutAvoided, type MealWeek } from '@/lib/meal-week'
+import { AVOID_GROUPS, exampleDayBlocker, INGREDIENT_NAMES, type MealGoal } from '@/lib/meals'
 import { isMinor } from '@/lib/minors'
+import { ADVICE, FISH_ADVICE, SUPPLEMENTS, WEIGHING_ADVICE } from '@/lib/nutrition-lists'
+import { energyBlocker, HEALTH_TAGS, hydrationLitersPerDay, proteinGramsPerDay } from '@/lib/protocols'
+import { cn } from '@/lib/utils'
 
 type Nutrition = ProgramData['nutrition']
-type Meal = Nutrition['meals'][number]
-type MealItem = Meal['items'][number]
 type Supplement = Nutrition['supplements'][number]
 
 interface NutritionTabProps {
@@ -22,246 +24,428 @@ interface NutritionTabProps {
   onChange: (patch: Partial<ProgramData>) => void
 }
 
-const ITEM_MACROS = [
-  { key: 'protein', label: 'Prot. (g)' },
-  { key: 'carbs', label: 'Gluc. (g)' },
-  { key: 'fat', label: 'Lip. (g)' },
-  { key: 'fiber', label: 'Fibres (g)' },
-] as const
-
-const SUPPLEMENT_FIELDS = [
-  { key: 'name', label: 'Nom', className: 'col-span-2 sm:col-span-1' },
-  { key: 'dose', label: 'Dose', className: '' },
-  { key: 'timing', label: 'Moment', className: '' },
-] as const
-
+/** Toute la nutrition du client : calories, aliments à éviter, semaine type, conseils et compléments. */
 export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
-  const nutrition = program.nutrition
+  const { nutrition, metabolism } = program
+  const minor = isMinor(client.age)
+  const profile = {
+    weightKg: client.weightKg ?? 0,
+    heightCm: client.heightCm ?? 0,
+    age: client.age ?? 0,
+    sex: client.sex ?? '',
+    healthTags: program.healthAnamnesis.tags,
+  }
+  const activity: Activity = { pro: metabolism.activityPro, sport: metabolism.activitySport, neat: metabolism.activityNeat }
+  const avoid = program.nutritionAnamnesis?.allergies ?? []
+  const goal = nutrition.exampleDay ?? null
+  const needs = nutrition.exampleDayNeeds ?? null
+  const week = nutrition.week ?? null
+  // Gardé à l'écran tant qu'aucune semaine n'existe ; ensuite, dans le dossier.
+  const [protein, setProtein] = useState(1.6)
+  const proteinPerKg = needs?.proteinPerKg ?? protein
 
-  function update(patch: Partial<Nutrition>) {
-    onChange({ nutrition: { ...nutrition, ...patch } })
+  const blocker =
+    client.healthConsent.status !== 'granted' && !minor
+      ? 'Les calories et la semaine type s’affichent dès que le client a donné son accord santé dans son espace.'
+      : energyBlocker(profile)
+  const notedIssue = HEALTH_TAGS.find(({ id }) => id !== 'ortho' && profile.healthTags.includes(id))
+
+  function update(patch: Partial<Nutrition>, others: Partial<ProgramData> = {}) {
+    onChange({ ...others, nutrition: { ...nutrition, ...patch } })
   }
 
-  function updateMeal(index: number, patch: Partial<Meal>) {
-    update({ meals: nutrition.meals.map((meal, i) => (i === index ? { ...meal, ...patch } : meal)) })
+  function calculate(nextGoal: MealGoal, settings: { activity?: Activity; proteinPerKg?: number; kcalAdjust?: number }): SavedDayNeeds | null {
+    const next = { activity, proteinPerKg, kcalAdjust: needs?.kcalAdjust ?? 0, ...settings }
+    const result = dayNeeds(profile, nextGoal, next)
+    return result && { ...result, ...next, weightKg: profile.weightKg, heightCm: profile.heightCm }
   }
 
-  function updateMealItem(mealIndex: number, itemIndex: number, patch: Partial<MealItem>) {
-    const meal = nutrition.meals[mealIndex]
-    updateMeal(mealIndex, { items: meal.items.map((item, i) => (i === itemIndex ? { ...item, ...patch } : item)) })
+  function chooseGoal(nextGoal: MealGoal) {
+    const next = calculate(nextGoal, { proteinPerKg: ADVISED_PROTEIN[nextGoal], kcalAdjust: 0 })
+    if (!next) return
+    update({
+      exampleDay: nextGoal,
+      exampleDayNeeds: next,
+      week: week ?? buildWeek(avoid, client.id, next),
+      rules: nutrition.rules.length > 0 ? nutrition.rules : ADVICE.filter((rule) => rule !== FISH_ADVICE || !avoid.includes('poissons')),
+    })
   }
 
-  function updateSupplement(index: number, patch: Partial<Supplement>) {
-    update({ supplements: nutrition.supplements.map((supplement, i) => (i === index ? { ...supplement, ...patch } : supplement)) })
+  /** Recalcule avec de nouveaux réglages. Une perte devenue impossible retire la semaine. */
+  function recalculate(settings: Parameters<typeof calculate>[1], others: Partial<ProgramData> = {}) {
+    if (!goal || !needs) return onChange(others)
+    const next = calculate(goal, settings)
+    update(next ? { exampleDayNeeds: next } : { exampleDay: null, exampleDayNeeds: null, week: null }, others)
   }
 
-  const [pickerMeal, setPickerMeal] = useState<number | null>(null)
-  const dayKcal = nutrition.meals.reduce((total, meal) => total + mealKcal(meal.items), 0)
+  function chooseAvoid(next: string[]) {
+    const others = { nutritionAnamnesis: { ...program.nutritionAnamnesis, allergies: next } }
+    if (!needs) return onChange(others)
+    // Un conseil « poisson » n'a plus de sens pour qui n'en mange pas.
+    const noFish = !avoid.includes('poissons') && next.includes('poissons')
+    const rules = noFish ? nutrition.rules.filter((rule) => rule !== FISH_ADVICE) : nutrition.rules
+    update({ rules, week: week ? withoutAvoided(week, next, needs) : buildWeek(next, client.id, needs) }, others)
+  }
+
+  const current = goal && needs && !blocker ? calculate(goal, {}) : null
+  const outdated = needs !== null && (needs.weightKg !== profile.weightKg || current?.kcal !== needs.kcal || current?.protein !== needs.protein)
+  const weekBlocker = blocker ?? (notedIssue ? `Santé notée au profil (${notedIssue.label})` : exampleDayBlocker(profile, goal ?? undefined))
+  const ranges = {
+    perte: notedIssue ? null : kcalRange(profile, 'perte', { activity }),
+    maintien: kcalRange(profile, 'maintien', { activity }),
+    masse: notedIssue ? null : kcalRange(profile, 'masse', { activity }),
+  }
+  const removeWeek = () => update({ exampleDay: null, exampleDayNeeds: null, week: null })
 
   return (
-    <div className="flex flex-col gap-6">
-      <DailyNeeds key={client.id} client={client} program={program} />
+    <div className="flex flex-col gap-8">
+      {blocker ? (
+        <p className="text-sm">{blocker}</p>
+      ) : (
+        <EnergySetting
+          key={client.id}
+          ranges={ranges}
+          missing={
+            notedIssue ? 'Voir avec son médecin' : exampleDayBlocker(profile, 'perte') ? 'Non conseillée : poids déjà bas' : 'Non conseillée : calories trop basses'
+          }
+          goal={goal}
+          kcal={needs?.kcal ?? null}
+          activity={activity}
+          proteinPerKg={proteinPerKg}
+          proteinGrams={proteinGramsPerDay(profile.weightKg, profile.heightCm, proteinPerKg)}
+          water={hydrationLitersPerDay(profile.weightKg, activity.sport)}
+          weightKg={profile.weightKg}
+          medications={program.healthAnamnesis.medications.trim()}
+          locked={Boolean(notedIssue)}
+          onGoal={chooseGoal}
+          onActivity={(next) =>
+            recalculate({ activity: next }, { metabolism: { activityPro: next.pro, activitySport: next.sport, activityNeat: next.neat } })
+          }
+          onProtein={(next) => (needs ? recalculate({ proteinPerKg: next }) : setProtein(next))}
+          onKcal={(kcal) => goal && ranges[goal] && recalculate({ kcalAdjust: kcal - ranges[goal].advised })}
+        />
+      )}
 
-      <section className="rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
-        <p className="font-medium">Des repères, pas un régime</p>
-        <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
-          <li>
-            Dès que vous cliquez sur Enregistrer, le client voit les conseils, les compléments et la journée type. Pour les repas nouveaux ou
-            modifiés, le site vous demande d’abord. Sans l’accord écrit d’un juriste et de votre assureur, n’enregistrez
-            et n’envoyez ni repas personnalisé, ni quantités adaptées, ni dose de complément : le conseil nutritionnel habituel peut relever du métier de diététicien.
-          </li>
-          <li>
-            Allergie, maladie (des reins par exemple), traitement, grossesse, allaitement ou trouble alimentaire : orientez le
-            client vers son médecin ou un diététicien.
-          </li>
-          <li>Le site ne vérifie pas les allergies. Si aucun problème de santé n’est noté, posez quand même la question.</li>
-        </ul>
-      </section>
-
-      <ExampleDaySetting
-        key={`example-${client.id}`}
-        client={client}
-        healthTags={program.healthAnamnesis.tags}
-        goal={nutrition.exampleDay ?? null}
-        needs={nutrition.exampleDayNeeds ?? null}
-        onChange={(exampleDay, exampleDayNeeds) => update({ exampleDay, exampleDayNeeds })}
-      />
-
-      <section>
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h3 className="text-sm font-semibold">Repas</h3>
-          {dayKcal > 0 && !isMinor(client.age) ? <p className="text-sm font-medium">Total des repas : environ {dayKcal} kcal</p> : null}
-        </div>
-        <p className="mb-3 text-xs text-muted-foreground">
-          {isMinor(client.age)
-            ? 'Client mineur : conseils généraux seulement, pas de repas personnalisé.'
-            : 'Total calculé avec les macros, pour vous seul : il n’est pas dans l’espace du client. Les aliments et leurs macros, eux, sont visibles par le client si vous choisissez de lui montrer les repas.'}
-        </p>
-        <div className="flex flex-col gap-4">
-          {nutrition.meals.map((meal, mealIndex) => (
-            <div key={mealIndex} className="rounded-lg border p-3">
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label>Nom</Label>
-                  <Input value={meal.name} onChange={(event) => updateMeal(mealIndex, { name: event.target.value })} />
-                </div>
-                <div className="flex basis-full flex-col sm:flex-1 sm:basis-0 gap-1.5">
-                  <Label>Recette</Label>
-                  <Input value={meal.recipe} onChange={(event) => updateMeal(mealIndex, { recipe: event.target.value })} />
-                </div>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => update({ meals: nutrition.meals.filter((_, i) => i !== mealIndex) })}
-                >
-                  Supprimer
-                </Button>
-              </div>
-              <div className="mt-3 flex flex-col gap-2">
-                {meal.items.map((item, itemIndex) => (
-                  <div key={itemIndex} className="flex flex-wrap items-end gap-2">
-                    <Input
-                      className="basis-full sm:flex-1 sm:basis-0"
-                      aria-label="Aliment"
-                      placeholder="Aliment"
-                      value={item.name}
-                      onChange={(event) => updateMealItem(mealIndex, itemIndex, { name: event.target.value })}
-                    />
-                    {ITEM_MACROS.map(({ key, label }) => (
-                      <label key={key} className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:w-20 sm:flex-none">
-                        {label}
-                        <Input
-                          className="px-1.5 text-foreground sm:px-2.5"
-                          type="number"
-                          min={0}
-                          value={item[key]}
-                          onChange={(event) => updateMealItem(mealIndex, itemIndex, { [key]: Number(event.target.value) })}
-                        />
-                      </label>
-                    ))}
-                    <Button
-                      aria-label="Supprimer"
-                      variant="destructive"
-                      size="icon-sm"
-                      onClick={() => updateMeal(mealIndex, { items: meal.items.filter((_, i) => i !== itemIndex) })}
-                    >
-                      <X />
-                    </Button>
-                  </div>
-                ))}
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button className="h-11" variant="outline" onClick={() => setPickerMeal(mealIndex)}>
-                    Choisir dans la bibliothèque
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-11"
-                    onClick={() => updateMeal(mealIndex, { items: [...meal.items, { name: '', protein: 0, carbs: 0, fat: 0, fiber: 0 }] })}
-                  >
-                    + Aliment
-                  </Button>
-                  {meal.items.length > 0 && !isMinor(client.age) ? (
-                    <p className="ml-auto text-sm font-semibold text-primary">Total du plat : environ {mealKcal(meal.items)} kcal</p>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          ))}
-          <Button
-            variant="outline"
-            onClick={() => update({ meals: [...nutrition.meals, { name: '', recipe: '', items: [] }] })}
-            className="self-start"
-          >
-            + Ajouter un repas
-          </Button>
-          {pickerMeal !== null && nutrition.meals[pickerMeal] ? (
-            <FoodLibraryPicker
-              mealTotal={isMinor(client.age) ? null : mealKcal(nutrition.meals[pickerMeal].items)}
-              onAdd={(item) => updateMeal(pickerMeal, { items: [...nutrition.meals[pickerMeal].items, item] })}
-              onClose={() => setPickerMeal(null)}
-            />
-          ) : null}
-        </div>
-      </section>
-
-      <section>
-        <h3 className="mb-2 text-sm font-semibold">Conseils</h3>
-        <div className="flex flex-col gap-2">
-          {nutrition.rules.map((rule, index) => (
-            <div key={index} className="flex items-start gap-2">
-              <Textarea
-                rows={3}
-                aria-label={`Conseil ${index + 1}`}
-                placeholder="Ex. : boire régulièrement dans la journée"
-                value={rule}
-                onChange={(event) => update({ rules: nutrition.rules.map((r, i) => (i === index ? event.target.value : r)) })}
-                className="min-h-11 flex-1"
-              />
-              <Button
-                aria-label={`Supprimer le conseil ${index + 1}`}
-                variant="destructive"
-                className="size-11 shrink-0"
-                onClick={() => update({ rules: nutrition.rules.filter((_, i) => i !== index) })}
-              >
-                <X />
+      {weekBlocker ? (
+        goal || notedIssue ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm">
+              {weekBlocker === blocker ? '' : `${weekBlocker.replace(/\.$/, '')}. `}Pas de semaine type pour ce client : rien ne lui est montré.
+            </p>
+            {goal ? (
+              <Button type="button" variant="outline" className="min-h-11" onClick={removeWeek}>
+                Retirer la semaine
               </Button>
-            </div>
-          ))}
-          <Button variant="outline" className="h-11 self-start" onClick={() => update({ rules: [...nutrition.rules, ''] })}>
-            + Conseil
-          </Button>
-        </div>
-      </section>
+            ) : null}
+          </div>
+        ) : null
+      ) : (
+        <>
+          <AvoidSection avoid={avoid} onChange={chooseAvoid} />
+          <WeekSection
+            goal={goal}
+            needs={needs}
+            week={week}
+            avoid={avoid}
+            outdated={outdated}
+            onRefresh={() => recalculate({})}
+            onWeek={(next) => update({ week: next })}
+            onRemove={removeWeek}
+          />
+        </>
+      )}
 
-      <section>
-        <h3 className="mb-2 text-sm font-semibold">Compléments</h3>
-        {isMinor(client.age) ? (
-          <p className="text-sm text-muted-foreground">Client mineur : aucun complément. Ceux déjà notés ne sont pas montrés au client.</p>
-        ) : (
-        <div className="flex flex-col gap-2">
-          {nutrition.supplements.map((supplement, index) => (
-            <div key={index} className="flex flex-col gap-3 rounded-lg border p-3">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {SUPPLEMENT_FIELDS.map(({ key, label, className }) => (
-                  <label key={key} className={`flex min-w-0 flex-col gap-1 text-xs text-muted-foreground ${className}`}>
-                    {label}
-                    <Input
-                      className="h-11 text-foreground"
-                      value={supplement[key]}
-                      onChange={(event) => updateSupplement(index, { [key]: event.target.value })}
-                    />
-                  </label>
-                ))}
-                <label className="col-span-full flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-                  Note
-                  <Textarea
-                    rows={2}
-                    className="min-h-11 text-foreground"
-                    value={supplement.note}
-                    onChange={(event) => updateSupplement(index, { note: event.target.value })}
-                  />
-                </label>
-              </div>
-              <Button
-                variant="destructive"
-                className="h-11 self-end"
-                aria-label={`Supprimer le complément ${supplement.name || index + 1}`}
-                onClick={() => update({ supplements: nutrition.supplements.filter((_, i) => i !== index) })}
-              >
-                Supprimer
-              </Button>
-            </div>
-          ))}
-          <Button
-            variant="outline"
-            onClick={() => update({ supplements: [...nutrition.supplements, { name: '', dose: '', timing: '', note: '' }] })}
-            className="h-11 self-start"
-          >
-            + Complément
-          </Button>
-        </div>
-        )}
-      </section>
+      <OldMeals meals={nutrition.meals} onChange={(meals) => update({ meals })} />
+      <AdviceSection rules={nutrition.rules} minor={minor} onChange={(rules) => update({ rules })} />
+      {minor || notedIssue ? null : <SupplementsSection supplements={nutrition.supplements} onChange={(supplements) => update({ supplements })} />}
     </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** Case à cocher large, facile à toucher au doigt. */
+function Check({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <label className={cn('flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm', checked ? 'border-primary/60' : 'border-border text-muted-foreground')}>
+      <input type="checkbox" checked={checked} onChange={onChange} className="mt-0.5 size-4 shrink-0 accent-primary" />
+      <span className="min-w-0 break-words">{children}</span>
+    </label>
+  )
+}
+
+function AvoidSection({ avoid, onChange }: { avoid: string[]; onChange: (avoid: string[]) => void }) {
+  const others = avoid.filter((item) => !(item in AVOID_GROUPS))
+  const chip = 'flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors'
+
+  return (
+    <Section title="Aliments à éviter">
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(AVOID_GROUPS).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={avoid.includes(id)}
+            onClick={() => onChange(avoid.includes(id) ? avoid.filter((item) => item !== id) : [...avoid, id])}
+            className={cn(chip, avoid.includes(id) ? 'border-primary bg-accent font-medium' : 'border-border hover:border-primary/60')}
+          >
+            {label}
+          </button>
+        ))}
+        {others.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-label={`Ne plus éviter : ${name}`}
+            onClick={() => onChange(avoid.filter((item) => item !== name))}
+            className={cn(chip, 'border-primary bg-accent font-medium')}
+          >
+            {name}
+            <X aria-hidden className="size-4" />
+          </button>
+        ))}
+        <Select value="" onValueChange={(name) => onChange([...avoid, name])}>
+          <SelectTrigger aria-label="Ajouter un aliment à éviter" className="min-h-11 w-full sm:w-56">
+            <SelectValue placeholder="+ Aliment pas aimé" />
+          </SelectTrigger>
+          <SelectContent>
+            {INGREDIENT_NAMES.filter((name) => !avoid.includes(name)).map((name) => (
+              <SelectItem key={name} value={name}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {avoid.length > 0 ? (
+        <p className="text-sm text-muted-foreground">Les plats qui en contiennent sont retirés. Cela ne garantit pas l’absence de traces.</p>
+      ) : null}
+    </Section>
+  )
+}
+
+interface WeekSectionProps {
+  goal: MealGoal | null
+  needs: SavedDayNeeds | null
+  week: MealWeek | null
+  avoid: string[]
+  outdated: boolean
+  onRefresh: () => void
+  onWeek: (week: MealWeek | null) => void
+  onRemove: () => void
+}
+
+function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, onRemove }: WeekSectionProps) {
+  const limits = weekLimits(avoid)
+  const targetKcal = needs?.kcal
+  const targetProtein = needs?.protein
+  const short = useMemo(() => {
+    if (!week || !targetKcal || !targetProtein) return 0
+    const days = week.days.map((_, day) => dayRecipes(week, day)).flatMap((recipes) => (recipes ? [recipes] : []))
+    const totals = days.map((recipes) => adaptedDay(recipes, { kcal: targetKcal, protein: targetProtein }, week.dairy).total)
+    return totals.filter(({ kcal, protein }) => protein < targetProtein * 0.9 || Math.abs(kcal / targetKcal - 1) > 0.08).length
+  }, [week, targetKcal, targetProtein])
+
+  if (!goal) return <Section title="Semaine type"><p className="text-sm text-muted-foreground">Touchez l’un des trois objectifs ci-dessus : la semaine se remplit toute seule.</p></Section>
+
+  function changeDish(day: number, slot: number, id: string) {
+    if (week) onWeek({ ...week, days: week.days.map((dishes, index) => (index === day ? dishes.map((dish, at) => (at === slot ? id : dish)) : dishes)) })
+  }
+
+  return (
+    <Section title="Semaine type">
+      {limits.none.length > 0 ? (
+        <p role="status" className="text-sm">
+          Aucun plat possible avec ces aliments à éviter ({limits.none.join(', ').toLowerCase()}). Rien n’est montré au client.
+        </p>
+      ) : null}
+      {limits.none.length === 0 && limits.few.length > 0 ? (
+        <p className="text-sm">Peu de plats possibles ({limits.few.join(', ').toLowerCase()}) : les mêmes reviennent souvent.</p>
+      ) : null}
+      {outdated ? (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-accent p-3">
+          <p className="text-sm">Le poids ou le profil a changé depuis le calcul{needs ? ` (${needs.weightKg.toLocaleString('fr-FR')} kg)` : ''}.</p>
+          <Button type="button" className="min-h-11" onClick={onRefresh}>
+            Mettre à jour les quantités
+          </Button>
+        </div>
+      ) : null}
+      {week && needs ? (
+        <WeekMenu
+          week={week}
+          needs={needs}
+          showTotals
+          renderTitle={(day, slot) => {
+            const id = week.days[day][slot]
+            return (
+              <Select value={id} onValueChange={(next) => changeDish(day, slot, next)}>
+                <SelectTrigger aria-label="Changer ce plat" className="h-auto min-h-11 w-full text-left text-base font-medium whitespace-normal *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:block">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {choicesFor(slot, avoid).map((recipe) => (
+                    <SelectItem key={recipe.id} value={recipe.id}>
+                      {recipe.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )
+          }}
+        />
+      ) : null}
+      {short > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {short} jour{short > 1 ? 's' : ''} sur 7 loin des calories ou des protéines visées. Changez un plat, touchez « Une autre semaine » ou baissez les protéines.
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {needs && limits.none.length === 0 ? (
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => onWeek(buildWeek(avoid, Math.floor(Math.random() * 1e9), needs))}>
+            <Shuffle aria-hidden />
+            {week ? 'Une autre semaine' : 'Créer la semaine'}
+          </Button>
+        ) : null}
+        {!needs ? (
+          <Button type="button" className="min-h-11" onClick={onRemove}>
+            Recommencer
+          </Button>
+        ) : (
+          <Button type="button" variant="ghost" className="min-h-11" onClick={onRemove}>
+            Retirer la semaine
+          </Button>
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Le client voit les plats et les quantités, pas les calories. Exemple pour adulte en bonne santé. Sinon : médecin ou diététicien.
+      </p>
+    </Section>
+  )
+}
+
+/** Repas écrits à la main avant la semaine type : encore visibles par le client tant qu'ils ne sont pas retirés. */
+function OldMeals({ meals, onChange }: { meals: Nutrition['meals']; onChange: (meals: Nutrition['meals']) => void }) {
+  if (meals.length === 0) return null
+  return (
+    <Section title="Anciens repas écrits à la main">
+      <p className="text-sm text-muted-foreground">Le client les voit encore : {meals.map((meal, index) => meal.name || `Repas ${index + 1}`).join(', ')}.</p>
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11 self-start"
+        onClick={() => window.confirm('Retirer tous ces anciens repas ?') && onChange([])}
+      >
+        Retirer ces repas
+      </Button>
+    </Section>
+  )
+}
+
+function AdviceSection({ rules, minor, onChange }: { rules: string[]; minor: boolean; onChange: (rules: string[]) => void }) {
+  const [text, setText] = useState('')
+  const ready = minor ? ADVICE : [...ADVICE, WEIGHING_ADVICE]
+  const own = rules.filter((rule) => rule.trim() && !ready.includes(rule))
+  // Toujours dans l'ordre de la liste, les phrases du coach à la fin.
+  const save = (chosen: string[], ownRules = own) => onChange([...ready.filter((rule) => chosen.includes(rule)), ...ownRules])
+  const all = ADVICE.every((rule) => rules.includes(rule))
+
+  return (
+    <Section title="Conseils">
+      {all ? null : (
+        <Button type="button" variant="outline" className="min-h-11 self-start" onClick={() => save([...rules, ...ADVICE])}>
+          Cocher toute la liste
+        </Button>
+      )}
+      <div className="grid gap-2 md:grid-cols-2">
+        {ready.map((rule) => (
+          <Check key={rule} checked={rules.includes(rule)} onChange={() => save(rules.includes(rule) ? rules.filter((item) => item !== rule) : [...rules, rule])}>
+            {rule}
+          </Check>
+        ))}
+        {own.map((rule) => (
+          <Check key={rule} checked onChange={() => save(rules, own.filter((item) => item !== rule))}>
+            {rule}
+          </Check>
+        ))}
+      </div>
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!text.trim() || rules.includes(text.trim())) return
+          save(rules, [...own, text.trim()])
+          setText('')
+        }}
+      >
+        <Input className="h-11" aria-label="Conseil pour ce client" placeholder="Un conseil pour ce client seulement" value={text} onChange={(event) => setText(event.target.value)} />
+        <Button type="submit" variant="outline" className="h-11" disabled={!text.trim()}>
+          Ajouter
+        </Button>
+      </form>
+    </Section>
+  )
+}
+
+const SUPPLEMENT_FIELDS = [
+  { key: 'name', label: 'Nom' },
+  { key: 'dose', label: 'Dose' },
+  { key: 'timing', label: 'Moment' },
+  { key: 'note', label: 'Remarque' },
+] as const
+const EMPTY_SUPPLEMENT: Supplement = { name: '', dose: '', timing: '', note: '' }
+
+function SupplementsSection({ supplements, onChange }: { supplements: Supplement[]; onChange: (supplements: Supplement[]) => void }) {
+  const [draft, setDraft] = useState<Supplement | null>(null)
+  const same = (a: Supplement, b: Supplement) => a.name === b.name
+  const own = supplements.filter((item) => !SUPPLEMENTS.some((ready) => same(ready, item)))
+
+  return (
+    <Section title="Compléments (facultatif)">
+      <div className="grid gap-2 md:grid-cols-2">
+        {[...SUPPLEMENTS, ...own].map((item) => {
+          const checked = supplements.some((chosen) => same(chosen, item))
+          return (
+            <Check key={item.name} checked={checked} onChange={() => onChange(checked ? supplements.filter((chosen) => !same(chosen, item)) : [...supplements, item])}>
+              <span className="block font-medium text-foreground">{item.name}</span>
+              <span className="block">{[item.dose, item.timing].filter(Boolean).join(', ')}</span>
+            </Check>
+          )
+        })}
+      </div>
+      {draft ? (
+        <form
+          className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const next = { ...draft, name: draft.name.trim() }
+            if (!next.name || supplements.some((item) => same(item, next))) return
+            onChange([...supplements, next])
+            setDraft(null)
+          }}
+        >
+          {SUPPLEMENT_FIELDS.map(({ key, label }) => (
+            <div key={key} className="flex flex-col gap-1.5">
+              <Label htmlFor={`supplement-${key}`}>{label}</Label>
+              <Input id={`supplement-${key}`} className="h-11" required={key === 'name'} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
+            </div>
+          ))}
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" className="h-11">Ajouter</Button>
+            <Button type="button" variant="ghost" className="h-11" onClick={() => setDraft(null)}>Annuler</Button>
+          </div>
+        </form>
+      ) : (
+        <Button type="button" variant="outline" className="min-h-11 self-start" onClick={() => setDraft(EMPTY_SUPPLEMENT)}>
+          + Autre complément
+        </Button>
+      )}
+    </Section>
   )
 }

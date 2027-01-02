@@ -6,6 +6,7 @@ import type { PhotoAlbum } from '@/lib/photos'
 import type { HealthConsent } from '@/lib/health-consent'
 import type { MealGoal } from '@/lib/meals'
 import type { SavedDayNeeds } from '@/lib/meal-portions'
+import type { MealWeek } from '@/lib/meal-week'
 import type { ProgramTemplate, TemplateContent } from '@/lib/templates'
 import type { CardioTestRow, MobilityRow, MuscleRow, StrengthTestRow } from '@/lib/protocols'
 
@@ -117,6 +118,7 @@ export interface ProgramData {
   }
   measurements: { waist: number | null; hips: number | null; bodyFat: number | null }
   metabolism: { activityPro: string; activitySport: string; activityNeat: string }
+  /** `allergies` : aliments à éviter, familles (AVOID_GROUPS) ou ingrédients. Donnée de santé. */
   nutritionAnamnesis: { diet: string; allergies: string[]; aversions: string }
   healthAnamnesis: {
     tags: string[]
@@ -147,10 +149,12 @@ export interface ProgramData {
     meals: { name: string; recipe: string; items: { name: string; protein: number; carbs: number; fat: number; fiber: number }[] }[]
     rules: string[]
     supplements: { name: string; dose: string; timing: string; note: string }[]
-    /** Objectif de la journée type montrée au client ; absent ou null : rien n'est montré. */
+    /** Objectif de la semaine type montrée au client ; absent ou null : rien n'est montré. */
     exampleDay?: MealGoal | null
-    /** Quantités de la journée type adaptées au client (donnée de santé). Null : quantités générales. */
+    /** Calories et protéines visées (donnée de santé). Null : rien n'est montré. */
     exampleDayNeeds?: SavedDayNeeds | null
+    /** Plats de la semaine, sans les aliments à éviter (donnée de santé). */
+    week?: MealWeek | null
   }
   weeklyTracking: {
     dayLabels: string[]

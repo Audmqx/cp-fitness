@@ -160,7 +160,7 @@ export async function clearSavedProgress(owner: string): Promise<void> {
   await db.delete('progress', owner)
 }
 
-/** Mesures, cibles de la journée type et, au moment du refus, calories calculées avec le poids et notes des séries : elles partent aussi du programme gardé hors connexion. */
+/** Mesures, semaine type et, au moment du refus, calories calculées avec le poids et notes des séries : elles partent aussi du programme gardé hors connexion. */
 async function forgetLocalMeasures(owner: string, refusing: boolean): Promise<void> {
   const db = await openLocal()
   const entry = await db.get('program', owner)

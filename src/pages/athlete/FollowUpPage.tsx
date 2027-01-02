@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronRight, Images } from 'lucide-react'
-import { ExampleDay } from '@/components/athlete/ExampleDay'
+import { ChevronDown, ChevronRight, Images } from 'lucide-react'
+import { WeekMenu } from '@/components/athlete/WeekMenu'
 import { ChartGrid } from '@/components/athlete/ChartGrid'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
 import { Badge } from '@/components/ui/badge'
@@ -10,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ClientProgramView } from '@/api/clientApi'
 import { useClientProgram } from '@/hooks/useClientProgram'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
-import { formatNumber, macroTargets, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
+import { SUPPLEMENTS_NOTE } from '@/lib/nutrition-lists'
+import { formatNumber, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
 import { MEASURE_GROUPS, measureLines } from '@/lib/measures'
 import { positionText, programPosition } from '@/lib/program-weeks'
 import { filledDays, weekDay } from '@/lib/schedule'
@@ -123,50 +124,43 @@ function PhasesView({ program }: ViewProps) {
 }
 
 function NutritionView({ program }: ViewProps) {
-  const goal = program.nutrition?.exampleDay
-  return (
-    <div className="flex flex-col gap-8">
-      {goal ? <ExampleDay goal={goal} needs={program.nutrition?.exampleDayNeeds} /> : null}
-      <CoachNutrition program={program} hideEmpty={Boolean(goal)} />
-    </div>
-  )
-}
+  const { exampleDay: goal, exampleDayNeeds: needs, week, meals = [], rules = [], supplements = [] } = program.nutrition ?? {}
+  const oldMeals = meals.filter((meal) => meal.name || meal.recipe || meal.items?.length)
+  const advice = rules.filter(Boolean)
+  const extras = supplements.filter((supplement) => supplement.name)
+  const shownWeek = goal && needs && week ? { needs, week } : null
 
-function CoachNutrition({ program, hideEmpty }: ViewProps & { hideEmpty: boolean }) {
-  const targets = macroTargets(program.nutrition?.macros)
-  const meals = (program.nutrition?.meals ?? []).filter((meal) => meal.name || meal.recipe || meal.items?.length)
-  const rules = (program.nutrition?.rules ?? []).filter(Boolean)
-  const supplements = (program.nutrition?.supplements ?? []).filter((supplement) => supplement.name)
-
-  if (targets.length + meals.length + rules.length + supplements.length === 0) {
-    return hideEmpty ? null : <Empty>Votre coach n’a pas encore rempli votre nutrition.</Empty>
+  if (!shownWeek && oldMeals.length + advice.length + extras.length === 0) {
+    return <Empty>Votre coach n’a pas encore rempli votre nutrition.</Empty>
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      {targets.length > 0 ? (
-        <Section title="Objectifs du jour">
-          <dl className="flex flex-wrap gap-2">
-            {targets.map(({ label, unit, value }) => (
-              <div key={label} className="flex min-w-24 flex-1 flex-col-reverse rounded-lg bg-card px-3 py-3 text-center ring-1 ring-foreground/10">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="text-lg font-bold whitespace-nowrap text-primary">
-                  {formatNumber(value)} <span className="text-xs font-medium">{unit}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
+    <div className="flex max-w-4xl flex-col gap-6">
+      <p className="text-sm text-muted-foreground">{NUTRITION_NOTICE}</p>
+
+      {shownWeek ? (
+        <Section title="Exemple de semaine">
+          <WeekMenu {...shownWeek} />
+          <details className="group mt-3 border-y border-border/70">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium [&::-webkit-details-marker]:hidden">
+              Bon à savoir
+              <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="flex list-disc flex-col gap-2 pb-3 pl-4 text-sm text-muted-foreground marker:text-primary">
+              <li>Quantités estimées, pas à suivre au gramme près : servez-vous plus ou moins selon votre faim.</li>
+              <li>Poids crus, sauf conserves. Épices et herbes à volonté, sel avec modération.</li>
+              <li>Les allergènes sont indiqués sans garantie : lisez toujours les étiquettes.</li>
+              <li>Lavez mains, fruits et légumes. Une planche et un couteau pour la viande et le poisson crus, d’autres pour le reste.</li>
+              <li>Restes, riz et pâtes compris : au réfrigérateur dans les 2 h, à manger en moins de 3 jours.</li>
+            </ul>
+          </details>
         </Section>
       ) : null}
 
-      <p className="text-sm text-muted-foreground">
-        {NUTRITION_NOTICE}
-      </p>
-
-      {meals.length > 0 ? (
+      {oldMeals.length > 0 ? (
         <Section title="Repas">
           <div className="grid items-start gap-2 md:grid-cols-2">
-            {meals.map((meal, index) => (
+            {oldMeals.map((meal, index) => (
               <Card key={index}>
                 <CardHeader>
                   <CardTitle>{meal.name || `Repas ${index + 1}`}</CardTitle>
@@ -190,12 +184,12 @@ function CoachNutrition({ program, hideEmpty }: ViewProps & { hideEmpty: boolean
         </Section>
       ) : null}
 
-      {rules.length > 0 ? (
+      {advice.length > 0 ? (
         <Section title="Conseils">
           <Card>
             <CardContent>
               <ul className="flex list-disc flex-col gap-2 pl-4 marker:text-primary">
-                {rules.map((rule, index) => (
+                {advice.map((rule, index) => (
                   <li key={index} className="break-words whitespace-pre-line">
                     {rule}
                   </li>
@@ -206,19 +200,20 @@ function CoachNutrition({ program, hideEmpty }: ViewProps & { hideEmpty: boolean
         </Section>
       ) : null}
 
-      {supplements.length > 0 ? (
+      {extras.length > 0 ? (
         <Section title="Compléments">
           <div className="grid gap-2 md:grid-cols-2">
-            {supplements.map((supplement, index) => (
+            {extras.map((supplement, index) => (
               <Card key={index} size="sm">
                 <CardContent className="break-words">
                   <p className="font-medium">{supplement.name}</p>
-                  <p className="text-muted-foreground">{[supplement.dose, supplement.timing].filter(Boolean).join(' · ')}</p>
+                  <p className="text-muted-foreground">{[supplement.dose, supplement.timing].filter(Boolean).join(', ')}</p>
                   {supplement.note ? <p className="mt-1">{supplement.note}</p> : null}
                 </CardContent>
               </Card>
             ))}
           </div>
+          <p className="mt-2 text-sm text-muted-foreground">{SUPPLEMENTS_NOTE}</p>
         </Section>
       ) : null}
     </div>

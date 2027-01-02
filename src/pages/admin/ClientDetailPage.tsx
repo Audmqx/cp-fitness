@@ -23,8 +23,6 @@ import { MinorRules } from '@/components/admin/MinorRules'
 import { SaveConflictDialog } from '@/components/admin/SaveConflictDialog'
 import { LoadError } from '@/components/LoadError'
 import { isMinor } from '@/lib/minors'
-import { ShowMealsDialog } from '@/components/admin/program/ShowMealsDialog'
-import { showsNewMeals, unchangedMeals, withMeals } from '@/lib/meals-visibility'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
 import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { OverviewTab } from '@/components/admin/program/OverviewTab'
@@ -140,7 +138,6 @@ export function ClientDetailPage() {
   const [params, setParams] = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [askMeals, setAskMeals] = useState(false)
 
   const programDirty = useMemo(
     () => JSON.stringify(program) !== JSON.stringify(savedProgram),
@@ -226,33 +223,18 @@ export function ClientDetailPage() {
     }
   }
 
-  function handleSaveClick() {
-    if (program && showsNewMeals(program, shownProgram)) setAskMeals(true)
-    else void handleSaveProgram({ showMeals: true, draft: false })
-  }
-
-  async function handleSaveProgram({ showMeals, draft }: { showMeals: boolean; draft: boolean }) {
+  async function handleSaveProgram(draft: boolean) {
     if (!program || !savedProgram) return
-    setAskMeals(false)
     setSaving(true)
     try {
-      let result = await saveProgram(
-        clientId,
-        showMeals ? program : withMeals(program, unchangedMeals(program, shownProgram)),
-        { revision, draft },
-      )
-      // Repas pas montrés : gardés en brouillon, pour ne pas dépendre de cette page ouverte.
-      const meals = showMeals ? null : await saveProgram(clientId, program, { revision: result.revision, draft: true }).catch(() => null)
-      result = meals ?? result
+      const result = await saveProgram(clientId, program, { revision, draft })
       const { program: data, healthConsent } = result
       setRevision(result.revision)
       setClientVersion(result.clientVersion)
       const saved = normalizeProgram(data)
       setSavedProgram(saved)
       // Garder ce qui a été tapé pendant l'enregistrement.
-      // Les repas non montrés restent à l'écran, comme modification non enregistrée.
-      const shown = showMeals || meals ? saved : withMeals(saved, program.nutrition.meals)
-      setProgram((current) => (current === program ? shown : current))
+      setProgram((current) => (current === program ? saved : current))
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
       setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
@@ -261,7 +243,7 @@ export function ClientDetailPage() {
         : canPublish
           ? 'Publié : le client voit cette version.'
           : 'Programme enregistré.'
-      notifySaved(showMeals ? done : 'Publié, sans les repas nouveaux ou modifiés : le client ne les voit pas.', healthConsent)
+      notifySaved(done, healthConsent)
     } catch (error) {
       const other = savedElsewhere<ClientFile>(error)
       if (!other) {
@@ -330,7 +312,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, mesures et tests de l’onglet Progression, tests physiques, bilan mensuel, fatigue), ses photos d’évolution, vos échanges écrits et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, aliments à éviter, semaine type, poids, taille, mensurations, mesures et tests de l’onglet Progression, tests physiques, bilan mensuel, fatigue), ses photos d’évolution, vos échanges écrits et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -401,12 +383,12 @@ export function ClientDetailPage() {
               size="sm"
               className="h-11 sm:h-9"
               disabled={saving || !programDirty}
-              onClick={() => void handleSaveProgram({ showMeals: true, draft: true })}
+              onClick={() => void handleSaveProgram(true)}
             >
               Garder en brouillon
             </Button>
           ) : null}
-          <Button size="sm" className="h-11 sm:h-9" onClick={handleSaveClick} disabled={saving}>
+          <Button size="sm" className="h-11 sm:h-9" onClick={() => void handleSaveProgram(false)} disabled={saving}>
             {saving ? 'Enregistrement…' : canPublish ? 'Publier au client' : 'Enregistrer'}
           </Button>
         </div>
@@ -423,9 +405,6 @@ export function ClientDetailPage() {
 
       {conflict ? <SaveConflictDialog parts={conflict.parts} onKeepMine={conflict.keepMine} onTakeOther={conflict.takeOther} onClose={cancel} /> : null}
 
-      {askMeals ? (
-        <ShowMealsDialog onClose={() => setAskMeals(false)} onSave={(showMeals) => void handleSaveProgram({ showMeals, draft: false })} />
-      ) : null}
 
       {minor ? <MinorRules /> : null}
 

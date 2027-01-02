@@ -7,7 +7,7 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, réglage de votre journée type) seront effacées définitivement, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Continuer ?'
+  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies et aliments à éviter, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, votre semaine type) seront effacées définitivement, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Continuer ?'
 
 const REFUSE_WARNING =
   'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que vos photos d’évolution, vos échanges écrits avec lui, les commentaires et les notes de vos séances. Confirmer votre refus ?'
@@ -15,7 +15,11 @@ const REFUSE_WARNING =
 const DETAILS = [
   {
     title: 'Ce qui est demandé',
-    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Avant une estimation de vos besoins en calories, votre coach vous demande aussi si une grossesse, un allaitement ou un trouble alimentaire s’y oppose : cette réponse n’est pas enregistrée. L’estimation ne l’est que si votre coach adapte les quantités de votre journée type : le poids, la taille, l’activité, les protéines par kilo, les calories et les protéines par jour utilisés sont alors gardés dans votre dossier.',
+    text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Votre coach voit une estimation de vos besoins en calories, calculée avec ces informations et votre activité. Avant de créer votre semaine type de repas, il vous demande si une grossesse, un allaitement, un trouble alimentaire, une maladie ou un traitement s’y oppose : cette réponse n’est pas enregistrée. Votre semaine type est gardée dans votre dossier avec le poids, la taille, l’activité, les calories et les protéines utilisés.',
+  },
+  {
+    title: 'Les aliments que vous évitez',
+    text: 'Si vous voulez les indiquer. Ne dites pas pourquoi. Certains choix (le porc, par exemple) peuvent laisser deviner une religion ou une conviction : ils servent seulement à choisir les plats de votre semaine type, et sont effacés si vous retirez votre accord.',
   },
   {
     title: 'Ce que vous écrivez à votre coach',
@@ -122,7 +126,7 @@ export function HealthConsentPage() {
       <div className="flex flex-col gap-3">
         {status !== 'granted' ? (
           <Button size="lg" className="h-auto min-h-12 py-3 whitespace-normal" disabled={saving} onClick={() => handleAnswer(true)}>
-            J’accepte que mes données de santé soient utilisées pour adapter mes séances et mes repères alimentaires, et suivre ma progression
+            J’accepte que mes données de santé et mes aliments à éviter soient utilisés pour adapter mes séances et mes repères alimentaires, et suivre ma progression
           </Button>
         ) : null}
         {status !== 'refused' ? (

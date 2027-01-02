@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FOOD_CATALOG } from '../src/lib/food-catalog.ts'
 import { adaptedDay, dayNeeds, kcalRange, NUTRITION, quantityGrams } from '../src/lib/meal-portions.ts'
-import { exampleDay, RECIPES } from '../src/lib/meals.ts'
+import { RECIPES } from '../src/lib/meals.ts'
 import { calculateBmr } from '../src/lib/protocols.ts'
 
-const days = Array.from({ length: 14 }, (_, day) => exampleDay(day).map(({ recipe }) => recipe))
+const list = (prefix: string) => RECIPES.filter(({ id }) => id.startsWith(prefix))
+/** 14 journées qui passent par tous les déjeuners et dîners. */
+const days = Array.from({ length: 14 }, (_, day) => [list('p')[day], list('m')[day * 2], list('c')[day], list('m')[day * 2 + 1]])
 const profile = { sex: 'Homme', weightKg: 75, heightCm: 178, age: 30, healthTags: [] as string[] }
 const activity = { pro: 'bureau', sport: 's34', neat: 'n0' }
 
@@ -102,4 +104,16 @@ test('une sèche accélérée ne descend jamais sous le métabolisme de base', (
       }
     }
   }
+})
+
+test('maintien : autour du maintien, 100 kcal de plus ou de moins au plus', () => {
+  const settings = { activity, proteinPerKg: 1.6 }
+  assert.deepEqual(kcalRange(profile, 'maintien', settings), { maintenance: 2300, advised: 2300, min: 2200, max: 2400 })
+  assert.deepEqual(dayNeeds(profile, 'maintien', settings), { kcal: 2300, protein: 120 })
+  assert.ok(dayNeeds({ ...profile, weightKg: 60 }, 'maintien', settings), 'possible quand la perte ne l’est pas')
+})
+
+test('sans laitages : aucun petit-suisse ajouté, même s’il manque des protéines', () => {
+  const views = days.flatMap((day) => adaptedDay(day, { kcal: 2550, protein: 165 }, false).views)
+  assert.ok(views.every(({ ingredients }) => ingredients.every(({ quantity }) => !quantity.includes('en dessert'))))
 })

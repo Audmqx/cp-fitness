@@ -9,7 +9,7 @@ use Illuminate\Support\Arr;
 /**
  * Données de santé contenues dans le dossier d'un client (article 9 du RGPD) :
  * anamnèse santé, douleurs, bilan postural, allergies, tests physiques, poids, taille, mensurations,
- * mesures et tests suivis dans le temps, calories et macros du jour et quantités de la journée type (calculées avec le poids), bilan mensuel (sommeil, énergie…), fatigue et commentaires
+ * mesures et tests suivis dans le temps, calories et macros du jour, aliments à éviter et semaine type (calculée avec le poids), bilan mensuel (sommeil, énergie…), fatigue et commentaires
  * du suivi hebdo.
  */
 class HealthData
@@ -31,6 +31,7 @@ class HealthData
         $program['nutrition']['macros'] = $source['nutrition']['macros'] ?? ProgramDefaults::emptyData()['nutrition']['macros'];
 
         $program['nutrition']['exampleDayNeeds'] = $source['nutrition']['exampleDayNeeds'] ?? null;
+        $program['nutrition']['week'] = $source['nutrition']['week'] ?? null;
 
         foreach ($program['weeklyTracking']['weeks'] ?? [] as $index => $week) {
             $stored = $source['weeklyTracking']['weeks'][$index] ?? [];
@@ -63,7 +64,7 @@ class HealthData
     public static function without(array $program): array
     {
         $program = self::replaceWith($program, ProgramDefaults::emptyData());
-        // Sans le poids ni les problèmes notés, une journée type masquée pour cette raison réapparaîtrait : le coach rechoisit.
+        // Sans le poids ni les problèmes notés, une semaine type masquée pour cette raison réapparaîtrait : le coach rechoisit.
         $program['nutrition']['exampleDay'] = null;
 
         return $program;

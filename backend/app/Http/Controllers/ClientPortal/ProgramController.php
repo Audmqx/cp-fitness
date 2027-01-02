@@ -15,7 +15,7 @@ class ProgramController extends Controller
 
     private const RECENT_SESSIONS = 20;
 
-    private const WEIGHT_DRIFT_KG = 3;
+    private const WEIGHT_DRIFT_KG = 5;
 
     public function show(Request $request)
     {
@@ -26,7 +26,7 @@ class ProgramController extends Controller
             ->orderByDesc('id')
             ->limit(self::RECENT_LOGS)
             ->get(['id', 'performed_at', 'session_id', 'session_label', 'sets']);
-        $exampleDay = $this->exampleDay($client, $data);
+        $mealWeek = $this->mealWeek($client, $data);
 
         return response()->json([
             'client' => ['name' => $client->name],
@@ -44,10 +44,9 @@ class ProgramController extends Controller
                 'macros' => null,
                 'meals' => $data['nutrition']['meals'] ?? [],
                 'rules' => $data['nutrition']['rules'] ?? [],
-                // Aucun complément pour un mineur, même si sa fiche en contient d'anciens.
-                'supplements' => $client->isMinor() ? [] : ($data['nutrition']['supplements'] ?? []),
-                'exampleDay' => $exampleDay,
-                'exampleDayNeeds' => $exampleDay === null ? null : $this->exampleDayNeeds($client, $data),
+                // Aucun complément pour un mineur ou avec un problème de santé noté, même si la fiche en contient d'anciens.
+                'supplements' => $client->isMinor() || $this->hasHealthIssue($data) ? [] : ($data['nutrition']['supplements'] ?? []),
+                ...$mealWeek,
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
             // null = accord santé demandé. Pour un mineur, aucune mesure n'est suivie : toujours vide.
@@ -65,38 +64,42 @@ class ProgramController extends Controller
         ]);
     }
 
-    /**
-     * Objectif de la journée type choisi par le coach. Mêmes refus que dans son espace (exampleDayBlocker, src/lib/meals.ts),
-     * pour qu'un changement du dossier après son choix masque aussitôt la journée.
-     */
-    private function exampleDay(Client $client, array $data): ?string
+    /** Un problème de santé noté, autre qu'une gêne articulaire. */
+    private function hasHealthIssue(array $data): bool
     {
-        $goal = $data['nutrition']['exampleDay'] ?? null;
-
-        $height = (float) $client->height_cm / 100;
-        $weight = (float) $client->weight_kg;
-        $lowWeight = $height > 0 && $weight > 0 && $weight / $height ** 2 < ($goal === 'perte' ? 20 : 18.5);
-        $metabolic = in_array('metabo', $data['healthAnamnesis']['tags'] ?? [], true);
-
-        return (int) $client->age >= 18 && ! $lowWeight && ! $metabolic && in_array($goal, ['perte', 'masse'], true) ? $goal : null;
+        return array_diff($data['healthAnamnesis']['tags'] ?? [], ['ortho']) !== [];
     }
 
     /**
-     * Calories et protéines visées par les quantités adaptées, sans le poids ni les réglages. Null : quantités générales.
-     * Jamais sans accord santé, ni avec un problème de santé noté autre qu'une gêne articulaire, ni si le poids s'est
-     * éloigné de celui du calcul : le coach met alors à jour.
+     * Semaine type et ce qui sert à calculer ses quantités, sans le poids ni les réglages. Tout est null dès qu'une règle
+     * manque (mêmes refus que dans l'espace coach, src/lib/meals.ts), pour qu'un changement du dossier masque aussitôt la
+     * semaine : mineur, sans accord santé, problème de santé noté, poids bas, ou poids trop loin de celui du calcul.
      */
-    private function exampleDayNeeds(Client $client, array $data): ?array
+    private function mealWeek(Client $client, array $data): array
     {
-        $needs = $data['nutrition']['exampleDayNeeds'] ?? [];
+        $nutrition = $data['nutrition'] ?? [];
+        $goal = $nutrition['exampleDay'] ?? null;
+        $needs = $nutrition['exampleDayNeeds'] ?? [];
+        $week = $nutrition['week'] ?? null;
         $kcal = (int) ($needs['kcal'] ?? 0);
         $protein = (int) ($needs['protein'] ?? 0);
+
+        $height = (float) $client->height_cm / 100;
+        $weight = (float) $client->weight_kg;
+        $lowWeight = $height <= 0 || $weight / $height ** 2 < ($goal === 'perte' ? 20 : 18.5);
         $sameBody = (float) ($needs['heightCm'] ?? 0) === (float) $client->height_cm
-            && abs((float) ($needs['weightKg'] ?? 0) - (float) $client->weight_kg) <= self::WEIGHT_DRIFT_KG;
-        $issues = array_diff($data['healthAnamnesis']['tags'] ?? [], ['ortho']);
+            && abs((float) ($needs['weightKg'] ?? 0) - $weight) <= self::WEIGHT_DRIFT_KG;
         $plausible = $kcal >= 1000 && $kcal <= 7000 && $protein >= 30 && $protein <= 500;
 
-        return $plausible && $sameBody && $issues === [] && $client->hasHealthConsent() ? ['kcal' => $kcal, 'protein' => $protein] : null;
+        $shown = $week !== null && in_array($goal, ['perte', 'maintien', 'masse'], true)
+            && (int) $client->age >= 18 && $client->hasHealthConsent() && ! $this->hasHealthIssue($data)
+            && ! $lowWeight && $sameBody && $plausible;
+
+        return [
+            'exampleDay' => $shown ? $goal : null,
+            'exampleDayNeeds' => $shown ? ['kcal' => $kcal, 'protein' => $protein] : null,
+            'week' => $shown ? $week : null,
+        ];
     }
 
     /** Dernières séries réalisées pour chaque exercice, cherchées dans les séances récentes. */

@@ -2,7 +2,7 @@ import { calculateBmr, energyEstimates, napMultiplier, proteinGramsPerDay, type 
 import { allergensOf, recipeView, type MealGoal, type Recipe } from './meals.ts'
 
 /**
- * Quantités de la journée type adaptées à un client : mêmes recettes, mais viande, poisson, légumes secs et laitages suivent
+ * Quantités de la semaine type adaptées à un client : mêmes recettes, mais viande, poisson, légumes secs et laitages suivent
  * les protéines visées, et les féculents suivent les calories visées. Si elles restent trop hautes, huile, noix, fromage et chocolat baissent.
  * Légumes, fruits et œufs : inchangés.
  */
@@ -148,6 +148,9 @@ export interface ExampleDaySettings {
 /** Poids retenu pour les protéines : plafonné au-delà d'un IMC de 30, comme dans proteinGramsPerDay. */
 export const proteinReferenceKg = (weightKg: number, heightCm: number) => Math.round(Math.min(weightKg, 30 * (heightCm / 100) ** 2))
 
+/** Protéines proposées au départ, en g par kg. */
+export const ADVISED_PROTEIN: Record<MealGoal, number> = { perte: 1.8, maintien: 1.6, masse: 1.6 }
+
 export const KCAL_STEP = 50
 /** Écart au maintien, en kcal par jour. Au-delà : surtout de la graisse en prise de masse, fatigue et perte de muscle en sèche. */
 const GAP_MIN = 100
@@ -157,7 +160,7 @@ const DEFICIT_MAX_SHARE = 0.25
 
 export interface KcalRange {
   maintenance: number
-  /** Réglage conseillé : milieu des fourchettes de l'outil « Besoins journaliers ». */
+  /** Réglage conseillé : milieu des fourchettes d'energyEstimates, ou le maintien. */
   advised: number
   min: number
   max: number
@@ -171,9 +174,11 @@ export function kcalRange(profile: EnergyProfile, goal: MealGoal, { activity }: 
   const bmr = calculateBmr(profile)
   if (bmr === null || !activity.pro || !activity.sport || !activity.neat) return null
   const estimates = energyEstimates(profile, napMultiplier(activity.pro, activity.sport, activity.neat))
-  const range = goal === 'masse' ? estimates?.surplus : estimates?.deficit
-  if (!estimates || !range) return null
+  if (!estimates) return null
   const { maintenance } = estimates
+  if (goal === 'maintien') return { maintenance, advised: maintenance, min: Math.max(upToStep(bmr), maintenance - GAP_MIN), max: maintenance + GAP_MIN }
+  const range = goal === 'masse' ? estimates.surplus : estimates.deficit
+  if (!range) return null
   const advised = Math.round((range[0] + range[1]) / 2 / KCAL_STEP) * KCAL_STEP
   return goal === 'masse'
     ? { maintenance, advised, min: maintenance + GAP_MIN, max: Math.max(advised, downToStep(maintenance + Math.min(SURPLUS_MAX, maintenance * SURPLUS_MAX_SHARE))) }
@@ -229,6 +234,18 @@ function totals(items: Item[], gramsOf: (item: Item) => number): DayNeeds {
   return total
 }
 
+const BASE = new Map<string, DayNeeds>()
+
+/** Apport d'un plat dans sa petite version. */
+export function recipeTotals(recipe: Recipe): DayNeeds {
+  const known = BASE.get(recipe.id)
+  if (known) return known
+  const items = recipeView(recipe, 'perte').ingredients.map((item) => ({ ...item, grams: quantityGrams(item.name, item.quantity) }))
+  const total = totals(items, ({ grams }) => grams)
+  BASE.set(recipe.id, total)
+  return total
+}
+
 /** Facteur entre les deux limites qui approche le mieux la cible, la valeur augmentant avec le facteur. */
 function solve(target: number, value: (factor: number) => number): number {
   let low = MIN_FACTOR
@@ -241,7 +258,7 @@ function solve(target: number, value: (factor: number) => number): number {
   return (low + high) / 2
 }
 
-const EXTRA = 'Petit-suisse 0 %'
+export const EXTRA = 'Petit-suisse 0 %'
 const EXTRA_POT = 60
 /** Trois pots au plus au déjeuner et au dîner. */
 const EXTRA_MAX = 6
@@ -276,11 +293,11 @@ function balance(items: Item[], needs: DayNeeds) {
 
 /**
  * Les recettes d'une journée (petit-déjeuner, déjeuner, collation, dîner) avec leurs quantités adaptées, et ce que la journée
- * apporte vraiment. Des petits-suisses s'ajoutent au déjeuner et au dîner seulement s'il manque des protéines.
+ * apporte vraiment. Des petits-suisses s'ajoutent au déjeuner et au dîner seulement s'il manque des protéines, jamais si `dairy` est faux.
  * On part des quantités « perte de poids » ou « prise de masse », selon ce qui approche le mieux les besoins.
  */
-export function adaptedDay(recipes: readonly Recipe[], needs: DayNeeds) {
-  const mealsFrom = (base: MealGoal, pots: number) =>
+export function adaptedDay(recipes: readonly Recipe[], needs: DayNeeds, dairy = true) {
+  const mealsFrom = (base: 'perte' | 'masse', pots: number) =>
     recipes.map((recipe, index) => {
       const view = recipeView(recipe, base)
       const count = index === 1 ? Math.ceil(pots / 2) : index === 3 ? Math.floor(pots / 2) : 0
@@ -294,7 +311,7 @@ export function adaptedDay(recipes: readonly Recipe[], needs: DayNeeds) {
     2 * Math.abs(kcal / needs.kcal - 1) + Math.max(0, 1 - protein / needs.protein) + pots * 0.01
 
   const options = (['perte', 'masse'] as const).flatMap((base) =>
-    Array.from({ length: EXTRA_MAX + 1 }, (_, pots) => {
+    Array.from({ length: dairy ? EXTRA_MAX + 1 : 1 }, (_, pots) => {
       const meals = mealsFrom(base, pots)
       const balanced = balance(meals.flatMap(({ items }) => items), needs)
       return { meals, ...balanced, gap: gap(balanced.total, pots) }

@@ -23,6 +23,8 @@ class SaveProgramRequest extends FormRequest
             // Facultatif : une page coach restée ouverte pendant une mise à jour doit pouvoir enregistrer.
             'metabolism' => ['sometimes', 'array'],
             'nutritionAnamnesis' => ['present', 'array'],
+            'nutritionAnamnesis.allergies' => ['sometimes', 'array', 'max:150'],
+            'nutritionAnamnesis.allergies.*' => ['string', 'max:60'],
             'healthAnamnesis' => ['present', 'array'],
             'painPoints' => ['present', 'array'],
             'postureProtocol' => ['present', 'array'],
@@ -32,6 +34,12 @@ class SaveProgramRequest extends FormRequest
             'weeklySchedule' => ['present', 'array'],
             'sessions' => ['present', 'array'],
             'nutrition' => ['present', 'array'],
+            // Semaine type : sept jours de quatre plats (src/lib/meal-week.ts).
+            'nutrition.week' => ['sometimes', 'nullable', 'array'],
+            'nutrition.week.days' => ['required_with:nutrition.week', 'array', 'size:7'],
+            'nutrition.week.days.*' => ['array', 'size:4'],
+            'nutrition.week.days.*.*' => ['string', 'max:10'],
+            'nutrition.week.dairy' => ['required_with:nutrition.week', 'boolean'],
             'weeklyTracking' => ['present', 'array'],
             'loadProgress' => ['present', 'array'],
             // Facultatif, comme `metabolism`.
