@@ -5,16 +5,14 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Models\Coach;
 use App\Models\HealthConsent;
-use App\Services\DailyCleanup;
 use App\Services\ProgramDefaults;
 use App\Services\Retention;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** Fin d'accompagnement, effacement promis dans la politique de confidentialité, et questionnaire de santé. */
+/** Fin d'accompagnement, effacement promis dans la politique de confidentialité. */
 class RetentionTest extends TestCase
 {
     use RefreshDatabase;
@@ -33,17 +31,15 @@ class RetentionTest extends TestCase
         $this->client = $this->newClient();
     }
 
-    private function newClient(?int $age = 30, bool $consent = true): Client
+    private function newClient(): Client
     {
-        $client = $this->coach->clients()->create(['name' => 'Client Test', 'age' => $age, 'status' => 'active', 'weight_kg' => 70]);
+        $client = $this->coach->clients()->create(['name' => 'Client Test', 'age' => 30, 'status' => 'active', 'weight_kg' => 70]);
         $client->program()->create(['data' => [
             ...ProgramDefaults::emptyData(),
             'sessions' => [['id' => 's1', 'label' => 'Séance A', 'blocks' => []]],
             'painPoints' => [['zone' => 'genou']],
         ]]);
-        if ($consent) {
-            $client->healthConsents()->create(['granted' => true, 'text_version' => HealthConsent::TEXT_VERSION]);
-        }
+        $client->healthConsents()->create(['granted' => true, 'text_version' => HealthConsent::TEXT_VERSION]);
 
         return $client;
     }
@@ -60,13 +56,6 @@ class RetentionTest extends TestCase
         Sanctum::actingAs($this->coach, ['coach']);
 
         return $this->json($method, "/api/coach/clients/{$this->client->id}{$path}", $data);
-    }
-
-    private function actingAsCoachTodo(): array
-    {
-        Sanctum::actingAs($this->coach, ['coach']);
-
-        return $this->getJson('/api/coach/todo')->json();
     }
 
     private function end(string $date, bool $noFollowUp = false)
@@ -168,59 +157,5 @@ class RetentionTest extends TestCase
         $this->assertSame(['forgotten'], $types());
         $this->end('2027-01-12', true)->assertOk();
         $this->assertSame([], $types());
-    }
-
-    public function test_old_database_copies_are_removed(): void
-    {
-        $folder = storage_path('backups');
-        File::ensureDirectoryExists($folder);
-        foreach (['test-old' => 31, 'test-new' => 29] as $name => $days) {
-            File::put("$folder/$name", 'x');
-            touch("$folder/$name", now()->subDays($days)->getTimestamp());
-        }
-        try {
-            DailyCleanup::run();
-            $this->assertFileDoesNotExist("$folder/test-old");
-            $this->assertFileExists("$folder/test-new");
-        } finally {
-            File::delete(["$folder/test-old", "$folder/test-new"]);
-        }
-    }
-
-    public function test_health_check_keeps_only_the_result(): void
-    {
-        $this->asClient('GET', '/health-consent')->assertJson(['check' => 'todo', 'checkedOn' => null]);
-        $this->asCoach('PUT', '', ['healthCheck' => 'seen'])->assertJson(['healthConsent' => ['check' => 'todo']]);
-        $this->asClient('POST', '/health-check', ['result' => 'seen'])->assertUnprocessable();
-        $this->asClient('POST', '/health-check', ['result' => 'medical'])->assertOk()->assertJson(['check' => 'medical', 'checkedOn' => '2027-01-10']);
-        $this->assertSame(['medical'], collect($this->actingAsCoachTodo())->pluck('type')->all());
-        // Répondre de nouveau ne fait pas disparaître l'avis médical demandé.
-        $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertConflict()->assertJson(['check' => 'medical']);
-        $this->asCoach('PUT', '', ['healthCheck' => 'seen'])->assertJson(['healthConsent' => ['check' => 'seen']]);
-        $this->asCoach('PUT', '', ['healthCheck' => null])->assertJson(['healthConsent' => ['check' => 'todo']]);
-
-        $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertJson(['check' => 'clear']);
-        $this->travelTo('2028-01-11 10:00:00');
-        $this->asClient('GET', '/health-consent')->assertJson(['check' => 'todo']);
-    }
-
-    public function test_health_check_needs_an_adult_with_consent_and_is_erased_with_the_rest(): void
-    {
-        $this->asClient('POST', '/health-check', ['result' => 'medical'])->assertOk();
-        $this->asClient('POST', '/health-consent', ['granted' => false, 'textVersion' => HealthConsent::TEXT_VERSION])->assertJson(['check' => null]);
-        $this->assertNull($this->client->fresh()->health_check);
-        $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertConflict();
-
-        // Âge corrigé en mineur : le résultat disparaît.
-        $corrected = $this->client;
-        $corrected->forceFill(['health_check' => 'clear', 'health_checked_on' => now()])->save();
-        $this->asCoach('PUT', '', ['age' => 16, 'parentalConsent' => true])->assertOk();
-        $this->assertNull($corrected->fresh()->health_check);
-
-        $this->client = $this->newClient(16);
-        $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertConflict()->assertJson(['check' => null]);
-        $this->client = $this->newClient(30, false);
-        $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertConflict();
-        $this->assertNull($this->client->fresh()->health_check);
     }
 }

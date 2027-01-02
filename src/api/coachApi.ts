@@ -71,9 +71,6 @@ export interface ClientProfile {
   healthConsent: HealthConsent
 }
 
-/** `seen` : avis médical montré. `null` : reposer les questions. */
-export type HealthCheckUpdate = { healthCheck: 'seen' | null }
-
 export interface ProgramExerciseRow {
   exercise: string
   sets: string
@@ -291,7 +288,7 @@ export async function fetchClient(id: number) {
   return data
 }
 
-export async function updateClient(id: number, payload: Partial<ClientProfile> & Partial<HealthCheckUpdate>) {
+export async function updateClient(id: number, payload: Partial<ClientProfile>) {
   const { data } = await coachApi.put<ClientProfile>(`/coach/clients/${id}`, payload)
   return data
 }

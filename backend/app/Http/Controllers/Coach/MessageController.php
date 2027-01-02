@@ -126,10 +126,6 @@ class MessageController extends Controller
         }
 
         foreach ($all as $client) {
-            if ($client->healthCheck() === 'medical') {
-                $items[] = $this->clientItem('medical', $client, $client->health_checked_on);
-            }
-
             // Ouverte il y a longtemps, sans séance récente : sans date de fin, rien ne s'effacerait jamais.
             $limit = now()->subDays(self::FORGOTTEN_DAYS);
             $lastSign = isset($last[$client->id]) ? now()->parse($last[$client->id]) : $client->created_at;
@@ -138,7 +134,7 @@ class MessageController extends Controller
             }
         }
 
-        $order = array_flip(['discomfort', 'medical', 'question', 'checkin', 'ending', 'forgotten', 'silent']);
+        $order = array_flip(['discomfort', 'question', 'checkin', 'ending', 'forgotten', 'silent']);
         usort($items, fn ($a, $b) => [$order[$a['type']], $a['date']] <=> [$order[$b['type']], $b['date']]);
 
         $open = $all->map(fn (Client $client) => $client->messagingClosed() === null);

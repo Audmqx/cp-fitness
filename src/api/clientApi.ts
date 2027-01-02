@@ -102,12 +102,6 @@ export async function answerHealthConsent(granted: boolean) {
   return data
 }
 
-/** Seul le résultat part : les réponses restent sur l'écran du client. */
-export async function sendHealthCheck(result: 'clear' | 'medical') {
-  const { data } = await clientApi.post<HealthConsent>('/client/health-check', { result })
-  return data
-}
-
 export async function fetchClientProgram() {
   const { data } = await clientApi.get<ClientProgramView>('/client/program')
   return data

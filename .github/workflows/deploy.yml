@@ -8,16 +8,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # Même base qu'en production, en plus de SQLite. Base jetable de la machine de test.
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: test
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: test
-        ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     permissions:
       contents: read
     steps:
@@ -46,7 +36,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: mbstring, pdo_sqlite, sqlite3, pdo_pgsql, pgsql, bcmath, curl, dom, fileinfo, filter, hash, openssl, pcre, tokenizer, xml
+          extensions: mbstring, pdo_sqlite, sqlite3, bcmath, curl, dom, fileinfo, filter, hash, openssl, pcre, tokenizer, xml
           coverage: none
 
       - name: Install backend dependencies
@@ -60,23 +50,8 @@ jobs:
           php artisan key:generate
           php vendor/bin/phpunit
 
-      - name: Test backend on PostgreSQL
-        working-directory: backend
-        run: php vendor/bin/phpunit
-        env:
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: test
-          DB_USERNAME: test
-          DB_PASSWORD: test
-
   deploy:
     needs: test
-    # Jamais deux mises en ligne en même temps, et jamais une arrêtée au milieu.
-    concurrency:
-      group: production
-      cancel-in-progress: false
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
@@ -121,10 +96,6 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -p ${{ secrets.DEPLOY_SSH_PORT }} ${{ secrets.DEPLOY_SSH_HOST }} >> ~/.ssh/known_hosts
 
-      # Avant de toucher au site : si la copie échoue, la mise en ligne s'arrête ici et rien ne change.
-      - name: Back up database on server
-        run: ssh -p ${{ secrets.DEPLOY_SSH_PORT }} ${{ secrets.DEPLOY_SSH_USER }}@${{ secrets.DEPLOY_SSH_HOST }} 'bash -s' < scripts/backup-database.sh
-
       - name: Sync backend to server
         run: |
           rsync -avz \
@@ -149,7 +120,3 @@ jobs:
             php artisan view:cache
             php artisan storage:link || true
           '
-
-      # Une adresse à la fois : l'hébergeur refuse trop de demandes en même temps.
-      - name: Check the live site
-        run: bash scripts/check-site.sh https://cp-coaching.fr

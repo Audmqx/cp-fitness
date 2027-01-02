@@ -55,7 +55,6 @@ class Client extends Authenticatable
             'photos' => 'boolean',
             'coaching_ended_on' => 'date:Y-m-d',
             'no_follow_up' => 'boolean',
-            'health_checked_on' => 'date:Y-m-d',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -121,26 +120,6 @@ class Client extends Authenticatable
         return $this->coaching_ended_on !== null && $this->coaching_ended_on->toDateString() <= today('Europe/Paris')->toDateString();
     }
 
-    /**
-     * Questionnaire de santé avant la première séance : null s'il n'est pas proposé, sinon « todo », « clear »
-     * (aucun oui), « medical » (avis médical demandé) ou « seen » (avis montré au coach). Reposé au bout d'un an.
-     */
-    public function healthCheck(): ?string
-    {
-        return match (true) {
-            // Mineur : avis médical demandé dans tous les cas, sans questionnaire.
-            ! is_numeric($this->age) || $this->isMinor() || $this->hasEnded() || ! $this->hasHealthConsent() => null,
-            $this->health_check === 'medical' => 'medical',
-            $this->health_check === null || $this->health_checked_on->lt(today()->subYearNoOverflow()) => 'todo',
-            default => $this->health_check,
-        };
-    }
-
-    public function noteHealthCheck(?string $result): void
-    {
-        $this->forceFill(['health_check' => $result, 'health_checked_on' => $result === null ? null : today('Europe/Paris')])->save();
-    }
-
     public function hasHealthConsent(): bool
     {
         $consent = $this->latestHealthConsent();
@@ -175,8 +154,6 @@ class Client extends Authenticatable
         return [
             'status' => $consent === null ? 'pending' : ($consent->granted ? 'granted' : 'refused'),
             'answeredAt' => $consent?->created_at?->toJSON(),
-            'check' => $check = $this->healthCheck(),
-            'checkedOn' => in_array($check, [null, 'todo'], true) ? null : $this->health_checked_on->toDateString(),
         ];
     }
 

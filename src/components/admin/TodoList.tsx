@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, Check, Clock, Flag, HeartPulse, MessageCircleQuestion, Stethoscope, UserRoundX } from 'lucide-react'
+import { CalendarCheck, Check, Clock, Flag, HeartPulse, MessageCircleQuestion, UserRoundX } from 'lucide-react'
 import { toast } from 'sonner'
 import { fetchTodo, markMessagesRead, markPainHandled } from '@/api/coachApi'
 import { LoadError } from '@/components/LoadError'
@@ -15,7 +15,6 @@ const KINDS = {
   question: { label: 'Question', Icon: MessageCircleQuestion },
   checkin: { label: 'Point de la semaine', Icon: CalendarCheck },
   ending: { label: 'Programme à renouveler', Icon: Flag },
-  medical: { label: 'Avis médical à voir', Icon: Stethoscope },
   forgotten: { label: 'Plus de nouvelles', Icon: UserRoundX },
   silent: { label: 'Aucune séance depuis plus de 7 jours', Icon: Clock },
 } as const
@@ -23,7 +22,7 @@ const KINDS = {
 const keyOf = (item: TodoItem) => `${item.type}-${item.messageId ?? ''}-${item.logId ?? ''}-${item.clientId}`
 
 function linkOf(item: TodoItem): string {
-  const tab = item.type === 'forgotten' || item.type === 'medical' ? 'overview' : item.type === 'ending' ? 'phases' : item.canReply ? 'messages' : 'history'
+  const tab = item.type === 'forgotten' ? 'overview' : item.type === 'ending' ? 'phases' : item.canReply ? 'messages' : 'history'
   return `/admin/clients/${item.clientId}?onglet=${tab}`
 }
 
@@ -91,12 +90,12 @@ export function TodoList({ clientId }: { clientId?: number }) {
                   <span className="min-w-0 flex-1">
                     {clientId === undefined ? <span className="block font-medium">{item.clientName}</span> : null}
                     <span className="block text-muted-foreground">
-                      {label}, {item.type === 'silent' ? 'dernier signe le' : item.type === 'ending' ? 'fin le' : item.type === 'forgotten' ? 'dernier signe le' : item.type === 'medical' ? 'questionnaire du' : 'le'} {new Date(item.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
+                      {label}, {item.type === 'silent' || item.type === 'forgotten' ? 'dernier signe le' : item.type === 'ending' ? 'fin le' : 'le'} {new Date(item.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
                     </span>
                     {details ? <span className="line-clamp-3 break-words">{details}</span> : null}
                   </span>
                 </Link>
-                {['silent', 'ending', 'forgotten', 'medical'].includes(item.type) ? null : (
+                {['silent', 'ending', 'forgotten'].includes(item.type) ? null : (
                   <Button variant="outline" className="h-11 shrink-0 gap-1" aria-label={`Marquer comme fait : ${label}, ${item.clientName}`} onClick={() => void handleDone(item)}>
                     <Check className="size-4" aria-hidden />
                     Fait

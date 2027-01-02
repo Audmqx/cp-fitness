@@ -157,7 +157,7 @@ Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
 
 Échanges (fermés — 403 `{message,closed}` — pour un mineur `minor`, si le coach les ferme `coach`, sans accord santé `consent`, après la date de fin `ended`) :
-- `GET /api/coach/todo` → `[{type:"discomfort"|"medical"|"question"|"checkin"|"ending"|"forgotten"|"silent",clientId,clientName,messageId,logId,text,zone,exercise,data,canReply,date}]`, gênes d'abord ; `ending` : dernier jour (`startDate` + durée des phases) passé ou dans 7 jours au plus ; `medical` : avis médical demandé par le questionnaire, pas encore vu ; `forgotten` : sans date de fin et sans séance faite depuis plus de 60 jours (sinon création de la fiche), pas déjà en `silent` ; aucune ligne `ending` ni `silent` après `coachingEndedOn` ; `silent` : client actif avec des séances, sans séance depuis plus de 7 jours
+- `GET /api/coach/todo` → `[{type:"discomfort"|"question"|"checkin"|"ending"|"forgotten"|"silent",clientId,clientName,messageId,logId,text,zone,exercise,data,canReply,date}]`, gênes d'abord ; `ending` : dernier jour (`startDate` + durée des phases) passé ou dans 7 jours au plus ; `forgotten` : sans date de fin et sans séance faite depuis plus de 60 jours (sinon création de la fiche), pas déjà en `silent` ; aucune ligne `ending` ni `silent` après `coachingEndedOn` ; `silent` : client actif avec des séances, sans séance depuis plus de 7 jours
 - `POST /api/coach/workout-logs/{id}/pain-handled` → 204 ; la douleur notée en séance quitte la liste
 - `GET /api/coach/clients/{id}/messages` → `{closed,messages:[{id,clientUuid,fromCoach,kind,exercise,body,data,read,createdAt}]}`
 - `POST /api/coach/clients/{id}/messages` `{body,upTo?}` → même forme ; les demandes jusqu'à `upTo` passent en lues, sauf une gêne, qui attend `messages/read`
@@ -183,8 +183,7 @@ Client (app Workout, auth client requise):
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionId?,planned?,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
 Accord sur les données de santé (auth client requise) :
-- `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt,check:"todo"|"clear"|"medical"|"seen"|null,checkedOn}`
-- `POST /api/client/health-check` `{result:"clear"|"medical"}` → même forme ; résultat du questionnaire de santé, jamais les réponses. 409 avec la même forme si `check` vaut `null` (mineur, sans accord santé, accompagnement terminé) ou `medical` : seul le coach lève un avis demandé. Redevient `todo` au bout d'un an ; effacé avec les données de santé
+- `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
 - `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé et le choix `nutrition.exampleDay`, les échanges écrits, ainsi que les commentaires et les notes des séances
 - Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis`,
   `physicalTests`, `nutrition.macros`, `nutrition.exampleDayNeeds`, `nutrition.week`, `measurements`, `wellbeing`, `monthlyMetrics`, `measureLog`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
@@ -192,7 +191,7 @@ Accord sur les données de santé (auth client requise) :
   ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord, sauf pour une séance
   faite avant un refus et envoyée après : ils sont alors retirés.
 - Un accord donné sur une ancienne version du texte ne compte plus : `status` repasse à `pending`. Un refus reste un refus.
-- Le profil client côté coach contient `healthConsent` (même forme). `PUT /api/coach/clients/{id}` accepte `healthCheck` : `"seen"` (avis médical montré, ignoré si aucun n'est demandé) ou `null` (reposer les questions).
+- Le profil client côté coach contient `healthConsent` (même forme).
 
 Fin d'accompagnement :
 - `PUT /api/coach/clients/{id}` `{coachingEndedOn:"AAAA-MM-JJ"|null,noFollowUp}` : `noFollowUp` obligatoire avec une date ; date entre 80 jours avant et un an après aujourd'hui. `null` et `false` : accompagnement repris. Le profil renvoie les deux, la liste des clients renvoie `ended`.

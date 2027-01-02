@@ -61,12 +61,6 @@ export function PrivacyPage() {
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>
-          <strong>Questionnaire de santé</strong> (adultes, avant la première séance puis une fois par an) : 9 questions par oui ou non
-          disent si un avis médical est utile avant de commencer. Vos réponses restent sur votre écran : elles ne sont ni envoyées, ni
-          gardées. Sont enregistrés seulement le fait que le questionnaire est rempli, sa date, et si un avis médical est demandé puis
-          montré. L’avis de votre médecin vous est rendu, sans copie.
-        </p>
-        <p>
           <strong>Photos d’évolution</strong> (facultatif, adultes seulement, si votre coach ouvre cette partie avec vous) : vous
           pouvez ajouter des photos de votre corps (face, profil, dos) avec leur date, pour comparer votre évolution et aider votre
           coach à adapter votre programme. Elles peuvent révéler des informations sur votre santé : elles demandent votre accord
@@ -78,7 +72,7 @@ export function PrivacyPage() {
         </p>
         <p>
           Vous pouvez refuser ou retirer votre consentement à tout moment dans votre espace client, page « Mes données
-          de santé », ou par simple message. Ces données sont alors effacées de votre espace (et après 30 jours environ des copies de sécurité), ainsi que vos photos d’évolution, vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
+          de santé », ou par simple message. Ces données sont alors effacées, ainsi que vos photos d’évolution, vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
           Si le texte de l’accord change, la question vous est posée de nouveau. La date de vos réponses est conservée
           comme preuve, tant que votre compte existe. Selon les
           informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour
@@ -122,10 +116,6 @@ export function PrivacyPage() {
           </li>
           <li>Échanges écrits dans l’espace client : 12 mois au plus, et jamais plus longtemps que les données de santé.</li>
           <li>Factures et pièces comptables : 10 ans.</li>
-          <li>
-            Copies de sécurité : avant chaque mise à jour du site, la base de données est copiée sur le même serveur, hors du site
-            public. Ces copies servent seulement à réparer une panne et sont effacées après 30 jours. Des données supprimées peuvent donc y rester jusqu’à 30 jours de plus.
-          </li>
         </ul>
         <p>
           Charles note la date de fin de votre accompagnement, ou de l’appel sans suite. L’effacement est ensuite automatique. Il se fait lors d’un

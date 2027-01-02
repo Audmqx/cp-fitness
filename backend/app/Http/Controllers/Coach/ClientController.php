@@ -116,15 +116,6 @@ class ClientController extends Controller
             Photos::erase($client);
         }
 
-        // Corrigé en mineur : avis médical dans tous les cas, le questionnaire d'adulte ne compte plus.
-        if ($client->isMinor() && $client->health_check !== null) {
-            $client->noteHealthCheck(null);
-        }
-
-        if (array_key_exists('healthCheck', $data)) {
-            $client = $this->updateHealthCheck($client, $data['healthCheck']);
-        }
-
         // Un lien déjà envoyé à l'ancienne adresse ne doit plus servir.
         if ($emailChanged) {
             PasswordResetLinks::forClients()->forget($client);
@@ -281,21 +272,6 @@ class ClientController extends Controller
         return response()->json(LoadHistory::lines(
             $client->workoutSessionLogs()->orderByDesc('performed_at')->orderByDesc('id')->limit(60)->get(['id', 'performed_at', 'sets']),
         ));
-    }
-
-    private function updateHealthCheck(Client $client, ?string $result): Client
-    {
-        return DB::transaction(function () use ($client, $result) {
-            // Verrou : le client retire peut-être son accord, ou répond, au même instant.
-            $client = Client::lockForUpdate()->findOrFail($client->id);
-
-            // Jamais « vu » sans avis demandé, ni sans l'accord santé du client.
-            if ($result === null ? $client->healthCheck() !== null : $client->healthCheck() === 'medical') {
-                $client->noteHealthCheck($result);
-            }
-
-            return $client;
-        });
     }
 
     private function file(Client $client): array

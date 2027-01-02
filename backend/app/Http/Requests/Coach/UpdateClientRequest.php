@@ -41,8 +41,6 @@ class UpdateClientRequest extends FormRequest
             ],
             // Raccourcit le délai d'effacement : jamais sans redonner la date.
             'noFollowUp' => ['boolean', 'required_with:coachingEndedOn', Rule::prohibitedIf($this->boolean('noFollowUp') && ! $this->filled('coachingEndedOn'))],
-            // « seen » : avis médical montré, puis rendu. null : reposer les questions.
-            'healthCheck' => ['sometimes', 'nullable', Rule::in(['seen'])],
         ];
     }
 }

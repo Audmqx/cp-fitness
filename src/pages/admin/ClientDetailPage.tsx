@@ -17,7 +17,6 @@ import {
   type ClientFile,
   type ClientProfile,
   type ClientVersion,
-  type HealthCheckUpdate,
   type ProgramData,
 } from '@/api/coachApi'
 import { EndCoachingDialog } from '@/components/admin/EndCoachingDialog'
@@ -308,7 +307,7 @@ export function ClientDetailPage() {
     }
   }
 
-  async function handleSaveClient(payload: Partial<ClientProfile> & Partial<HealthCheckUpdate>, message = 'Profil enregistré.') {
+  async function handleSaveClient(payload: Partial<ClientProfile>, message = 'Profil enregistré.') {
     const updated = await updateClient(clientId, payload)
     setClient(updated)
     notifySaved(message, updated.healthConsent)
@@ -471,7 +470,7 @@ export function ClientDetailPage() {
           </TabsList>
         ) : null}
         <TabsContent value="overview">
-          <OverviewTab client={client} program={program} shownProgram={shownProgram ?? program} minor={minor} onOpen={openTab} onSaveClient={handleSaveClient} />
+          <OverviewTab client={client} program={program} shownProgram={shownProgram ?? program} minor={minor} onOpen={openTab} />
         </TabsContent>
         {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}
         <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden">
