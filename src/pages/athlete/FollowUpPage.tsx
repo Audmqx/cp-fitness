@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ChevronRight, Images } from 'lucide-react'
 import { ExampleDay } from '@/components/athlete/ExampleDay'
 import { ChartGrid } from '@/components/athlete/ChartGrid'
 import { HistoryPage } from '@/pages/athlete/HistoryPage'
@@ -268,6 +269,19 @@ function ProgressView({ program }: ViewProps) {
           <ChartGrid lines={group.lines} />
         </Section>
       ))}
+      {program.photosOffered ? (
+        <Link
+          to="/entrainement/photos"
+          className="flex min-h-14 max-w-lg items-center gap-3 rounded-lg border border-border/70 px-4 py-3 text-sm transition-colors hover:border-primary/40"
+        >
+          <Images aria-hidden className="size-5 shrink-0 text-primary" />
+          <span className="flex-1">
+            <span className="block font-medium">Mes photos d’évolution</span>
+            <span className="block text-muted-foreground">Facultatif, entre vous et votre coach</span>
+          </span>
+          <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+        </Link>
+      ) : null}
     </div>
   )
 }

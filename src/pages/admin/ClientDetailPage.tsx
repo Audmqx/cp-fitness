@@ -30,6 +30,7 @@ import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { OverviewTab } from '@/components/admin/program/OverviewTab'
 import { StartDateField } from '@/components/admin/program/StartDateField'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
+import { PhotosTab } from '@/components/admin/program/PhotosTab'
 import { PhysicalTestsTab } from '@/components/admin/program/PhysicalTestsTab'
 import { PostureTab } from '@/components/admin/program/PostureTab'
 import { ProfileTab } from '@/components/admin/program/ProfileTab'
@@ -102,6 +103,7 @@ function tabGroups(minor: boolean) {
         ...only(!minor, 'messages', 'Échanges'),
         { id: 'history', label: 'Historique' },
         { id: 'progress', label: 'Progression' },
+        ...only(!minor, 'photos', 'Photos'),
         { id: 'tracking', label: 'Suivi hebdo' },
         ...only(!minor, 'monthly', 'Bilan mensuel'),
       ],
@@ -303,10 +305,10 @@ export function ClientDetailPage() {
     }
   }
 
-  async function handleSaveClient(payload: Partial<ClientProfile>) {
+  async function handleSaveClient(payload: Partial<ClientProfile>, message = 'Profil enregistré.') {
     const updated = await updateClient(clientId, payload)
     setClient(updated)
-    notifySaved('Profil enregistré.', updated.healthConsent)
+    notifySaved(message, updated.healthConsent)
     return updated
   }
 
@@ -328,7 +330,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, mesures et tests de l’onglet Progression, tests physiques, bilan mensuel, fatigue), vos échanges écrits et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, allergies, poids, taille, mensurations, mesures et tests de l’onglet Progression, tests physiques, bilan mensuel, fatigue), ses photos d’évolution, vos échanges écrits et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -502,6 +504,11 @@ export function ClientDetailPage() {
             <ProgressTab client={client} program={program} onChange={handleProgramChange} />
           </Suspense>
         </TabsContent>
+        {minor ? null : (
+          <TabsContent value="photos">
+            <PhotosTab client={client} onSaveClient={handleSaveClient} />
+          </TabsContent>
+        )}
         <TabsContent value="tracking">
           <Suspense fallback={<TabFallback />}>
             <WeeklyTrackingTab client={client} program={program} onChange={handleProgramChange} />

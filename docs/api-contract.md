@@ -23,6 +23,8 @@ clients
   status enum('invited','active','archived') default 'invited',
   invite_token (nullable, unique), invited_at, activated_at,
   messaging bool default true,  -- échanges écrits proposés (formule avec suivi)
+  photos bool default false,  -- photos d'évolution ouvertes par le coach ; coupées : effacées
+  coaching_ended_on date nullable, last_seen_at timestamp nullable,  -- servent à effacer les photos 3 mois après
   timestamps
 
 client_programs
@@ -36,6 +38,13 @@ messages  -- échanges client/coach ; effacés au refus santé et après 12 mois
   id, client_id (FK clients.id), client_uuid (unique par client, null pour le coach), from_coach bool,
   kind ('question'|'discomfort'|'checkin'|'reply'), exercise, body, data JSON { energy 1-5, difficulty 'easy'|'right'|'hard', pain, zone },
   read_at (lu ou traité par le destinataire), timestamps
+
+progress_photos  -- fichiers chiffrés sur le disque `photos` (storage/app/photos), jamais en base ni dans public/
+  id, client_id (FK clients.id), taken_on date, view ('front'|'side'|'back'), path (nom au hasard), created_at
+  UNIQUE (client_id, taken_on, view)
+
+photo_consents  -- une ligne par réponse, même forme que health_consents
+  id, client_id (FK clients.id), granted bool, text_version, created_at
 
 program_templates  -- programmes types du coach, sans donnée de client
   id, coach_id (FK coach.id), name, data JSON { description, level, sessions, phases, weeklySchedule }, revision int, timestamps
@@ -182,6 +191,16 @@ Accord sur les données de santé (auth client requise) :
   faite avant un refus et envoyée après : ils sont alors retirés.
 - Un accord donné sur une ancienne version du texte ne compte plus : `status` repasse à `pending`. Un refus reste un refus.
 - Le profil client côté coach contient `healthConsent` (même forme).
+
+Photos d'évolution (adultes seulement, âge connu ; ouvertes par le coach ; accord santé ET accord photos à jour) :
+- Forme commune : `{closed:"age"|"coach"|"health"|"consent"|null,canAdd,consent:{status,answeredAt},hasPhotos,photos:[{id,view,takenOn}]}` ; `hasPhotos` : il en reste, même si la partie est fermée ; `photos` vide si fermé ; `canAdd` faux aussi après `coachingEndedOn`
+- `GET /api/client/photos`, `GET /api/coach/clients/{id}/photos` → forme commune
+- `POST /api/client/photo-consent` `{granted,textVersion,adultAlone}` → forme commune ; un refus passe toujours et efface tout ; un accord santé refusé depuis annule l'accord photos
+- `POST /api/client/photos` (multipart `takenOn,view,photo`) → forme commune ; JPEG de 2 Mo et 1600 points de côté au plus, 40 par heure ; GPS et informations de l'appareil retirés ; même date et même vue : remplace ; 403 `{closed}` si fermé (`ended` : accompagnement terminé ; `full` : 150 photos)
+- `GET /api/client/photos/{photo}`, `GET /api/coach/clients/{id}/photos/{photo}` → `image/jpeg`, `no-store`
+- `DELETE` sur les mêmes adresses → forme commune ; toujours possible, même partie fermée
+- `PUT /api/coach/clients/{id}` accepte `photos` et `coachingEndedOn` ; `photos: false` ou un âge de mineur efface les photos. Le profil renvoie aussi `lastPhotoOn`. `GET /api/client/program` renvoie `photosOffered`.
+- Effacement du fichier : suppression, retrait d'un des deux accords, effacement des données de santé, client supprimé, 24 mois après l'ajout, 3 mois après `coachingEndedOn` ou la dernière visite du client. Ménage une fois par jour au plus, après une page demandée par un client ou le coach ; une photo expirée ne se montre jamais.
 
 ## Conventions
 

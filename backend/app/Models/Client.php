@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasInactivityLimit;
+use App\Services\Photos;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -33,6 +34,8 @@ class Client extends Authenticatable
         'invited_at',
         'activated_at',
         'messaging',
+        'photos',
+        'coaching_ended_on',
     ];
 
     protected $hidden = [
@@ -47,6 +50,9 @@ class Client extends Authenticatable
             'invited_at' => 'datetime',
             'activated_at' => 'datetime',
             'messaging' => 'boolean',
+            'photos' => 'boolean',
+            'coaching_ended_on' => 'date:Y-m-d',
+            'last_seen_at' => 'datetime',
         ];
     }
 
@@ -74,6 +80,16 @@ class Client extends Authenticatable
     public function messages()
     {
         return $this->hasMany(Message::class);
+    }
+
+    public function progressPhotos()
+    {
+        return $this->hasMany(ProgressPhoto::class);
+    }
+
+    public function photoConsents()
+    {
+        return $this->hasMany(PhotoConsent::class);
     }
 
     public function healthConsents()
@@ -159,6 +175,9 @@ class Client extends Authenticatable
             'programDurationWeeks' => $this->program_duration_weeks === null ? null : (int) $this->program_duration_weeks,
             'status' => $this->status,
             'messaging' => $this->messaging,
+            'photos' => (bool) $this->photos,
+            'coachingEndedOn' => $this->coaching_ended_on?->toDateString(),
+            'lastPhotoOn' => Photos::visible($this)->last()?->taken_on->toDateString(),
             'healthConsent' => $this->healthConsentArray(),
         ];
     }

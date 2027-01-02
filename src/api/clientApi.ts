@@ -3,6 +3,7 @@ import type { DayNeeds } from '@/lib/meal-portions'
 import type { MeasureLog, PlannedExercise, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
 import type { ClosedReason, Message, NewMessage } from '@/lib/messages'
+import { PHOTO_CONSENT_VERSION, type PhotoAlbum, type PhotoView } from '@/lib/photos'
 import type { PerformedSession } from '@/lib/today'
 import type { LastPerformance } from '@/lib/workout'
 
@@ -16,6 +17,8 @@ export interface ClientProgramView {
   client: { name: string }
   coach: { name: string; phone: string | null }
   messagesOpen?: boolean
+  /** Photos d'évolution ouvertes par le coach, client majeur. */
+  photosOffered?: boolean
   sessions: ProgramSession[]
   // Les champs facultatifs sont absents d'un programme gardé hors ligne par une ancienne version.
   startDate?: string | null
@@ -133,4 +136,38 @@ export async function sendMessage(message: NewMessage) {
 
 export async function markMessagesRead(upTo: number) {
   await clientApi.post('/client/messages/read', { upTo })
+}
+
+export async function fetchPhotos() {
+  const { data } = await clientApi.get<PhotoAlbum>('/client/photos')
+  return data
+}
+
+export async function answerPhotoConsent(granted: boolean) {
+  const { data } = await clientApi.post<PhotoAlbum>('/client/photo-consent', {
+    granted,
+    textVersion: PHOTO_CONSENT_VERSION,
+    // Le bouton d'accord reste bloqué tant que la case n'est pas cochée.
+    adultAlone: granted,
+  })
+  return data
+}
+
+export async function uploadPhoto(photo: Blob, takenOn: string, view: PhotoView) {
+  const form = new FormData()
+  form.append('takenOn', takenOn)
+  form.append('view', view)
+  form.append('photo', photo, 'photo.jpg')
+  const { data } = await clientApi.post<PhotoAlbum>('/client/photos', form)
+  return data
+}
+
+export async function fetchPhotoImage(id: number) {
+  const { data } = await clientApi.get<Blob>(`/client/photos/${id}`, { responseType: 'blob' })
+  return data
+}
+
+export async function deletePhoto(id: number) {
+  const { data } = await clientApi.delete<PhotoAlbum>(`/client/photos/${id}`)
+  return data
 }

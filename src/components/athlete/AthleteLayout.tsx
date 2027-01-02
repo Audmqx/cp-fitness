@@ -127,8 +127,8 @@ export function AthleteLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-md items-stretch justify-around px-2">
           {NAV_ITEMS.map(({ to, label, Icon }) => {
-            // Le résumé d'une séance fait partie du parcours.
-            const path = location.pathname === '/entrainement/resume' ? '/entrainement/suivi' : location.pathname
+            // Le résumé d'une séance et les photos font partie du parcours.
+            const path = ['/entrainement/resume', '/entrainement/photos'].includes(location.pathname) ? '/entrainement/suivi' : location.pathname
             const active = to === '/entrainement' ? path === to : path.startsWith(to)
             return (
               <NavLink
