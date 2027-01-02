@@ -73,6 +73,7 @@ export function EndCoachingDialog({ client, onSave, onClose }: EndCoachingDialog
         </div>
         {dates ? (
           <div className="rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm" role="status">
+            <p>Échanges et ajout de photos fermés dès le {photoDate(date)}.</p>
             {dates.health ? <p>Santé, photos et échanges effacés à partir du {photoDate(dates.health)}.</p> : null}
             <p>{dates.health ? 'Le reste de la fiche' : 'Fiche entière'} effacé{dates.health ? '' : 'e'} à partir du {photoDate(dates.account)}.</p>
           </div>
