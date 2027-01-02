@@ -25,7 +25,7 @@ export const IN_PERSON: Offer[] = [
     forWhom: 'Pour progresser avec un coach rien que pour vous.',
     includes: [
       'Déplacement compris à Nice',
-      'Avec les 10 séances : programme personnalisé et espace client',
+      'Avec les 10 séances : programme sur mesure et espace client',
     ],
   },
   {
@@ -36,7 +36,7 @@ export const IN_PERSON: Offer[] = [
     forWhom: 'Pour s’entraîner en couple ou entre amis.',
     includes: [
       'Déplacement compris à Nice',
-      'Avec les 10 séances : programme personnalisé et espace client',
+      'Avec les 10 séances : programme sur mesure et espace client',
     ],
   },
   {
@@ -58,7 +58,7 @@ export const ONLINE: Offer[] = [
     nextMonth: '59 €',
     forWhom: 'Vous savez vous entraîner, mais vous ne savez plus quoi faire.',
     includes: [
-      'Un programme d’un mois créé pour vous après votre bilan',
+      'Un programme d’un mois créé sur mesure après votre bilan',
       'Votre espace client : séances guidées, historique et progression',
       'Aucun renouvellement automatique',
     ],
@@ -87,6 +87,6 @@ export const COMPANY: Offer = {
   pricePrefix: 'À partir de',
   price: '120 €',
   unit: 'l’heure, sur devis',
-  forWhom: 'Pour vos équipes à Nice, jusqu’à 12 personnes, tous niveaux.',
+  forWhom: 'Pour vos équipes, de Cannes aux portes de Monaco, jusqu’à 12 personnes, tous niveaux.',
   includes: ['Dans vos locaux ou à proximité', 'Déplacement compris à Nice', 'Séance unique ou régulière'],
 }

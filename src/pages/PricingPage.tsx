@@ -22,7 +22,7 @@ const COMPANY_HREF = emailHref(
 const GOOD_TO_KNOW = [
   'Prix en euros, TVA non applicable : vous payez le montant affiché.',
   'Le premier mois en ligne coûte plus cher, car il comprend la création de votre programme. Ensuite, je l’adapte.',
-  'Autour de Nice, un supplément de déplacement peut s’ajouter. Il vous est toujours annoncé avant.',
+  'Hors de Nice, un supplément de déplacement peut s’ajouter. Il vous est toujours annoncé avant.',
   'Le coaching en ligne est réservé aux adultes. Les mineurs sont acceptés en personne, en séance individuelle ou à deux, avec l’accord écrit d’un parent et un avis médical favorable.',
   'Avant de commencer, vous répondez à quelques questions de santé, avec votre accord. Un avis médical peut vous être demandé.',
   'Rien ne s’achète sur ce site. Les conditions vous sont remises par écrit avant tout achat : validité des 10 séances, report, arrêt et délai de 14 jours pour changer d’avis.',
@@ -56,15 +56,15 @@ export function PricingPage() {
     <SiteShell>
       <PageHeading title="Offres et tarifs">
         <p>
-          En personne à Nice ou en ligne, tout commence par un bilan offert de 15 à 30 minutes, par téléphone. Je vous conseille
+          En personne de Cannes aux portes de Monaco, ou en ligne, tout commence par un bilan offert de 15 à 30 minutes, par téléphone. Je vous conseille
           ensuite la formule qui vous convient.
         </p>
       </PageHeading>
 
       <section className="site-width py-14 sm:py-20">
-        <h2 className={TITLE}>En personne, à Nice</h2>
+        <h2 className={TITLE}>En personne, de Cannes aux portes de Monaco</h2>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          Chez vous, en extérieur, à votre hôtel, ou dans votre salle si elle accepte les coachs extérieurs.
+          Chez vous, dans votre entreprise, ou dans votre salle si elle accepte les coachs extérieurs. Les petits groupes ont lieu à Nice.
         </p>
         <ul className="mt-8 grid gap-5 lg:grid-cols-3">
           {IN_PERSON.map((offer, index) => (

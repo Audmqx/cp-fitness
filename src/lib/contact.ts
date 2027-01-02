@@ -2,7 +2,8 @@ import { LEGAL_INFO } from './legal-info.ts'
 
 // De quoi trier les demandes et préparer le bilan. Aucune question de santé : elle se pose plus tard, avec accord explicite.
 export const SITUATIONS = ['je débute', 'je m’entraîne déjà, mais je stagne', 'je reprends après une pause']
-export const GOALS = ['prendre du muscle', 'perdre du poids', 'me remettre en forme', 'autre chose, à vous expliquer']
+export const SPORT_GOAL = 'me préparer pour un sport ou une épreuve'
+export const GOALS = ['prendre du muscle', 'perdre du poids', 'me remettre en forme', SPORT_GOAL, 'autre chose, à vous expliquer']
 export const RHYTHMS = ['1', '2', '3', '4 ou plus', 'je ne sais pas encore']
 export const STARTS = ['maintenant', 'dans le mois', 'plus tard']
 export const UNDECIDED = 'Je ne sais pas encore'

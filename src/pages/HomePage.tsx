@@ -6,7 +6,7 @@ import { BilanForm } from '@/components/site/BilanForm'
 import { OfferCard } from '@/components/site/OfferList'
 import { SiteShell } from '@/components/site/SiteShell'
 import { usePublicPage } from '@/hooks/usePublicPage'
-import { EMPTY_REQUEST, goToBilan, SITUATIONS, type BilanRequest } from '@/lib/contact'
+import { EMPTY_REQUEST, goToBilan, SITUATIONS, SPORT_GOAL, type BilanRequest } from '@/lib/contact'
 import { IN_PERSON, ONLINE } from '@/lib/offers'
 import { cn } from '@/lib/utils'
 
@@ -25,30 +25,6 @@ const START_POINTS = [
   },
 ]
 
-const EXERCISES = [
-  {
-    name: 'S’asseoir et se relever d’une chaise',
-    sets: '2 séries de 8 à 10',
-    why: 'Renforcer les cuisses et les fessiers avec un geste de tous les jours.',
-    cue: 'Une chaise stable, calée contre un mur. Descendre en 3 secondes, les pieds à plat.',
-    mistake: 'Se laisser tomber sur la chaise.',
-  },
-  {
-    name: 'Pompes au mur',
-    sets: '2 séries de 8 à 12',
-    why: 'Travailler les pectoraux, les épaules et les triceps sans se mettre en difficulté.',
-    cue: 'Corps droit de la tête aux talons, coudes à environ 45° du buste.',
-    mistake: 'Creuser le bas du dos.',
-  },
-  {
-    name: 'Pont de fessiers au sol',
-    sets: '2 séries de 10 à 12',
-    why: 'Solliciter les fessiers et l’arrière des cuisses.',
-    cue: 'Monter en serrant les fessiers, pause d’une seconde en haut.',
-    mistake: 'Monter trop haut et creuser le bas du dos.',
-  },
-]
-
 // Exemple fictif : 3 séries de 8 à 12 au développé couché haltères.
 const LOAD_STEPS = [
   { load: '12 kg', reps: [10, 9, 8] },
@@ -60,11 +36,18 @@ const LOAD_STEPS = [
 
 const ABOUT = [
   { title: 'Diplôme', text: 'BPJEPS, haltéro-musculation et cours collectifs' },
-  { title: 'Spécialités', text: 'Prise de muscle et transformation physique' },
+  { title: 'Formation complémentaire', text: 'Pilates Reformer, méthode STOTT PILATES®' },
+  { title: 'Spécialités', text: 'Prise de muscle, transformation physique et préparation physique' },
   {
     title: 'Lieux',
-    text: 'Nice et alentours : chez vous, en extérieur, à votre hôtel, en entreprise, ou dans votre salle si elle l’autorise. Et en ligne, partout en France.',
+    text: 'De Cannes aux portes de Monaco : à domicile, en entreprise, ou dans votre salle si elle l’autorise. Et en ligne, partout en France.',
   },
+]
+
+const SPORT_STEPS = [
+  { title: 'Évaluer', text: 'On regarde les exigences de votre sport, votre niveau actuel et la date de votre objectif.' },
+  { title: 'Construire', text: 'Force, puissance, vitesse, endurance, mobilité : on commence par ce qui vous manque le plus.' },
+  { title: 'Arriver prêt', text: 'À l’approche de l’échéance, on réduit la quantité d’entraînement, sans tout arrêter, pour arriver plus frais le jour J.' },
 ]
 
 const CLIENT_AREA = [
@@ -93,7 +76,7 @@ const FAQ = [
   {
     question: 'Où se passent les séances ?',
     answer:
-      'À Nice et dans ses alentours : chez vous, en extérieur, à votre hôtel, ou dans votre salle si elle accepte les coachs extérieurs.',
+      'De Cannes aux portes de Monaco : chez vous, dans votre entreprise, ou dans votre salle si elle accepte les coachs extérieurs. Et en ligne, partout en France, pour les adultes.',
   },
   {
     question: 'Comment se passe le coaching en ligne ?',
@@ -126,8 +109,13 @@ export function HomePage() {
     <SiteShell overNavy>
       <Hero />
       <StartPoint onChoose={(index) => setRequest((current) => ({ ...current, situation: SITUATIONS[index] }))} />
-      <Method />
       <LoadProgress />
+      <SportPreparation
+        onChoose={() => {
+          setRequest((current) => ({ ...current, goal: SPORT_GOAL }))
+          goToBilan()
+        }}
+      />
       <About />
       <Offers
         onChoose={(offer) => {
@@ -154,10 +142,10 @@ function Hero() {
             <span className="block text-balance">Votre programme dans la poche.</span>
           </h1>
           <p className="mt-4 max-w-xl text-lg leading-snug sm:mt-5 sm:text-[19px] sm:leading-relaxed">
-            Je suis Charles Pennone, coach sportif diplômé. Je viens chez vous, en extérieur ou à votre hôtel, ou je vous suis en
-            ligne.
+            Je suis Charles Pennone, coach sportif diplômé. Mon coaching est sur mesure et évolue avec vous : à domicile, en entreprise
+            ou en salle, de Cannes aux portes de Monaco, et en ligne.
           </p>
-          <p className="mt-2 text-sm font-semibold tracking-tight sm:mt-3 sm:text-base">Prise de muscle, perte de poids, remise en forme</p>
+          <p className="mt-2 text-sm font-semibold tracking-tight sm:mt-3 sm:text-base">Prise de muscle, perte de poids, remise en forme, préparation physique</p>
           <div className="mt-4 sm:mt-7">
             <a href="#bilan" className="bouton-elan w-full sm:w-auto">
               Demander mon bilan offert
@@ -209,65 +197,21 @@ function StartPoint({ onChoose }: { onChoose: (index: number) => void }) {
   )
 }
 
-function Method() {
-  const [all, setAll] = useState(false)
-  return (
-    <section id="methode" className={cn(SECTION, 'bg-muted')}>
-      <div className="site-width">
-        <Title>Chaque exercice a une raison</Title>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          Un programme, ce n’est pas une liste d’exercices. Voici comment je vous les explique, avec trois exercices pour débuter.
-          Avant de commencer, 5 minutes d’échauffement (marche sur place, puis quelques répétitions faciles), puis environ une minute de repos entre les séries.
-        </p>
-        <ul className="mt-10 border-t-2 border-foreground">
-          {EXERCISES.map((exercise, index) => (
-            <li
-              key={exercise.name}
-              className={cn('grid gap-3 border-b py-6 lg:grid-cols-[1.1fr_1fr_1fr_1fr] lg:gap-7', index > 0 && !all && 'max-lg:hidden')}
-            >
-              <div>
-                <h3 className="text-xl leading-snug font-bold">{exercise.name}</h3>
-                <p className="mt-1 text-muted-foreground">{exercise.sets}</p>
-              </div>
-              {[
-                ['Pourquoi', exercise.why],
-                ['Le repère', exercise.cue],
-                ['L’erreur fréquente', exercise.mistake],
-              ].map(([title, text]) => (
-                <dl key={title} className="text-base">
-                  <dt className="font-bold">{title}</dt>
-                  <dd className="text-muted-foreground">{text}</dd>
-                </dl>
-              ))}
-            </li>
-          ))}
-        </ul>
-        {all ? null : (
-          <button type="button" className="bouton-trait mt-6 lg:hidden" onClick={() => setAll(true)}>
-            Voir deux autres exercices
-          </button>
-        )}
-        <p className="mt-6 max-w-3xl text-base text-muted-foreground">
-          Exemple général pour un adulte en bonne santé. En cas de maladie, de traitement, de grossesse, d’accouchement récent, de
-          blessure ou d’opération récente, demandez d’abord l’avis de votre médecin. Une douleur ou une gêne : arrêtez l’exercice,
-          et consultez un médecin si elle revient ou empire. Une douleur dans la poitrine, un malaise, un vertige ou un
-          essoufflement inhabituel : arrêtez la séance et consultez un médecin sans attendre.
-        </p>
-      </div>
-    </section>
-  )
-}
-
 function LoadProgress() {
   return (
-    <section className="bg-[linear-gradient(var(--muted)_50%,var(--background)_50%)]">
+    <section id="methode" className="bg-[linear-gradient(var(--background)_50%,var(--muted)_50%)]">
       <div className="nuit pente bg-background py-20 sm:py-32">
         <div className="site-width grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end lg:gap-16">
           <div>
-            <Title>On augmente la charge au bon moment</Title>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Quand les trois séries atteignent 12 répétitions propres, sans douleur, on passe au poids suivant. Si vous tombez
-              sous 8, on revient au poids précédent, le temps de consolider.
+            <Title>Ma méthode : une progression qui se mesure</Title>
+            <p className="mt-4 text-lg">
+              Pour progresser, votre corps a besoin d’un effort qui augmente peu à peu. C’est la surcharge progressive, et je la
+              décide sur des chiffres, pas au hasard : d’abord plus de répétitions, puis plus de poids.
+            </p>
+            <p className="mt-3 text-lg text-muted-foreground">
+              Chaque série est notée : le poids et les répétitions. Dans cet exemple, quand les trois séries atteignent 12
+              répétitions propres, sans douleur, on passe au poids suivant. Si vous tombez sous 8, on revient au poids précédent, le
+              temps de consolider. En cas de douleur, arrêtez l’exercice et prévenez-moi.
             </p>
           </div>
           <div>
@@ -300,13 +244,39 @@ function LoadProgress() {
   )
 }
 
+function SportPreparation({ onChoose }: { onChoose: () => void }) {
+  return (
+    <section id="preparation-physique" className={cn(SECTION, 'bg-muted')}>
+      <div className="site-width">
+        <Title>Préparation physique pour votre sport</Title>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+          Vous pratiquez un sport, ou vous préparez une course ou une épreuve ? On travaille les qualités dont vous avez besoin, en
+          tenant compte de vos entraînements et de votre calendrier. Je m’occupe de votre condition physique ; la technique de votre
+          sport reste à votre entraîneur.
+        </p>
+        <Columns items={SPORT_STEPS} className="lg:grid-cols-3" ordered />
+        <button type="button" className="bouton-trait mt-9" onClick={onChoose}>
+          Parler de mon objectif sportif
+        </button>
+      </div>
+    </section>
+  )
+}
+
 function About() {
   return (
     <section className={SECTION}>
       <div className="site-width grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
-        <h2 className="titre text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.14] text-pretty">
-          Je m’appelle Charles. Mon travail, c’est de vous apprendre à bien vous entraîner, et d’ajuster le programme à votre vie.
-        </h2>
+        <div>
+          <h2 className="titre text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.14] text-pretty">
+            Je m’appelle Charles. Mon coaching est fait sur mesure, et il évolue avec vous.
+          </h2>
+          <p className="mt-6 max-w-xl text-lg text-muted-foreground">
+            Votre niveau, votre emploi du temps, votre matériel, vos contraintes : je pars de vous, pas d’un programme tout fait.
+            Et quand votre vie change, un nouvel horaire, une période chargée, un nouvel objectif, j’adapte la suite : au fil des
+            séances ou du suivi, ou au mois suivant avec le programme seul.
+          </p>
+        </div>
         <dl className="flex flex-col gap-4">
           {ABOUT.map(({ title, text }) => (
             <div key={title} className="border-l-4 border-primary pl-4">
@@ -315,13 +285,14 @@ function About() {
             </div>
           ))}
         </dl>
+        <p className="text-sm text-muted-foreground lg:col-start-2 lg:-mt-14">STOTT PILATES® est une marque déposée de Merrithew Corporation.</p>
       </div>
     </section>
   )
 }
 
 const PLACES = [
-  { id: 'nice', label: 'À Nice', offers: IN_PERSON },
+  { id: 'nice', label: 'En personne', offers: IN_PERSON },
   { id: 'en-ligne', label: 'En ligne', offers: ONLINE },
 ]
 
@@ -355,7 +326,7 @@ function Offers({ onChoose }: { onChoose: (offer: string) => void }) {
           ))}
         </ul>
         <p className="mt-7 max-w-3xl text-base text-muted-foreground">
-          Prix en euros, TVA non applicable. Autour de Nice, un supplément de déplacement est possible, toujours annoncé avant.
+          Prix en euros, TVA non applicable. Hors de Nice, un supplément de déplacement est possible, toujours annoncé avant.
           Rien ne s’achète sur ce site : les conditions vous sont remises par écrit avant tout achat.
         </p>
         <Link to="/tarifs" className="mt-2 inline-flex min-h-11 items-center font-bold underline underline-offset-4">
