@@ -64,7 +64,7 @@ export const ONLINE: Offer[] = [
     title: 'Programme avec suivi',
     price: '199 €',
     unit: 'par mois, jusqu’à votre demande d’arrêt',
-    secondPrice: 'Ou 3 mois payés en une fois : 537 €, soit 179 € par mois et 60 € d’économie',
+    secondPrice: 'Ou 3 mois payés en une fois : 507 €, soit 169 € par mois et 90 € d’économie',
     forWhom: 'Vous débutez, ou vous voulez être corrigé et encouragé.',
     includes: [
       'Le même programme et le même espace client',
