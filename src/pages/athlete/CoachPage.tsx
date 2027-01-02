@@ -12,7 +12,7 @@ import { getCachedProgram } from '@/db/local'
 import type { QueuedMessage } from '@/db/messages'
 import { useDraft } from '@/hooks/useDraft'
 import { useQueuedMessages } from '@/hooks/useQueuedMessages'
-import type { ClosedReason } from '@/lib/messages'
+import { latestExchangeFirst, type ClosedReason } from '@/lib/messages'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 import { useMessages } from '@/stores/useMessages'
 
@@ -116,10 +116,10 @@ export function CoachPage() {
 
           {failed ? <LoadError message="Vos échanges n’ont pas pu se charger." onRetry={() => void load()} /> : null}
 
-          {/* Le plus récent en haut, sous la question. */}
+          {/* L’échange le plus récent en haut ; chaque réponse sous sa question. */}
           <ul className="flex flex-col gap-3" aria-label="Échanges avec votre coach">
             {[...waiting].reverse().map(waitingItem)}
-            {[...(thread?.messages ?? [])].reverse().map((message) => (
+            {latestExchangeFirst(thread?.messages ?? []).map((message) => (
               <MessageItem key={message.id} mine={!message.fromCoach} author="Charles" date={message.createdAt} message={message} />
             ))}
           </ul>
