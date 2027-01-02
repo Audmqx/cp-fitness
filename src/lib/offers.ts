@@ -6,10 +6,8 @@ export interface Offer {
   price: string
   /** Ce que couvre le prix : durée, nombre de personnes, mois. */
   unit: string
-  /** Second prix, toujours montré avec le premier. */
+  /** Second prix ou précision sur le prix, toujours montré avec le premier. */
   secondPrice?: string
-  /** Programmes en ligne : prix des mois suivants, aussi affiché sur l'accueil. */
-  nextMonth?: string
   forWhom: string
   includes: string[]
   /** Limite de l'offre, montrée avec un tiret et non une coche. */
@@ -52,32 +50,28 @@ export const IN_PERSON: Offer[] = [
 export const ONLINE: Offer[] = [
   {
     title: 'Programme seul',
-    price: '119 €',
-    unit: 'le premier mois',
-    secondPrice: 'Puis 59 € par mois si vous continuez',
-    nextMonth: '59 €',
+    price: '129 €',
+    unit: 'par mois',
+    secondPrice: 'Le même prix chaque mois, sans renouvellement automatique',
     forWhom: 'Vous savez vous entraîner, mais vous ne savez plus quoi faire.',
     includes: [
-      'Un programme d’un mois créé sur mesure après votre bilan',
+      'Un programme sur mesure créé après votre bilan, puis adapté chaque mois si vous continuez',
       'Votre espace client : séances guidées, historique et progression',
-      'Aucun renouvellement automatique',
     ],
     notIncluded: 'Vous vous entraînez seul, sans suivi entre les séances',
   },
   {
     title: 'Programme avec suivi',
-    price: '169 €',
-    unit: 'le premier mois',
-    secondPrice: 'Puis 119 € par mois, jusqu’à votre demande d’arrêt',
-    nextMonth: '119 €',
+    price: '199 €',
+    unit: 'par mois, jusqu’à votre demande d’arrêt',
+    secondPrice: 'Ou 3 mois payés en une fois : 537 €, soit 179 € par mois et 60 € d’économie',
     forWhom: 'Vous débutez, ou vous voulez être corrigé et encouragé.',
     includes: [
       'Le même programme et le même espace client',
-      'Un appel de 15 minutes chaque semaine',
-      'Jusqu’à 2 vidéos courtes corrigées par semaine',
-      'Des échanges sur WhatsApp ou par e-mail, avec une réponse par jour ouvré',
+      'Je réponds à vos questions et je corrige vos vidéos sur WhatsApp, 5 jours sur 7',
       'Un bilan en fin de mois',
-      'Arrêt par simple e-mail, à la fin du mois payé',
+      'Au mois : la formule continue chaque mois ; vous l’arrêtez par simple e-mail, avant la fin du mois payé',
+      'Par 3 mois : elle s’arrête toute seule, sans renouvellement automatique',
     ],
   },
 ]

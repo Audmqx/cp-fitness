@@ -81,7 +81,7 @@ const FAQ = [
   {
     question: 'Comment se passe le coaching en ligne ?',
     answer:
-      'Après votre bilan, je crée votre programme et vous le retrouvez dans votre espace client, sur votre téléphone. Vous le suivez seul, ou avec le suivi : un appel chaque semaine, la correction de vos vidéos et un bilan en fin de mois. Le coaching en ligne est réservé aux adultes.',
+      'Après votre bilan, je crée votre programme et vous le retrouvez dans votre espace client, sur votre téléphone. Vous le suivez seul, ou avec le suivi : mes réponses et la correction de vos vidéos sur WhatsApp, 5 jours sur 7, et un bilan en fin de mois. Le coaching en ligne est réservé aux adultes.',
   },
   {
     question: 'Acceptez-vous les moins de 18 ans ?',

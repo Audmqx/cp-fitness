@@ -11,6 +11,10 @@ test('le prix par séance affiché correspond au carnet de 10', () => {
   assert.equal(group[0] / 10, group[1])
 })
 
-test('le prix des mois suivants est le même sur l’accueil et sur la page des tarifs', () => {
-  for (const offer of ONLINE) assert.ok(offer.nextMonth && offer.secondPrice?.includes(offer.nextMonth))
+test('le prix par mois affiché correspond à la formule de 3 mois, moins chère que le mois seul', () => {
+  const followUp = ONLINE[1]
+  const [total, perMonth, saving] = euros(followUp.secondPrice ?? '')
+  assert.equal(total + saving, euros(followUp.price)[0] * 3)
+  assert.equal(total / 3, perMonth)
+  assert.ok(perMonth < euros(followUp.price)[0])
 })
