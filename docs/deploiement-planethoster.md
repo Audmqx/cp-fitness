@@ -9,7 +9,7 @@ et dans les secrets GitHub.
   sur le serveur : tout est construit par GitHub Actions.
 - Un seul domaine pour le site et l'API. `~/public_html` est un lien vers `~/cp-coaching-app/public`.
 - Le site construit par Vite est copié dans `backend/public/`. `backend/routes/web.php` sert `index.html` pour toutes
-  les adresses hors `/api` et `/up`.
+  les adresses, sauf celles qui commencent par `api` ou `up` (une future page `/upload` ne marcherait donc pas).
 
 ## Mise en ligne
 
@@ -23,7 +23,7 @@ du dépôt restent sur le serveur tant qu'ils ne sont pas supprimés à la main.
 
 `~/cp-coaching-app/.env` a été créé une fois à la main. Noms attendus : voir `backend/.env.example`. À garder en
 production : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `DB_CONNECTION=pgsql`, `CORS_ALLOWED_ORIGINS`,
-`FRONTEND_URL`, `FRONTEND_WORKOUT_URL`, `MAIL_*`. Ne jamais changer `APP_KEY` : elle déchiffre les photos des clients.
+`FRONTEND_URL`, `FRONTEND_WORKOUT_URL`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=file`, `MAIL_*`. Ne jamais changer `APP_KEY` : elle déchiffre les photos des clients.
 
 ## Retour arrière
 
