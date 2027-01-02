@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Services\PasswordResetLinks;
 use App\Services\SecurityAlerts;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
@@ -38,21 +37,5 @@ class AccountController extends Controller
         }
 
         return response()->json($coach);
-    }
-
-    public function uploadLogo(Request $request)
-    {
-        $request->validate([
-            'logo' => ['required', 'image', 'max:2048'],
-        ]);
-
-        $coach = $request->user();
-        $path = $request->file('logo')->store('logos', 'public');
-        if ($coach->logo_path) {
-            Storage::disk('public')->delete($coach->logo_path);
-        }
-        $coach->update(['logo_path' => $path]);
-
-        return response()->json(['logoUrl' => Storage::disk('public')->url($path)]);
     }
 }

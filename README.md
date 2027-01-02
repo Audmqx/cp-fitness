@@ -1,32 +1,20 @@
-# React + TypeScript + Vite
+# CP Coaching
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Site de Charles Pennone, coach sportif à Nice : page vitrine, espace client et espace coach.
+En ligne sur https://cp-coaching.fr.
 
-Currently, two official plugins are available:
+- `src/` : site et espaces (React, Vite, TypeScript, Tailwind).
+- `backend/` : API (Laravel, PHP 8.4).
+- `docs/api-contract.md` : contrat entre les deux.
+- `docs/deploiement-planethoster.md` : hébergement et mise en ligne.
+- `CLAUDE.md` : consignes de travail.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Lancer en local
 
-## React Compiler
+- Site : `npm ci && npm run dev` (port 5173, adresse de l'API dans `.env`, voir `.env.example`).
+- API : `cd backend && composer install && cp .env.example .env && php artisan key:generate && touch database/database.sqlite && php artisan migrate --seed && php artisan serve`.
+  Les réglages d'exemple créent une base SQLite et un compte coach local (`COACH_SEED_EMAIL`, `COACH_SEED_PASSWORD`).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Vérifier
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm run lint && npm test && npm run build`, puis `php vendor/bin/phpunit` depuis `backend/`.

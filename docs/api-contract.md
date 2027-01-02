@@ -134,7 +134,6 @@ Auth coach (guard `sanctum`, ability `coach`):
 - `PUT /api/coach/account/password` `{currentPassword,password}` → 204 ; 12 caractères minimum, 5 demandes par minute et 20 par heure (communes avec `PUT /account`), déconnecte les autres appareils et annule un lien « mot de passe oublié » en attente
 - `POST /api/coach/forgot-password` `{email}` → 204 dans tous les cas (par adresse IP : 5 demandes par minute, 20 par heure ; 5 e-mails par heure et par compte, au-delà rien n'est envoyé) ; envoie un lien `/admin/nouveau-mot-de-passe/{token}` valable 60 minutes si le compte existe
 - `POST /api/coach/reset-password` `{token,password}` → `{token}` ; 12 caractères minimum, 422 si le lien est expiré ou déjà utilisé ; déconnecte tous les appareils
-- `POST /api/coach/account/logo` (multipart) → `{logoUrl}`
 
 Auth client (guard `sanctum`, ability `client`):
 - `POST /api/client/activate` `{token,password}` → `{token,clientId}` (première connexion via lien d'invitation) ; 422 si le lien a plus de 14 jours ou a déjà servi ; déconnecte les autres appareils

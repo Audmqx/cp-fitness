@@ -28,7 +28,6 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
 
     Route::put('/account', [CoachAccountController::class, 'update'])->middleware('throttle:current-password');
     Route::put('/account/password', [CoachPasswordController::class, 'update'])->middleware('throttle:current-password');
-    Route::post('/account/logo', [CoachAccountController::class, 'uploadLogo']);
 
     Route::get('/clients', [CoachClientController::class, 'index']);
     Route::post('/clients', [CoachClientController::class, 'store']);
