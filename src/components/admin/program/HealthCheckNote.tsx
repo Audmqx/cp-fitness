@@ -18,7 +18,7 @@ export function HealthCheckNote({ consent: { status, check, checkedOn }, ageKnow
     return (
       <p className="rounded-xl border border-primary/40 bg-accent px-4 py-3 text-sm">
         {ageKnown
-          ? 'Questionnaire de santé non fait : ce client a refusé l’accord santé. Avant la première séance, donnez-lui le questionnaire sur papier, qu’il garde, ou demandez-lui de vous montrer un avis médical favorable. Ne notez rien sur sa santé.'
+          ? 'Questionnaire de santé non fait : ce client a refusé l’accord santé. Avant la première séance, puis une fois par an, donnez-lui le questionnaire sur papier, qu’il garde, ou demandez-lui de vous montrer un avis médical favorable. Si un avis est demandé, pas de séance avant de l’avoir vu. Ne notez rien sur sa santé.'
           : 'Âge manquant : le questionnaire de santé ne lui est pas proposé. Ajoutez son âge dans « Profil ».'}
       </p>
     )
@@ -62,9 +62,9 @@ export function HealthCheckNote({ consent: { status, check, checkedOn }, ageKnow
     <section className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-accent px-4 py-3 text-sm">
       <h2 className="font-semibold">Avis médical à voir avant la prochaine séance</h2>
       <p>
-        Questionnaire rempli le {date}. Pas de séance ni de test en attendant. Ne demandez pas quelle réponse a compté. Regardez l’avis en personne
-        ou en appel vidéo, sans copie ni photo. S’il fixe des limites, notez seulement ce qui change pour ses exercices dans « Bilan de départ ».
-        S’il est défavorable ou pas clair, ne commencez pas : le client revoit son médecin.
+        Questionnaire rempli le {date}. Pas de séance ni de test en attendant. Regardez l’avis en personne ou en appel vidéo, sans copie ni
+        photo, et ne demandez pas quelle réponse a compté. Limites fixées par le médecin : notez-les dans « Bilan de départ ». Avis
+        défavorable ou pas clair : le client revoit son médecin.
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <Button className="h-11" disabled={saving} onClick={noteSeen}>

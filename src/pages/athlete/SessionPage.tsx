@@ -425,7 +425,7 @@ export function SessionPage() {
                 startSession()
               }}
             >
-              Mon médecin est d’accord, commencer
+              J’ai montré l’avis à Charles, commencer
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -43,7 +43,7 @@ Seulement si les données sont abîmées : tout ce qui a été écrit depuis la 
    `pg_restore --no-owner --no-privileges --single-transaction -h HÔTE -U UTILISATEUR -d BASE storage/backups/base-DATE.dump`
    (valeurs du `.env`).
 4. Remettre en ligne le code de la même date, ou `php artisan migrate --force` avec le code actuel.
-5. Avant de rouvrir, refaire ce que la copie a fait revenir : clients supprimés, accords santé ou photos retirés depuis sa date.
+5. Avant de rouvrir, en SSH avec `php artisan tinker`, refaire ce que la copie a fait revenir : clients supprimés, accords santé ou photos retirés depuis sa date.
    Les comparer avec la copie de l'étape 2. Les photos supprimées depuis ne reviennent pas.
 6. `php artisan cache:clear`, puis `php artisan up`. Le ménage repart à la première visite et efface ce dont le délai est passé.
 

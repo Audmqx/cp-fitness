@@ -36,7 +36,13 @@ export function HealthCheckPage() {
     } catch (error) {
       // Déjà reçu malgré une coupure : afficher ce que sait le serveur.
       if (axios.isAxiosError(error) && error.response?.status === 409) {
-        await load().catch(() => undefined)
+        try {
+          await load()
+          setAgain(false)
+          setAnswers([])
+        } catch {
+          toast.error(CONNECTION_ERROR)
+        }
         return
       }
       toast.error(axios.isAxiosError(error) && !error.response ? CONNECTION_ERROR : 'Réponse non enregistrée. Réessayez.')

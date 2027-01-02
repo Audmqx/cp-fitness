@@ -78,7 +78,7 @@ export function PrivacyPage() {
         </p>
         <p>
           Vous pouvez refuser ou retirer votre consentement à tout moment dans votre espace client, page « Mes données
-          de santé », ou par simple message. Ces données sont alors effacées de votre espace (et sous 30 jours des copies de sécurité), ainsi que vos photos d’évolution, vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
+          de santé », ou par simple message. Ces données sont alors effacées de votre espace (et après 30 jours environ des copies de sécurité), ainsi que vos photos d’évolution, vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
           Si le texte de l’accord change, la question vous est posée de nouveau. La date de vos réponses est conservée
           comme preuve, tant que votre compte existe. Selon les
           informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour

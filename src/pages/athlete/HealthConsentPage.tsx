@@ -7,10 +7,10 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (résultat du questionnaire de santé, antécédents, traitements, douleurs, posture, allergies et aliments à éviter, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, votre semaine type) seront effacées de votre espace, sans retour possible, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Les copies de sécurité sont effacées sous 30 jours. Continuer ?'
+  'Vos données de santé déjà enregistrées (résultat du questionnaire de santé, antécédents, traitements, douleurs, posture, allergies et aliments à éviter, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, votre semaine type) seront effacées de votre espace, sans retour possible, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Les copies de sécurité sont effacées après 30 jours environ. Continuer ?'
 
 const REFUSE_WARNING =
-  'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que vos photos d’évolution, vos échanges écrits avec lui, les commentaires et les notes de vos séances. Les copies de sécurité sont effacées sous 30 jours. Confirmer votre refus ?'
+  'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que vos photos d’évolution, vos échanges écrits avec lui, les commentaires et les notes de vos séances. Les copies de sécurité sont effacées après 30 jours environ. Confirmer votre refus ?'
 
 const DETAILS = [
   {
