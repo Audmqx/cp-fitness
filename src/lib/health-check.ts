@@ -3,7 +3,10 @@ export interface HealthQuestion {
   help?: string
 }
 
-/** Questions du questionnaire de santé officiel pour les sportifs adultes (QS-SPORT, Cerfa 15699*01), même sens. */
+/**
+ * Inspiré du questionnaire officiel des sportifs adultes (QS-SPORT, Cerfa 15699*01). Question 9 élargie aux maladies
+ * déjà suivies : l'officiel vise surtout des sportifs déjà licenciés.
+ */
 export const HEALTH_QUESTIONS: { title: string; questions: HealthQuestion[] }[] = [
   {
     title: 'Ces 12 derniers mois',
@@ -20,13 +23,13 @@ export const HEALTH_QUESTIONS: { title: string; questions: HealthQuestion[] }[] 
     title: 'Aujourd’hui',
     questions: [
       {
-        text: 'Ressentez-vous une douleur, un manque de force ou une raideur à la suite d’un problème osseux, articulaire ou musculaire ?',
+        text: 'Ressentez-vous encore une douleur, un manque de force ou une raideur à la suite d’un problème osseux, articulaire ou musculaire ?',
         help: 'Fracture, entorse, luxation, déchirure, tendinite… survenue ces 12 derniers mois.',
       },
       { text: 'Votre pratique sportive est-elle interrompue pour des raisons de santé ?' },
       {
-        text: 'Pensez-vous avoir besoin d’un avis médical pour faire du sport ?',
-        help: 'Répondez oui en cas de grossesse, d’accouchement récent, de maladie suivie ou si un médecin vous a déjà déconseillé un effort.',
+        text: 'Êtes-vous suivi pour une maladie, enceinte, ou pensez-vous avoir besoin d’un avis médical pour faire du sport ?',
+        help: 'Par exemple : cœur, tension, diabète, poumons, épilepsie, accouchement ou opération récents. Répondez oui aussi si un médecin vous a déjà déconseillé un effort.',
       },
     ],
   },

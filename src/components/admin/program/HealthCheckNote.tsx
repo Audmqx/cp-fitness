@@ -7,12 +7,22 @@ import { photoDate } from '@/lib/photos'
 
 interface HealthCheckNoteProps {
   consent: HealthConsent
+  ageKnown: boolean
   onSave: (payload: HealthCheckUpdate, message?: string) => Promise<unknown>
 }
 
 /** Résultat du questionnaire de santé. Les réponses ne sont jamais connues ici. */
-export function HealthCheckNote({ consent: { check, checkedOn }, onSave }: HealthCheckNoteProps) {
+export function HealthCheckNote({ consent: { status, check, checkedOn }, ageKnown, onSave }: HealthCheckNoteProps) {
   const [saving, setSaving] = useState(false)
+  if (!ageKnown || status === 'refused') {
+    return (
+      <p className="rounded-xl border border-primary/40 bg-accent px-4 py-3 text-sm">
+        {ageKnown
+          ? 'Questionnaire de santé non fait : ce client a refusé l’accord santé. Avant la première séance, donnez-lui le questionnaire sur papier, qu’il garde, ou demandez-lui de vous montrer un avis médical favorable. Ne notez rien sur sa santé.'
+          : 'Âge manquant : le questionnaire de santé ne lui est pas proposé. Ajoutez son âge dans « Profil ».'}
+      </p>
+    )
+  }
   if (!check || check === 'todo' || !checkedOn) return null
 
   async function save(healthCheck: 'seen' | null, message: string) {
@@ -24,6 +34,11 @@ export function HealthCheckNote({ consent: { check, checkedOn }, onSave }: Healt
     } finally {
       setSaving(false)
     }
+  }
+
+  function noteSeen() {
+    if (!window.confirm('Vous avez vu un avis médical favorable pour ce client ? Il pourra faire ses séances.')) return
+    void save('seen', 'Avis médical noté comme vu.')
   }
 
   function askAgain() {
@@ -45,13 +60,14 @@ export function HealthCheckNote({ consent: { check, checkedOn }, onSave }: Healt
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-accent px-4 py-3 text-sm">
-      <h2 className="font-semibold">Avis médical à voir avant la première séance</h2>
+      <h2 className="font-semibold">Avis médical à voir avant la prochaine séance</h2>
       <p>
-        Questionnaire rempli le {date}. Ne demandez pas quelle réponse a compté. Regardez l’avis du médecin, rendez-le, et notez seulement ce qui change
-        pour ses exercices dans « Bilan de départ ».
+        Questionnaire rempli le {date}. Pas de séance ni de test en attendant. Ne demandez pas quelle réponse a compté. Regardez l’avis en personne
+        ou en appel vidéo, sans copie ni photo. S’il fixe des limites, notez seulement ce qui change pour ses exercices dans « Bilan de départ ».
+        S’il est défavorable ou pas clair, ne commencez pas : le client revoit son médecin.
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        <Button className="h-11" disabled={saving} onClick={() => void save('seen', 'Avis médical noté comme vu.')}>
+        <Button className="h-11" disabled={saving} onClick={noteSeen}>
           J’ai vu un avis favorable
         </Button>
         <Button variant="link" className="h-11 px-0" disabled={saving} onClick={askAgain}>

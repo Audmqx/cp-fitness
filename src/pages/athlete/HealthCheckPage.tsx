@@ -22,6 +22,7 @@ export function HealthCheckPage() {
   const [sending, setSending] = useState(false)
   const result = healthResult(answers)
   const check = consent?.check
+  const load = useHealthConsent((state) => state.load)
   let position = 0
 
   async function handleSend() {
@@ -33,6 +34,11 @@ export function HealthCheckPage() {
       setAnswers([])
       window.scrollTo(0, 0)
     } catch (error) {
+      // Déjà reçu malgré une coupure : afficher ce que sait le serveur.
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        await load().catch(() => undefined)
+        return
+      }
       toast.error(axios.isAxiosError(error) && !error.response ? CONNECTION_ERROR : 'Réponse non enregistrée. Réessayez.')
     } finally {
       setSending(false)
@@ -56,16 +62,18 @@ export function HealthCheckPage() {
   if (check !== 'todo' && !again) {
     return (
       <div className="mx-auto flex max-w-md flex-col gap-4" role="status">
-        <h1 className="titre text-2xl">{check === 'medical' ? 'Un avis médical avant de commencer' : 'Merci, c’est noté'}</h1>
+        <h1 className="titre text-2xl">{check === 'medical' ? 'Un avis médical avant vos séances' : 'Merci, c’est noté'}</h1>
         {check === 'medical' ? (
           <>
             <p className="text-sm leading-relaxed">
-              Une de vos réponses demande l’avis de votre médecin avant de commencer vos séances. C’est une précaution courante.
+              Une de vos réponses demande l’avis de votre médecin. En attendant, ne faites pas vos séances. Le plus souvent, c’est une simple
+              vérification. Si vous avez eu récemment une douleur dans la poitrine, un malaise, une perte de connaissance ou un essoufflement
+              inhabituel, voyez un médecin sans attendre.
             </p>
             <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed">
               <li>Demandez à votre médecin si vous pouvez suivre un programme de renforcement musculaire et de cardio.</li>
-              <li>Montrez son avis à Charles. Il vous le rend, sans le copier.</li>
-              <li>Charles le note, adapte vos séances si besoin, et vous commencez.</li>
+              <li>Montrez son avis à Charles, en personne ou en appel vidéo. Il ne le garde pas. N’envoyez pas de photo.</li>
+              <li>Charles le note, adapte vos séances si besoin, et vous vous entraînez.</li>
             </ol>
             <p className="text-sm leading-relaxed text-muted-foreground">
               Vous vous êtes trompé de réponse ? Dites-le à Charles, il peut vous reposer les questions.
@@ -73,7 +81,7 @@ export function HealthCheckPage() {
           </>
         ) : (
           <p className="text-sm leading-relaxed">
-            {check === 'seen' ? 'Charles a vu l’avis de votre médecin.' : 'Vous avez répondu non à toutes les questions.'} Vous pouvez suivre vos séances. Ces questions reviennent une fois par an.
+            {check === 'seen' ? 'Charles a vu l’avis de votre médecin.' : 'Vous avez répondu non à toutes les questions.'} Ces questions reviennent une fois par an. Elles ne remplacent pas un avis médical : en cas de doute, parlez-en à votre médecin.
           </p>
         )}
         <Button asChild className="h-12">
@@ -94,7 +102,7 @@ export function HealthCheckPage() {
         <h1 className="titre text-2xl">Questions de santé</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {QUESTION_COUNT} questions, une minute. Vos réponses ne sont ni envoyées, ni gardées. Charles sait seulement si le questionnaire est
-          fait et si un avis médical est demandé.
+          fait et si un avis médical est demandé. Si vous quittez cette page avant la fin, il faudra recommencer.
         </p>
       </div>
       {HEALTH_QUESTIONS.map(({ title, questions }) => (
@@ -103,12 +111,12 @@ export function HealthCheckPage() {
           {questions.map(({ text, help }) => {
             const index = position++
             return (
-              <fieldset key={text} className="rounded-xl border border-border/70 px-4 py-3">
+              <fieldset key={text} aria-describedby={help ? `help-${index}` : undefined} className="rounded-xl border border-border/70 px-4 py-3">
                 <legend className="sr-only">{text}</legend>
                 <p className="text-sm leading-relaxed" aria-hidden>
                   {text}
                 </p>
-                {help ? <p className="mt-1 text-sm text-muted-foreground">{help}</p> : null}
+                {help ? <p id={`help-${index}`} className="mt-1 text-sm text-muted-foreground">{help}</p> : null}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {ANSWERS.map(({ label, value }) => (
                     <label

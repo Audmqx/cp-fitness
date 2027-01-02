@@ -34,15 +34,18 @@ Remettre en ligne un commit antérieur. Les migrations ne reviennent pas en arri
 
 ### Remettre une copie de la base
 
-Seulement si les données sont abîmées : tout ce qui a été écrit depuis la copie est perdu. En SSH, dans `~/cp-coaching-app` :
+Seulement si les données sont abîmées : tout ce qui a été écrit depuis la copie est perdu.
 
-1. `php artisan down`, puis une copie de l'état actuel (`bash -s < backup-database.sh`).
-2. `pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction -h HÔTE -U UTILISATEUR -d BASE storage/backups/base-DATE.dump`
+1. Sur le serveur, dans `~/cp-coaching-app` : `php artisan down`.
+2. Depuis l'ordinateur, à la racine du dépôt, copier l'état actuel (le script n'est pas sur le serveur) :
+   `ssh -p PORT COMPTE@SERVEUR 'bash -s' < scripts/backup-database.sh`. Ne pas continuer sans « Copie de la base faite et relue ».
+3. Sur le serveur : `php artisan db:wipe --force`, qui vide la base, tables ajoutées depuis comprises, puis
+   `pg_restore --no-owner --no-privileges --single-transaction -h HÔTE -U UTILISATEUR -d BASE storage/backups/base-DATE.dump`
    (valeurs du `.env`).
-3. Remettre en ligne le code de la même date, ou `php artisan migrate --force` avec le code actuel.
-4. `php artisan cache:clear`, puis `php artisan up`. Le ménage repart à la première visite : il efface de nouveau ce dont le délai est passé.
-5. Refaire à la main ce que la copie a fait revenir : clients supprimés, accords santé ou photos retirés depuis sa date.
-   Noter ces demandes avant de commencer. Les photos supprimées depuis ne reviennent pas.
+4. Remettre en ligne le code de la même date, ou `php artisan migrate --force` avec le code actuel.
+5. Avant de rouvrir, refaire ce que la copie a fait revenir : clients supprimés, accords santé ou photos retirés depuis sa date.
+   Les comparer avec la copie de l'étape 2. Les photos supprimées depuis ne reviennent pas.
+6. `php artisan cache:clear`, puis `php artisan up`. Le ménage repart à la première visite et efface ce dont le délai est passé.
 
 ## Sauvegardes
 

@@ -83,7 +83,7 @@ export function EndCoachingDialog({ client, onSave, onClose }: EndCoachingDialog
         )}
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button className="h-11 w-full" disabled={!valid || saving} onClick={() => void save()}>
-            {saving ? 'Enregistrement…' : 'Noter la fin'}
+            {saving ? 'Enregistrement…' : 'Confirmer la fin et l’effacement'}
           </Button>
           <Button variant="ghost" className="h-11 w-full" disabled={saving} onClick={onClose}>
             Annuler

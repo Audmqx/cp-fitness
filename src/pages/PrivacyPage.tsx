@@ -78,7 +78,7 @@ export function PrivacyPage() {
         </p>
         <p>
           Vous pouvez refuser ou retirer votre consentement à tout moment dans votre espace client, page « Mes données
-          de santé », ou par simple message. Ces données sont alors effacées, ainsi que vos photos d’évolution, vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
+          de santé », ou par simple message. Ces données sont alors effacées de votre espace (et sous 30 jours des copies de sécurité), ainsi que vos photos d’évolution, vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
           Si le texte de l’accord change, la question vous est posée de nouveau. La date de vos réponses est conservée
           comme preuve, tant que votre compte existe. Selon les
           informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour
@@ -128,8 +128,8 @@ export function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Charles note la date de fin de votre accompagnement, ou de l’appel sans suite. L’effacement est ensuite automatique : il se fait à la première
-          visite du site, par n’importe qui, une fois le délai passé.
+          Charles note la date de fin de votre accompagnement, ou de l’appel sans suite. L’effacement est ensuite automatique. Il se fait lors d’un
+          ménage lancé par les visites du site, une fois par jour au plus : en général dans les jours qui suivent la fin du délai.
         </p>
       </LegalSection>
 

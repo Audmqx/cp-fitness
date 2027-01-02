@@ -109,8 +109,9 @@ class MessageController extends Controller
             ];
         }
 
-        $last = WorkoutSessionLog::whereIn('client_id', $clients->keys())->groupBy('client_id')
+        $last = WorkoutSessionLog::whereIn('client_id', $all->keys())->groupBy('client_id')
             ->selectRaw('client_id, max(performed_at) as last_at')->pluck('last_at', 'client_id');
+        $silent = [];
         foreach ($clients->reject->hasEnded() as $client) {
             if (($end = $this->programEnd($client)) && $end->lte(now('Europe/Paris')->addDays(self::ENDING_DAYS))) {
                 $items[] = $this->clientItem('ending', $client, $end->utc());
@@ -120,18 +121,24 @@ class MessageController extends Controller
             $hasSessions = ($client->program?->data['sessions'] ?? []) !== [];
             if ($hasSessions && $since && $since->lt(now()->subDays(self::SILENT_DAYS))) {
                 $items[] = $this->clientItem('silent', $client, $since);
+                $silent[] = $client->id;
             }
         }
 
-        // Fiche ouverte pour un bilan, puis oubliée : elle doit partir au plus tard 3 mois après l'appel.
         foreach ($all as $client) {
-            if ($client->coaching_ended_on === null && $client->created_at->lt(now()->subDays(self::FORGOTTEN_DAYS))
-                && ($client->program?->data['sessions'] ?? []) === [] && ! isset($last[$client->id])) {
-                $items[] = $this->clientItem('forgotten', $client, $client->created_at);
+            if ($client->healthCheck() === 'medical') {
+                $items[] = $this->clientItem('medical', $client, $client->health_checked_on);
+            }
+
+            // Ouverte il y a longtemps, sans séance récente : sans date de fin, rien ne s'effacerait jamais.
+            $limit = now()->subDays(self::FORGOTTEN_DAYS);
+            $lastSign = isset($last[$client->id]) ? now()->parse($last[$client->id]) : $client->created_at;
+            if ($client->coaching_ended_on === null && $lastSign->lt($limit) && ! in_array($client->id, $silent, true)) {
+                $items[] = $this->clientItem('forgotten', $client, $lastSign);
             }
         }
 
-        $order = array_flip(['discomfort', 'question', 'checkin', 'ending', 'forgotten', 'silent']);
+        $order = array_flip(['discomfort', 'medical', 'question', 'checkin', 'ending', 'forgotten', 'silent']);
         usort($items, fn ($a, $b) => [$order[$a['type']], $a['date']] <=> [$order[$b['type']], $b['date']]);
 
         $open = $all->map(fn (Client $client) => $client->messagingClosed() === null);

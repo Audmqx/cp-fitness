@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Clock, Flag, Play, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { ClientProgramView, WorkoutLogEntry } from '@/api/clientApi'
 import {
   clearSavedProgress,
@@ -70,6 +70,7 @@ export function SessionPage() {
   const [slots, setSlots] = useState<Record<string, SetSlot[]>>({})
   const [drafts, setDrafts] = useState<Record<string, SetDraft>>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [doctorOpen, setDoctorOpen] = useState(false)
   const [answers, setAnswers] = useState(EMPTY_SUMMARY)
   // Sans accord sur les données de santé, aucune douleur n'est gardée ni envoyée.
   const summary = useMemo(() => (healthRefused ? { ...answers, painPresent: null, painZone: '' } : answers), [answers, healthRefused])
@@ -399,12 +400,36 @@ export function SessionPage() {
           performed={performed}
           today={today}
           resuming={resumeRecord !== null}
-          waitingDoctor={check === 'medical'}
+          healthFirst={check === 'medical' || check === 'todo'}
           position={position ? positionText(position) : null}
           canAsk={program.messagesOpen === true && consent === 'granted'}
-          onStart={startSession}
+          onStart={() => (check === 'medical' ? setDoctorOpen(true) : startSession())}
         />
       ) : null}
+
+      <Dialog open={doctorOpen} onOpenChange={setDoctorOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Votre avis médical est attendu</DialogTitle>
+            <DialogDescription>Attendez l’accord de votre médecin avant de vous entraîner. Vous l’avez déjà ? Montrez-le à Charles.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button className="h-12 w-full" onClick={() => setDoctorOpen(false)}>
+              Revenir
+            </Button>
+            <Button
+              variant="ghost"
+              className="h-11 w-full"
+              onClick={() => {
+                setDoctorOpen(false)
+                startSession()
+              }}
+            >
+              Mon médecin est d’accord, commencer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {phase === 'gate' && !resumeRecord ? (
         <>

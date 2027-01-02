@@ -25,3 +25,8 @@ dev-dist/
 .claude/settings.local.json
 .claude/agent-memory-local/
 CLAUDE.local.md
+
+# Copies de la base : jamais dans ce dépôt public
+backend/storage/backups/
+*.dump
+*.dump.part

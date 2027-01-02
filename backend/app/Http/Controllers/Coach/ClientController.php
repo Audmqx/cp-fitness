@@ -116,8 +116,13 @@ class ClientController extends Controller
             Photos::erase($client);
         }
 
+        // Corrigé en mineur : avis médical dans tous les cas, le questionnaire d'adulte ne compte plus.
+        if ($client->isMinor() && $client->health_check !== null) {
+            $client->noteHealthCheck(null);
+        }
+
         if (array_key_exists('healthCheck', $data)) {
-            $this->updateHealthCheck($client, $data['healthCheck']);
+            $client = $this->updateHealthCheck($client, $data['healthCheck']);
         }
 
         // Un lien déjà envoyé à l'ancienne adresse ne doit plus servir.
@@ -278,12 +283,19 @@ class ClientController extends Controller
         ));
     }
 
-    private function updateHealthCheck(Client $client, ?string $result): void
+    private function updateHealthCheck(Client $client, ?string $result): Client
     {
-        // Jamais « vu » sans avis demandé, ni sans l'accord santé du client.
-        if ($result === null ? $client->healthCheck() !== null : $client->healthCheck() === 'medical') {
-            $client->noteHealthCheck($result);
-        }
+        return DB::transaction(function () use ($client, $result) {
+            // Verrou : le client retire peut-être son accord, ou répond, au même instant.
+            $client = Client::lockForUpdate()->findOrFail($client->id);
+
+            // Jamais « vu » sans avis demandé, ni sans l'accord santé du client.
+            if ($result === null ? $client->healthCheck() !== null : $client->healthCheck() === 'medical') {
+                $client->noteHealthCheck($result);
+            }
+
+            return $client;
+        });
     }
 
     private function file(Client $client): array

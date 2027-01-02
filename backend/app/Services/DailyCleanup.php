@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Message;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
@@ -26,6 +27,7 @@ class DailyCleanup
     {
         rescue(fn () => Retention::clean());
         rescue(fn () => Photos::clean());
+        rescue(fn () => Message::purgeOld());
         rescue(fn () => self::oldBackups());
     }
 

@@ -317,7 +317,7 @@ export function ProfileTab({
           </Button>
         ) : null}
         <p className="mt-3 text-xs text-muted-foreground">
-          Pas de suite après le bilan, ou accompagnement terminé ? Ouvrez « Autres » en haut, puis « Fin d’accompagnement » : l’effacement se fait ensuite tout seul.
+          Pas de suite après le bilan, ou accompagnement terminé ? Ouvrez « … » ou « Autres » en haut, puis « Fin d’accompagnement » : l’effacement se fait ensuite tout seul.
         </p>
       </section>
     </div>

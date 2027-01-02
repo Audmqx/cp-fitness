@@ -62,6 +62,13 @@ class RetentionTest extends TestCase
         return $this->json($method, "/api/coach/clients/{$this->client->id}{$path}", $data);
     }
 
+    private function actingAsCoachTodo(): array
+    {
+        Sanctum::actingAs($this->coach, ['coach']);
+
+        return $this->getJson('/api/coach/todo')->json();
+    }
+
     private function end(string $date, bool $noFollowUp = false)
     {
         return $this->asCoach('PUT', '', ['coachingEndedOn' => $date, 'noFollowUp' => $noFollowUp]);
@@ -151,6 +158,14 @@ class RetentionTest extends TestCase
         $this->assertSame([], $types());
         $this->travelTo('2027-03-20 10:00:00');
         $this->assertSame(['forgotten'], $types());
+        // Invité jamais venu, avec des séances déjà publiées : rappelé aussi.
+        $this->client->program->update(['data' => [...ProgramDefaults::emptyData(), 'sessions' => [['id' => 's1']]]]);
+        $this->assertSame(['forgotten'], $types());
+        // Actif, une vieille séance, plus rien de publié.
+        $this->client->program->update(['data' => ProgramDefaults::emptyData()]);
+        $this->client->update(['status' => 'active']);
+        $this->client->workoutSessionLogs()->create(['client_uuid' => 'a', 'performed_at' => '2027-01-11 10:00:00', 'sets' => [], 'created_at' => now()]);
+        $this->assertSame(['forgotten'], $types());
         $this->end('2027-01-12', true)->assertOk();
         $this->assertSame([], $types());
     }
@@ -178,6 +193,7 @@ class RetentionTest extends TestCase
         $this->asCoach('PUT', '', ['healthCheck' => 'seen'])->assertJson(['healthConsent' => ['check' => 'todo']]);
         $this->asClient('POST', '/health-check', ['result' => 'seen'])->assertUnprocessable();
         $this->asClient('POST', '/health-check', ['result' => 'medical'])->assertOk()->assertJson(['check' => 'medical', 'checkedOn' => '2027-01-10']);
+        $this->assertSame(['medical'], collect($this->actingAsCoachTodo())->pluck('type')->all());
         // Répondre de nouveau ne fait pas disparaître l'avis médical demandé.
         $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertConflict()->assertJson(['check' => 'medical']);
         $this->asCoach('PUT', '', ['healthCheck' => 'seen'])->assertJson(['healthConsent' => ['check' => 'seen']]);
@@ -194,6 +210,12 @@ class RetentionTest extends TestCase
         $this->asClient('POST', '/health-consent', ['granted' => false, 'textVersion' => HealthConsent::TEXT_VERSION])->assertJson(['check' => null]);
         $this->assertNull($this->client->fresh()->health_check);
         $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertConflict();
+
+        // Âge corrigé en mineur : le résultat disparaît.
+        $corrected = $this->client;
+        $corrected->forceFill(['health_check' => 'clear', 'health_checked_on' => now()])->save();
+        $this->asCoach('PUT', '', ['age' => 16, 'parentalConsent' => true])->assertOk();
+        $this->assertNull($corrected->fresh()->health_check);
 
         $this->client = $this->newClient(16);
         $this->asClient('POST', '/health-check', ['result' => 'clear'])->assertConflict()->assertJson(['check' => null]);

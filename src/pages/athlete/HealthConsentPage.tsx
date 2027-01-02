@@ -7,10 +7,10 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (résultat du questionnaire de santé, antécédents, traitements, douleurs, posture, allergies et aliments à éviter, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, votre semaine type) seront effacées définitivement, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Continuer ?'
+  'Vos données de santé déjà enregistrées (résultat du questionnaire de santé, antécédents, traitements, douleurs, posture, allergies et aliments à éviter, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, votre semaine type) seront effacées de votre espace, sans retour possible, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Les copies de sécurité sont effacées sous 30 jours. Continuer ?'
 
 const REFUSE_WARNING =
-  'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que vos photos d’évolution, vos échanges écrits avec lui, les commentaires et les notes de vos séances. Confirmer votre refus ?'
+  'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que vos photos d’évolution, vos échanges écrits avec lui, les commentaires et les notes de vos séances. Les copies de sécurité sont effacées sous 30 jours. Confirmer votre refus ?'
 
 const DETAILS = [
   {
@@ -35,7 +35,7 @@ const DETAILS = [
   },
   {
     title: 'Combien de temps',
-    text: 'Pendant votre accompagnement, puis 3 mois ; vos échanges écrits, 12 mois au plus. Si vous ne donnez pas suite au bilan, 3 mois au plus après l’appel. Si vous retirez votre accord avant, elles sont effacées aussitôt.',
+    text: 'Pendant votre accompagnement, puis 3 mois ; vos échanges écrits, 12 mois au plus. Si vous ne donnez pas suite au bilan, 3 mois après l’appel. Si vous retirez votre accord avant, elles sont effacées aussitôt de votre espace. Une copie de sécurité, qui sert seulement à réparer une panne, peut les garder jusqu’à 30 jours de plus.',
   },
   {
     title: 'Qui y a accès',

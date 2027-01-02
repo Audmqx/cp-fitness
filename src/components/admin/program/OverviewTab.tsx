@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToday } from '@/hooks/useToday'
+import { hasEnded } from '@/lib/coaching-end'
 import { programLimits } from '@/lib/limits'
 import { photoDate } from '@/lib/photos'
 import { positionText, programPosition } from '@/lib/program-weeks'
@@ -89,7 +90,7 @@ export function OverviewTab({ client, program, shownProgram, minor, onOpen, onSa
           </Card>
         )}
 
-        <HealthCheckNote consent={client.healthConsent} onSave={onSaveClient} />
+        {minor || hasEnded(client.coachingEndedOn, today) ? null : <HealthCheckNote consent={client.healthConsent} ageKnown={client.age !== null} onSave={onSaveClient} />}
 
         {limits.length > 0 ? <LimitsNote limits={limits} /> : null}
       </div>

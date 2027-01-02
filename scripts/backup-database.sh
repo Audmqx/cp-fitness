@@ -26,9 +26,14 @@ mapfile -d '' -t db < <(php -r '
 [ "${#db[@]}" -eq 6 ] && [ "${db[0]}" = pgsql ] && [ -n "${db[3]}" ] || fail 'réglages de la base introuvables'
 export PGHOST="${db[1]}" PGPORT="${db[2]}" PGDATABASE="${db[3]}" PGUSER="${db[4]}" PGPASSWORD="${db[5]}"
 
-# Version la plus récente installée : un pg_dump plus ancien que la base refuse de la copier.
-newest="$(ls -d /usr/pgsql-*/bin /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -n 1 || true)"
-PATH="${newest:+$newest:}$PATH"
+# Version la plus récente installée, PATH compris : un pg_dump plus ancien que la base refuse de la copier.
+newest=0
+for dir in "$(dirname "$(command -v pg_dump || echo /absent/x)")" /usr/pgsql-*/bin /usr/lib/postgresql/*/bin; do
+  [ -x "$dir/pg_dump" ] && [ -x "$dir/pg_restore" ] || continue
+  version="$("$dir/pg_dump" --version | grep -oE '[0-9]+' | head -n 1)"
+  [ "$version" -gt "$newest" ] && newest="$version" && best="$dir"
+done
+PATH="${best:+$best:}$PATH"
 command -v pg_dump >/dev/null && command -v pg_restore >/dev/null || fail 'pg_dump absent du serveur'
 
 file="storage/backups/base-$(date -u +%Y%m%d-%H%M%S).dump"
