@@ -144,7 +144,13 @@ export function WeeklyTrackingTab({ client, program, onChange }: WeeklyTrackingT
               <TableCell className="font-medium">S{weekIndex + 1}</TableCell>
               {week.daysDone.map((done, dayIndex) => (
                 <TableCell key={dayIndex}>
-                  <Button variant={done ? 'default' : 'outline'} size="sm" onClick={() => toggleDay(weekIndex, dayIndex)}>
+                  <Button
+                    variant={done ? 'default' : 'outline'}
+                    size="icon-sm"
+                    aria-pressed={done}
+                    aria-label={`Semaine ${weekIndex + 1}, ${tracking.dayLabels[dayIndex]} : séance faite`}
+                    onClick={() => toggleDay(weekIndex, dayIndex)}
+                  >
                     {done ? <Check className="size-4" /> : null}
                   </Button>
                 </TableCell>
@@ -157,6 +163,8 @@ export function WeeklyTrackingTab({ client, program, onChange }: WeeklyTrackingT
                       key={value}
                       variant={week.fatigueScore === value ? 'default' : 'outline'}
                       size="icon-xs"
+                      aria-pressed={week.fatigueScore === value}
+                      aria-label={`Semaine ${weekIndex + 1}, fatigue ${value} sur 5`}
                       disabled={locked}
                       onClick={() => setFatigue(weekIndex, value)}
                     >

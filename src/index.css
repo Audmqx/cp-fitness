@@ -226,7 +226,7 @@
       clip-path: polygon(160px 0, 100% 0, 100% 100%, 0 100%);
     }
     .elan::after {
-      background: linear-gradient(103deg, transparent calc(15% - 1px), var(--primary) 15%, var(--primary) 23%, transparent calc(23% + 1px), transparent calc(84% - 1px), #22395f 84%, #22395f 93%, transparent calc(93% + 1px));
+      background: linear-gradient(103deg, transparent calc(min(15%, 108px) - 1px), var(--primary) min(15%, 108px), var(--primary) min(23%, 166px), transparent calc(min(23%, 166px) + 1px), transparent calc(84% - 1px), #22395f 84%, #22395f 93%, transparent calc(93% + 1px));
     }
   }
 }

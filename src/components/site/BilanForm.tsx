@@ -32,7 +32,7 @@ export function BilanForm({ request, onChange }: BilanFormProps) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(message)
+      await navigator.clipboard.writeText(bilanMessage(request, true))
       setCopied('yes')
     } catch {
       setCopied('failed')
@@ -53,7 +53,7 @@ export function BilanForm({ request, onChange }: BilanFormProps) {
   )
 
   return (
-    <section id="bilan" className="scroll-mt-4 bg-muted py-13 sm:py-24">
+    <section id="bilan" tabIndex={-1} className="outline-none scroll-mt-4 bg-muted py-13 sm:py-24">
       <div className="site-width grid gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
           <h2 className="titre text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.05] text-balance">Parlons de votre objectif</h2>

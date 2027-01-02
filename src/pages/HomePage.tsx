@@ -6,7 +6,7 @@ import { BilanForm } from '@/components/site/BilanForm'
 import { OfferCard } from '@/components/site/OfferList'
 import { SiteShell } from '@/components/site/SiteShell'
 import { usePublicPage } from '@/hooks/usePublicPage'
-import { EMPTY_REQUEST, SITUATIONS, type BilanRequest } from '@/lib/contact'
+import { EMPTY_REQUEST, goToBilan, SITUATIONS, type BilanRequest } from '@/lib/contact'
 import { IN_PERSON, ONLINE } from '@/lib/offers'
 import { cn } from '@/lib/utils'
 
@@ -55,7 +55,7 @@ const LOAD_STEPS = [
   { load: '12 kg', reps: [11, 10, 9] },
   { load: '12 kg', reps: [12, 11, 10] },
   { load: '12 kg', reps: [12, 12, 12] },
-  { load: '14 kg', reps: [9, 8, 8], up: true },
+  { load: '14 kg', reps: [8, 8, 8], up: true },
 ]
 
 const ABOUT = [
@@ -108,7 +108,7 @@ const FAQ = [
   {
     question: 'J’ai une douleur ou un problème de santé, que faire ?',
     answer:
-      'Parlons-en avant la première séance, de préférence pendant l’appel. En cas de maladie, de traitement, de grossesse, de blessure ou d’opération récente, je vous demanderai un avis médical avant de commencer. Si une gêne apparaît pendant le suivi, arrêtez l’exercice et prévenez-moi. Si elle revient ou empire, consultez un médecin. Je ne pose pas de diagnostic et je ne remplace pas un professionnel de santé.',
+      'Parlons-en avant la première séance, de préférence pendant l’appel. En cas de maladie, de traitement, de grossesse, de blessure ou d’opération récente, je vous demanderai un avis médical avant de commencer. Si une gêne apparaît pendant le suivi, arrêtez l’exercice et prévenez-moi. Si elle revient ou empire, consultez un médecin. Une douleur dans la poitrine, un malaise, un vertige ou un essoufflement inhabituel : arrêtez la séance et consultez un médecin sans attendre. Je ne pose pas de diagnostic et je ne remplace pas un professionnel de santé.',
   },
 ]
 
@@ -132,7 +132,7 @@ export function HomePage() {
       <Offers
         onChoose={(offer) => {
           setRequest((current) => ({ ...current, offer }))
-          document.getElementById('bilan')?.scrollIntoView()
+          goToBilan()
         }}
       />
       <ClientArea />
@@ -174,7 +174,7 @@ function Hero() {
 }
 
 function StartPoint({ onChoose }: { onChoose: (index: number) => void }) {
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState<number | null>(null)
   return (
     <section className={SECTION}>
       <div className="site-width grid gap-8 lg:grid-cols-2 lg:items-end lg:gap-16">
@@ -200,7 +200,9 @@ function StartPoint({ onChoose }: { onChoose: (index: number) => void }) {
           </div>
         </div>
         <p className="max-w-xl text-xl leading-normal lg:min-h-36" aria-live="polite">
-          {START_POINTS[selected].text}
+          {selected === null
+            ? 'Débutant, bloqué ou de retour après une pause : le programme part de là où vous en êtes. Choisissez votre situation, je vous dis comment on commence.'
+            : START_POINTS[selected].text}
         </p>
       </div>
     </section>
@@ -215,7 +217,7 @@ function Method() {
         <Title>Chaque exercice a une raison</Title>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           Un programme, ce n’est pas une liste d’exercices. Voici comment je vous les explique, avec trois exercices pour débuter.
-          Avant de commencer, 5 minutes d’échauffement, puis environ une minute de repos entre les séries.
+          Avant de commencer, 5 minutes d’échauffement (marche sur place, puis quelques répétitions faciles), puis environ une minute de repos entre les séries.
         </p>
         <ul className="mt-10 border-t-2 border-foreground">
           {EXERCISES.map((exercise, index) => (
@@ -288,7 +290,7 @@ function LoadProgress() {
               ))}
             </ol>
             <p className="mt-5 text-base text-muted-foreground">
-              La hauteur montre le total des répétitions. Exemple fictif : développé couché haltères, 3 séries de 8 à 12. En
+              La hauteur montre le total des répétitions. Exemple fictif : développé couché haltères, 3 séries de 8 à 12, poids par haltère. En
               réalité, cela prend souvent plus de séances, et il est normal de stagner par moments.
             </p>
           </div>
@@ -368,7 +370,7 @@ function ClientArea() {
   return (
     <section className={cn(SECTION, 'bg-muted')}>
       <div className="site-width">
-        <Title>Votre coaching continue entre les séances</Title>
+        <Title>Votre programme vous suit entre les séances</Title>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           Votre espace client s’ouvre sur votre téléphone. Il est inclus avec les 10 séances individuelles ou à deux, et avec les
           programmes en ligne.

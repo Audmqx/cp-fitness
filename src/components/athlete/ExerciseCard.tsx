@@ -110,7 +110,7 @@ function ExerciseCard({
     >
       <Card className="border border-border/70">
         <CardHeader className="gap-1.5 pb-2">
-          <span className="w-fit rounded-md border border-primary/30 bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
+          <span className="w-fit rounded-md border border-primary/30 bg-accent px-2 py-0.5 text-xs font-semibold text-primary uppercase">
             {blockTitle}
           </span>
           <CardTitle className="text-xl leading-tight">{row.exercise}</CardTitle>

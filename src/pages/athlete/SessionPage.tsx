@@ -362,7 +362,6 @@ export function SessionPage() {
               className="h-full rounded-full bg-primary"
               animate={{ width: `${progressRatio * 100}%` }}
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              style={progressRatio >= 1 ? { boxShadow: '0 0 12px 1px var(--primary)' } : undefined}
             />
           </div>
           <span className="whitespace-nowrap text-xs text-muted-foreground">
@@ -602,7 +601,7 @@ function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProp
       <Card className="border border-primary/40 bg-accent">
         <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-background text-primary">
               <Clock className="size-4" />
             </span>
             <div>

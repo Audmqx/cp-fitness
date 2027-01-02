@@ -4,7 +4,7 @@ import { BilanForm } from '@/components/site/BilanForm'
 import { OfferCard } from '@/components/site/OfferList'
 import { PageHeading, SiteShell } from '@/components/site/SiteShell'
 import { usePublicPage } from '@/hooks/usePublicPage'
-import { emailHref, EMPTY_REQUEST, type BilanRequest } from '@/lib/contact'
+import { emailHref, EMPTY_REQUEST, goToBilan, type BilanRequest } from '@/lib/contact'
 import { COMPANY, IN_PERSON, ONLINE, type Offer } from '@/lib/offers'
 
 const COMPANY_HREF = emailHref(
@@ -45,7 +45,7 @@ export function PricingPage() {
       className="bouton-trait"
       onClick={() => {
         setRequest((current) => ({ ...current, offer: offer.title }))
-        document.getElementById('bilan')?.scrollIntoView()
+        goToBilan()
       }}
     >
       Choisir<span className="sr-only"> : {offer.title}</span>

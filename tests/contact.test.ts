@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bilanMessage, emailHref, EMPTY_REQUEST, whatsappHref } from '../src/lib/contact.ts'
 
-test('le message reprend les réponses et garde les lignes vides à compléter', () => {
+test('le message reprend les réponses et garde l’essentiel à compléter', () => {
   const message = bilanMessage({ ...EMPTY_REQUEST, goal: 'prendre du muscle', city: ' Nice ' })
   assert.match(message, /^Mon objectif : prendre du muscle$/m)
   assert.match(message, /^Ma ville : Nice$/m)
-  assert.match(message, /^Ma situation :$/m)
+  assert.match(message, /^Mes disponibilités pour l’appel :$/m)
+  assert.doesNotMatch(message, /Ma situation/)
 })
 
 test('le numéro de téléphone n’est demandé que par e-mail', () => {

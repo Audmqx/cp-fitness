@@ -445,7 +445,7 @@ export function ClientDetailPage() {
           ))}
         </nav>
         {currentGroup.tabs.length > 1 ? (
-          <TabsList className="w-full max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-11 sm:w-fit">
+          <TabsList className="w-full max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-[52px] sm:w-fit">
             {currentGroup.tabs.map(({ id, label }) => (
               <TabsTrigger key={id} value={id} className="px-3">
                 {label}
