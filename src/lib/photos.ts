@@ -23,6 +23,8 @@ export interface PhotoAlbum {
   /** Faux aussi quand l'accompagnement est terminé. */
   canAdd: boolean
   consent: { status: 'pending' | 'granted' | 'refused'; answeredAt: string | null }
+  /** Il en reste, même quand `photos` est vide parce que la partie est fermée. */
+  hasPhotos: boolean
   /** De la plus ancienne à la plus récente. */
   photos: ProgressPhoto[]
 }

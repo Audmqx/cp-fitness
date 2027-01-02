@@ -23,6 +23,9 @@ class Photos
     /** Après la fin de l'accompagnement, ou sans visite du client. */
     public const KEEP_AFTER_MONTHS = 3;
 
+    /** Trois vues par mois pendant 24 mois, avec de la marge : protège la place sur le serveur. */
+    public const MAX_PER_CLIENT = 150;
+
     /** Proposé à ce client : âge connu, majeur, et ouvert par le coach. Un âge vide ferme tout. */
     public static function offered(Client $client): bool
     {
@@ -83,6 +86,8 @@ class Photos
             'closed' => $closed,
             'canAdd' => $closed === null && ! self::ended($client),
             'consent' => self::consent($client),
+            // Il reste des photos, même si elles ne se montrent pas : le client doit pouvoir les effacer.
+            'hasPhotos' => $client->progressPhotos()->exists(),
             'photos' => self::visible($client)->map->toApiArray()->values(),
         ];
     }

@@ -213,7 +213,7 @@ class PhotosTest extends TestCase
     {
         $id = $this->ready();
         $this->client->photoConsents()->update(['text_version' => 'ancienne']);
-        $this->asClient('GET', '/photos')->assertJson(['closed' => 'consent', 'photos' => []]);
+        $this->asClient('GET', '/photos')->assertJson(['closed' => 'consent', 'photos' => [], 'hasPhotos' => true]);
         $this->asClient('GET', "/photos/$id")->assertNotFound();
         $this->asCoach('GET', "/photos/$id")->assertNotFound();
         $this->agree(false)->assertOk();
@@ -267,6 +267,19 @@ class PhotosTest extends TestCase
         $this->assertGone();
     }
 
+    public function test_reopening_starts_the_delay_again_and_the_number_is_limited(): void
+    {
+        $this->client->forceFill(['photos' => false, 'last_seen_at' => now()->subYear()])->save();
+        $this->asCoach('PUT', '', ['photos' => true])->assertOk();
+        $this->ready();
+        $this->asCoach('GET', '/photos')->assertJsonCount(1, 'photos');
+
+        for ($day = 1; $day < Photos::MAX_PER_CLIENT; $day++) {
+            $this->client->progressPhotos()->create(['taken_on' => now()->subDays($day), 'view' => 'front', 'path' => "x$day"]);
+        }
+        $this->upload(['view' => 'back'])->assertForbidden()->assertJson(['closed' => 'full']);
+    }
+
     public function test_cleaning_removes_files_left_behind_but_not_the_others(): void
     {
         $this->ready();
@@ -282,6 +295,10 @@ class PhotosTest extends TestCase
 
     public function test_a_visit_is_noted_without_moving_the_client_in_the_coach_list(): void
     {
+        $closed = $this->newClient(30, false);
+        $this->asClient('GET', '/me', [], $closed)->assertOk();
+        $this->assertNull($closed->fresh()->last_seen_at);
+
         $before = $this->client->fresh()->updated_at;
         $this->travel(2)->days();
         $this->asClient('GET', '/me')->assertOk();

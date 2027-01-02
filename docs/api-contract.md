@@ -193,10 +193,10 @@ Accord sur les données de santé (auth client requise) :
 - Le profil client côté coach contient `healthConsent` (même forme).
 
 Photos d'évolution (adultes seulement, âge connu ; ouvertes par le coach ; accord santé ET accord photos à jour) :
-- Forme commune : `{closed:"age"|"coach"|"health"|"consent"|null,canAdd,consent:{status,answeredAt},photos:[{id,view,takenOn}]}` ; `photos` vide si fermé ; `canAdd` faux aussi après `coachingEndedOn`
+- Forme commune : `{closed:"age"|"coach"|"health"|"consent"|null,canAdd,consent:{status,answeredAt},hasPhotos,photos:[{id,view,takenOn}]}` ; `hasPhotos` : il en reste, même si la partie est fermée ; `photos` vide si fermé ; `canAdd` faux aussi après `coachingEndedOn`
 - `GET /api/client/photos`, `GET /api/coach/clients/{id}/photos` → forme commune
 - `POST /api/client/photo-consent` `{granted,textVersion,adultAlone}` → forme commune ; un refus passe toujours et efface tout ; un accord santé refusé depuis annule l'accord photos
-- `POST /api/client/photos` (multipart `takenOn,view,photo`) → forme commune ; JPEG de 2 Mo et 1600 points de côté au plus, 40 par heure ; GPS et informations de l'appareil retirés ; même date et même vue : remplace ; 403 `{closed}` si fermé (`ended` : accompagnement terminé)
+- `POST /api/client/photos` (multipart `takenOn,view,photo`) → forme commune ; JPEG de 2 Mo et 1600 points de côté au plus, 40 par heure ; GPS et informations de l'appareil retirés ; même date et même vue : remplace ; 403 `{closed}` si fermé (`ended` : accompagnement terminé ; `full` : 150 photos)
 - `GET /api/client/photos/{photo}`, `GET /api/coach/clients/{id}/photos/{photo}` → `image/jpeg`, `no-store`
 - `DELETE` sur les mêmes adresses → forme commune ; toujours possible, même partie fermée
 - `PUT /api/coach/clients/{id}` accepte `photos` et `coachingEndedOn` ; `photos: false` ou un âge de mineur efface les photos. Le profil renvoie aussi `lastPhotoOn`. `GET /api/client/program` renvoie `photosOffered`.

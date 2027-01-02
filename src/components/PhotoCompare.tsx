@@ -91,7 +91,7 @@ function PhotoImage({ photo, loadImage }: { photo: ProgressPhoto; loadImage: Pho
   return (
     <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg bg-card text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
       {url ? (
-        <img src={url} alt={`${label}, ${photoDate(photo.takenOn)}`} className="size-full object-contain" />
+        <img src={url} alt={`${label}, ${photoDate(photo.takenOn)}`} className="size-full object-contain object-bottom" />
       ) : (
         <p className="px-3">{failed ? 'Photo indisponible. Vérifiez le réseau, puis rouvrez la page.' : 'Chargement…'}</p>
       )}

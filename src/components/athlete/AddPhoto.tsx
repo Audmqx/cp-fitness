@@ -15,7 +15,7 @@ const TIPS = [
   'Téléphone posé à hauteur du nombril, à environ 2,50 m, avec le minuteur.',
   'Même endroit, même lumière, même tenue, au même moment de la journée, avant la séance.',
   'Debout, détendu, bras le long du corps, sans contracter ni rentrer le ventre.',
-  'Toujours le même côté pour le profil.',
+  'Toujours le même côté pour le profil, et la même coupe en haut de l’image.',
 ]
 
 const CLOSE_SERIES_DAYS = 21
@@ -33,6 +33,7 @@ export function AddPhoto({ photos, onAdded }: AddPhotoProps) {
   const [cropTop, setCropTop] = useState(0)
   const [readable, setReadable] = useState(false)
   const [sending, setSending] = useState(false)
+  const [firstSeries] = useState(photos.length === 0)
   const input = useRef<HTMLInputElement>(null)
   const image = useRef<HTMLImageElement>(null)
 
@@ -49,7 +50,7 @@ export function AddPhoto({ photos, onAdded }: AddPhotoProps) {
   function choose(file: File | undefined) {
     if (!file) return
     setReadable(false)
-    setCropTop(0)
+    // La coupe est gardée d'une photo à l'autre : même cadrage, et le visage ne revient pas par oubli.
     setUrl(URL.createObjectURL(file))
   }
 
@@ -73,7 +74,11 @@ export function AddPhoto({ photos, onAdded }: AddPhotoProps) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
       if (axios.isAxiosError(error) && !status) toast.error(CONNECTION_ERROR)
       else if (status === 429) toast.error('Beaucoup de photos en peu de temps. Réessayez dans une heure.')
-      else if (status === 403) toast.error('L’ajout de photos est fermé. Rechargez la page.')
+      else if (status === 403) toast.error(
+          (error as { response?: { data?: { closed?: string } } }).response?.data?.closed === 'full'
+            ? 'Votre espace est plein. Supprimez d’anciennes photos pour en ajouter.'
+            : 'L’ajout de photos est fermé. Rechargez la page.',
+        )
       else toast.error('Cette photo n’a pas pu être ajoutée. Essayez-en une autre.')
     } finally {
       setSending(false)
@@ -83,7 +88,8 @@ export function AddPhoto({ photos, onAdded }: AddPhotoProps) {
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-border/70 p-4">
       <h2 className="text-base font-semibold">Ajouter une photo</h2>
-      <details className="text-sm">
+      {/* Une première photo mal prise fausse toutes les comparaisons : conseils ouverts d'office. */}
+      <details className="text-sm" open={firstSeries}>
         <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">Conseils pour bien comparer</summary>
         <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-4 text-muted-foreground marker:text-primary">
           {TIPS.map((tip) => (
@@ -94,7 +100,7 @@ export function AddPhoto({ photos, onAdded }: AddPhotoProps) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="photo-date">Date de la photo</Label>
-        <Input id="photo-date" type="date" min="2000-01-02" max={today} className="h-11 max-w-48" value={takenOn} onChange={(event) => setTakenOn(event.target.value)} />
+        <Input id="photo-date" type="date" min="2000-01-02" max={today} className="h-11 max-w-48 [color-scheme:dark]" value={takenOn} onChange={(event) => setTakenOn(event.target.value)} />
       </div>
       {since !== null && since < CLOSE_SERIES_DAYS ? (
         <p className="text-sm text-muted-foreground">Une série par mois suffit : les changements se voient mieux avec du recul.</p>
@@ -145,14 +151,16 @@ export function AddPhoto({ photos, onAdded }: AddPhotoProps) {
           </div>
         </div>
       ) : (
-        <Button size="lg" className="h-12" onClick={() => input.current?.click()}>
-          <ImagePlus />
-          Prendre ou choisir une photo
-        </Button>
+        <>
+          <p className="text-sm text-muted-foreground">
+            Prenez-la plutôt avec l’appareil photo du téléphone, puis choisissez-la ici : vous gardez ainsi l’originale.
+          </p>
+          <Button size="lg" className="h-12" onClick={() => input.current?.click()}>
+            <ImagePlus />
+            Prendre ou choisir une photo
+          </Button>
+        </>
       )}
-      <p className="text-sm text-muted-foreground">
-        Prenez-la plutôt avec l’appareil photo du téléphone, puis choisissez-la ici : vous gardez ainsi l’originale.
-      </p>
     </section>
   )
 }

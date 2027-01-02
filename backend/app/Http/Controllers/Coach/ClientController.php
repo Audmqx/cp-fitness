@@ -100,6 +100,11 @@ class ClientController extends Controller
 
         $client->update($mapped);
 
+        // Le délai sans visite part de l'ouverture ; partie fermée, la date n'est pas gardée.
+        if ($client->wasChanged('photos')) {
+            $client->forceFill(['last_seen_at' => $client->photos ? now() : null])->save();
+        }
+
         // Photos coupées par le coach, ou âge corrigé en mineur : rien n'est gardé.
         if (! Photos::offered($client)) {
             Photos::erase($client);

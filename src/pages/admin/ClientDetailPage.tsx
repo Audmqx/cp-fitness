@@ -305,10 +305,10 @@ export function ClientDetailPage() {
     }
   }
 
-  async function handleSaveClient(payload: Partial<ClientProfile>) {
+  async function handleSaveClient(payload: Partial<ClientProfile>, message = 'Profil enregistré.') {
     const updated = await updateClient(clientId, payload)
     setClient(updated)
-    notifySaved('Profil enregistré.', updated.healthConsent)
+    notifySaved(message, updated.healthConsent)
     return updated
   }
 

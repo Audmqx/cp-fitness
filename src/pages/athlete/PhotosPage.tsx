@@ -48,8 +48,19 @@ export function PhotosPage() {
   const [saving, setSaving] = useState(false)
 
   const load = useCallback(() => {
+    let stopped = false
     setFailed(false)
-    fetchPhotos().then(setAlbum, () => setFailed(true))
+    fetchPhotos().then(
+      (loaded) => {
+        if (stopped) return
+        setAlbum(loaded)
+        setFailed(false)
+      },
+      () => !stopped && setFailed(true),
+    )
+    return () => {
+      stopped = true
+    }
   }, [])
 
   useEffect(load, [load])
@@ -125,12 +136,20 @@ function Content({ album, saving, onAnswer, onDelete, onAlbum }: ContentProps) {
           </Link>
           , puis revenez ici.
         </p>
-        {album.consent.status === 'granted' ? withdraw : null}
+        {album.hasPhotos || album.consent.status === 'granted' ? withdraw : null}
       </>
     )
   }
 
-  if (album.closed === 'consent') return <ConsentQuestion saving={saving} onAccept={() => onAnswer(true)} />
+  if (album.closed === 'consent') {
+    return (
+      <>
+        <ConsentQuestion saving={saving} onAccept={() => onAnswer(true)} />
+        {/* Le texte a changé : les photos déjà ajoutées restent effaçables sans accepter le nouveau. */}
+        {album.hasPhotos ? withdraw : null}
+      </>
+    )
+  }
 
   const today = isoDay(new Date())
   const since = album.photos.some((photo) => photo.takenOn === today) ? null : daysSinceLastSeries(album.photos, today)
@@ -140,7 +159,7 @@ function Content({ album, saving, onAnswer, onDelete, onAlbum }: ContentProps) {
       {album.photos.length > 0 ? (
         <PhotoCompare photos={album.photos} loadImage={fetchPhotoImage} onDelete={onDelete} />
       ) : (
-        <p className="text-sm text-muted-foreground">Aucune photo pour l’instant. Commencez par une première série : face, profil et dos, ou une seule vue.</p>
+        <p className="text-sm text-muted-foreground">Aucune photo pour l’instant.{album.canAdd ? ' Commencez par une première série : face, profil et dos, ou une seule vue.' : ''}</p>
       )}
       {album.canAdd ? (
         <>
@@ -150,7 +169,7 @@ function Content({ album, saving, onAnswer, onDelete, onAlbum }: ContentProps) {
           <AddPhoto photos={album.photos} onAdded={onAlbum} />
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Votre accompagnement est terminé : vos photos seront effacées 3 mois après sa fin.</p>
+        <p className="text-sm text-muted-foreground">Votre accompagnement est terminé{album.photos.length > 0 ? ' : vos photos seront effacées 3 mois après sa fin' : ''}.</p>
       )}
       <p className="text-sm text-muted-foreground">Pas envie de photos ? Votre suivi fonctionne très bien sans.</p>
       <details className="text-sm">
@@ -205,6 +224,7 @@ function ConsentQuestion({ saving, onAccept }: { saving: boolean; onAccept: () =
           J’accepte que Charles Pennone garde et regarde mes photos, y compris ce qu’elles peuvent révéler de ma santé, uniquement pour
           suivre mon évolution
         </Button>
+        {adultAlone ? null : <p className="text-center text-sm text-muted-foreground">Cochez la case pour pouvoir accepter.</p>}
         <Button asChild size="lg" variant="outline" className="h-12">
           <Link to="/entrainement/suivi?vue=progression">Pas maintenant</Link>
         </Button>

@@ -25,6 +25,11 @@ class EnsureClient
     /** Une fois par jour au plus : sert à effacer les photos d'un client qui ne vient plus. */
     private function noteVisit(Client $client): void
     {
+        // Noté seulement si la partie photos est ouverte : cette date ne sert à rien d'autre.
+        if (! $client->photos) {
+            return;
+        }
+
         $last = $client->last_seen_at;
 
         if ($last !== null && $last->isSameDay(now())) {

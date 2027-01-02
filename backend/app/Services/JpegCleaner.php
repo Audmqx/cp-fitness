@@ -79,8 +79,8 @@ class JpegCleaner
             // Profil de couleur et codage des couleurs : sans eux, l'image peut changer d'aspect.
             $marker === 0xE2 => substr($segment, 4, 12) === "ICC_PROFILE\0",
             $marker === 0xEE => substr($segment, 4, 5) === 'Adobe',
-            $marker >= 0xE0 && $marker <= 0xEF, $marker === 0xFE => false,
-            default => true,
+            // Cadre et tables (C0 à CF), balayage, tables, nombre de lignes, reprises : l'image elle-même.
+            default => ($marker >= 0xC0 && $marker <= 0xCF) || ($marker >= 0xDA && $marker <= 0xDD),
         };
     }
 }

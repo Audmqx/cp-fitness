@@ -10,7 +10,7 @@ import { photoDate, type PhotoAlbum, type ProgressPhoto } from '@/lib/photos'
 
 interface PhotosTabProps {
   client: ClientProfile
-  onSaveClient: (payload: Partial<ClientProfile>) => Promise<ClientProfile>
+  onSaveClient: (payload: Partial<ClientProfile>, message?: string) => Promise<ClientProfile>
 }
 
 const WAITING: Record<'health' | 'consent', string> = {
@@ -28,20 +28,31 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
   const clientId = client.id
 
   const load = useCallback(() => {
+    let stopped = false
     setFailed(false)
-    fetchClientPhotos(clientId).then(setAlbum, () => setFailed(true))
+    fetchClientPhotos(clientId).then(
+      (loaded) => {
+        if (stopped) return
+        setAlbum(loaded)
+        setFailed(false)
+      },
+      () => !stopped && setFailed(true),
+    )
+    return () => {
+      stopped = true
+    }
   }, [clientId])
 
   useEffect(() => {
-    if (open) load()
+    if (open) return load()
   }, [open, load])
 
   const loadImage = useCallback((id: number) => fetchClientPhotoImage(clientId, id), [clientId])
 
-  async function save(payload: Partial<ClientProfile>) {
+  async function save(payload: Partial<ClientProfile>, message: string) {
     setSaving(true)
     try {
-      await onSaveClient(payload)
+      await onSaveClient(payload, message)
       return true
     } catch {
       toast.error('Rien n’a été enregistré. Réessayez.')
@@ -53,12 +64,12 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
 
   async function close() {
     if (!window.confirm('Fermer les photos pour ce client ? Celles qu’il a ajoutées seront effacées définitivement.')) return
-    if (await save({ photos: false })) setAlbum(null)
+    if (await save({ photos: false }, 'Photos fermées et effacées.')) setAlbum(null)
   }
 
   async function saveEnd() {
     if (endedOn && !window.confirm(`Noter la fin de l’accompagnement au ${photoDate(endedOn)} ? Ses photos seront effacées définitivement 3 mois après cette date.`)) return
-    if (await save({ coachingEndedOn: endedOn || null })) load()
+    if (await save({ coachingEndedOn: endedOn || null }, endedOn ? 'Date de fin enregistrée.' : 'Date de fin retirée.')) load()
   }
 
   async function remove(photo: ProgressPhoto) {
@@ -89,7 +100,7 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
           À proposer, jamais à imposer. En cas de trouble alimentaire actuel ou passé, ou si se regarder est difficile, laissez fermé et
           suivez plutôt la force et la forme. Si la personne semble en souffrance, conseillez-lui d’en parler à son médecin. Ne notez pas la raison ici.
         </p>
-        <Button className="h-11 self-start" disabled={saving} onClick={() => void save({ photos: true })}>
+        <Button className="h-11 self-start" disabled={saving} onClick={() => void save({ photos: true }, 'Photos ouvertes pour ce client.')}>
           Ouvrir les photos pour ce client
         </Button>
       </div>
@@ -110,6 +121,7 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
       ) : null}
 
       <ul className="flex max-w-2xl list-disc flex-col gap-1.5 pl-4 text-sm text-muted-foreground marker:text-primary">
+        <li>Demandez d’abord au client ce qu’il remarque, sans commenter son corps. Si les photos lui pèsent, proposez d’arrêter.</li>
         <li>En séance, utilisez le téléphone du client, pas le vôtre.</li>
         <li>Une photo ne sert ni à estimer une masse grasse, ni à juger une posture.</li>
         <li>Ne faites ni copie ni capture. Publier une photo demande un autre accord, écrit, pour cette photo.</li>
@@ -119,7 +131,7 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
         <Label htmlFor="photos-end">Fin de l’accompagnement</Label>
         <p className="text-sm text-muted-foreground">À remplir quand le client arrête. Il ne peut plus ajouter de photo, et toutes sont effacées 3 mois après.</p>
         <div className="flex flex-wrap gap-2">
-          <Input id="photos-end" type="date" className="h-11 w-44" value={endedOn} onChange={(event) => setEndedOn(event.target.value)} />
+          <Input id="photos-end" type="date" className="h-11 w-44 [color-scheme:dark]" value={endedOn} onChange={(event) => setEndedOn(event.target.value)} />
           <Button variant="outline" className="h-11" disabled={saving || endedOn === (client.coachingEndedOn ?? '')} onClick={() => void saveEnd()}>
             Enregistrer la date
           </Button>

@@ -70,6 +70,10 @@ class PhotoController extends Controller
                 return response()->json(['message' => 'Les photos sont fermées.', 'closed' => Photos::closed($client) ?? 'ended'], 403);
             }
 
+            if ($client->progressPhotos()->count() >= Photos::MAX_PER_CLIENT) {
+                return response()->json(['message' => 'Trop de photos.', 'closed' => 'full'], 403);
+            }
+
             Photos::add($client, $data['takenOn'], $data['view'], $jpeg);
 
             return response()->json(Photos::list($client));

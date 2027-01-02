@@ -111,7 +111,7 @@ export function PrivacyPage() {
           </li>
           <li>
             Photos d’évolution : 24 mois au plus après leur ajout. Toutes sont effacées plus tôt : 3 mois après la fin de votre
-            accompagnement, ou après 3 mois sans visite de votre espace (la date de votre dernière visite est notée pour cela).
+            accompagnement, ou après 3 mois sans visite de votre espace (si cette partie est ouverte, la date de votre dernière visite est notée pour cela).
             L’effacement se fait à la première utilisation du site qui suit. Une copie chiffrée peut rester un temps dans les
             sauvegardes de l’hébergeur ; elle n’est pas utilisée pour votre suivi.
           </li>
