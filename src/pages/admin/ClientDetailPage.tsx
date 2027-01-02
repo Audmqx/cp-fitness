@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronDown, Ellipsis } from 'lucide-react'
 import { toast } from 'sonner'
@@ -23,15 +23,14 @@ import { MinorRules } from '@/components/admin/MinorRules'
 import { SaveConflictDialog } from '@/components/admin/SaveConflictDialog'
 import { LoadError } from '@/components/LoadError'
 import { isMinor } from '@/lib/minors'
+import { BilanTab } from '@/components/admin/program/BilanTab'
 import { NutritionTab } from '@/components/admin/program/NutritionTab'
-import { OneRmTab } from '@/components/admin/program/OneRmTab'
 import { OverviewTab } from '@/components/admin/program/OverviewTab'
 import { StartDateField } from '@/components/admin/program/StartDateField'
 import { PhasesTab } from '@/components/admin/program/PhasesTab'
 import { PhotosTab } from '@/components/admin/program/PhotosTab'
-import { PhysicalTestsTab } from '@/components/admin/program/PhysicalTestsTab'
-import { PostureTab } from '@/components/admin/program/PostureTab'
 import { ProfileTab } from '@/components/admin/program/ProfileTab'
+import { ProgressTab } from '@/components/admin/program/ProgressTab'
 import { ScheduleTab } from '@/components/admin/program/ScheduleTab'
 import { SessionsTab } from '@/components/admin/program/SessionsTab'
 import { MessagesTab } from '@/components/admin/program/MessagesTab'
@@ -43,16 +42,6 @@ import { cn } from '@/lib/utils'
 import { mergeChanges } from '@/lib/merge-changes'
 import { normalizeProgram } from '@/lib/program-defaults'
 
-// Chargées à la demande : ces onglets embarquent chart.js, inutile tant que le coach
-// n'y clique pas.
-const MonthlyBilanTab = lazy(() =>
-  import('@/components/admin/program/MonthlyBilanTab').then((m) => ({ default: m.MonthlyBilanTab })),
-)
-const ProgressTab = lazy(() => import('@/components/admin/program/ProgressTab').then((m) => ({ default: m.ProgressTab })))
-const WeeklyTrackingTab = lazy(() =>
-  import('@/components/admin/program/WeeklyTrackingTab').then((m) => ({ default: m.WeeklyTrackingTab })),
-)
-
 /** Délai entre deux vérifications de l'accord santé, tant que le client n'a pas répondu. */
 const CONSENT_CHECK_MS = 10_000
 
@@ -63,19 +52,19 @@ const PART_LABELS: Partial<Record<keyof ProgramData, string>> = {
   healthAnamnesis: 'Santé',
   nutritionAnamnesis: 'Nutrition',
   painPoints: 'Douleurs',
-  postureProtocol: 'Bilan postural',
-  physicalTests: 'Tests physiques',
+  postureProtocol: 'Bilan',
+  physicalTests: 'Anciennes valeurs',
   startDate: 'Date de début',
   phases: 'Phases',
   weeklySchedule: 'Planning',
   sessions: 'Séances',
   nutrition: 'Nutrition',
-  weeklyTracking: 'Suivi hebdo',
+  weeklyTracking: 'Notes de semaine',
   loadProgress: 'Progression',
   measureLog: 'Progression',
   measurements: 'Mensurations',
-  wellbeing: 'Bilan mensuel',
-  monthlyMetrics: 'Bilan mensuel',
+  wellbeing: 'Anciennes valeurs',
+  monthlyMetrics: 'Anciennes valeurs',
 }
 
 /** Partie du programme que voit le client, pour savoir si quelque chose change pour lui. */
@@ -102,25 +91,20 @@ function tabGroups(minor: boolean) {
         { id: 'history', label: 'Historique' },
         { id: 'progress', label: 'Progression' },
         ...only(!minor, 'photos', 'Photos'),
-        { id: 'tracking', label: 'Suivi hebdo' },
-        ...only(!minor, 'monthly', 'Bilan mensuel'),
       ],
     },
     {
       label: 'Profil et bilan',
       tabs: [
         { id: 'profile', label: 'Profil' },
-        { id: 'posture', label: minor ? 'Douleurs' : 'Bilan postural' },
-        ...only(!minor, 'physical', 'Tests physiques'),
-        ...only(!minor, 'onerm', '1RM'),
+        { id: 'bilan', label: minor ? 'Douleurs' : 'Bilan de départ' },
       ],
     },
   ]
 }
 
-function TabFallback() {
-  return <p className="text-sm text-muted-foreground">Chargement…</p>
-}
+/** Anciens onglets, pour les adresses gardées en favori. */
+const MOVED_TABS: Record<string, string> = { tracking: 'history', monthly: 'progress', physical: 'progress', posture: 'bilan', onerm: 'sessions' }
 
 export function ClientDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -134,6 +118,7 @@ export function ClientDetailPage() {
   const [failed, setFailed] = useState(false)
   const { conflict, resolve, cancel } = useSaveConflict<ProgramData>()
   const [profileDirty, setProfileDirty] = useState(false)
+  const saveProfile = useRef<() => Promise<boolean>>(null)
   const [replyDirty, setReplyDirty] = useState(false)
   const [params, setParams] = useSearchParams()
   const [loading, setLoading] = useState(true)
@@ -155,6 +140,10 @@ export function ClientDetailPage() {
     [program, shownProgram],
   )
   const canPublish = clientWouldSee || clientVersion !== null
+  // Un poids ou une note en plus n'envoie pas au client un programme encore en brouillon.
+  const keepsDraft =
+    clientVersion !== null &&
+    (programDirty ? program !== null && savedProgram !== null && visiblePart(program) === visiblePart(savedProgram) : profileDirty)
 
   /** Affiche la fiche telle que le serveur vient de l'envoyer. */
   const showFile = useCallback((file: ClientFile) => {
@@ -223,12 +212,38 @@ export function ClientDetailPage() {
     }
   }
 
-  async function handleSaveProgram(draft: boolean) {
+  /** Un seul bouton pour toute la fiche : le profil d'abord, s'il a changé. */
+  async function savedProfile() {
+    if (!profileDirty) return true
+    setSaving(true)
+    const saved = (await saveProfile.current?.()) ?? false
+    setSaving(false)
+    return saved
+  }
+
+  async function handleDraftClick() {
+    if (await savedProfile()) await handleSaveProgram({ draft: true })
+  }
+
+  async function handleSaveClick() {
+    const onlyProfile = profileDirty && !programDirty
+    const draft = keepsDraft
+    // Un second appui sur le même bouton, juste après un enregistrement, ne doit pas publier par surprise.
+    if (!programDirty && !profileDirty && !window.confirm('Publier le brouillon ? Le client verra cette version.')) return
+    if (!(await savedProfile()) || onlyProfile) return
+    if (draft) {
+      void handleSaveProgram({ draft, quiet: true })
+      return
+    }
+    void handleSaveProgram({ draft: false })
+  }
+
+  async function handleSaveProgram({ draft, quiet = false }: { draft: boolean; quiet?: boolean }) {
     if (!program || !savedProgram) return
     setSaving(true)
     try {
       const result = await saveProgram(clientId, program, { revision, draft })
-      const { program: data, healthConsent } = result
+      const { program: data, healthConsent, weightKg } = result
       setRevision(result.revision)
       setClientVersion(result.clientVersion)
       const saved = normalizeProgram(data)
@@ -237,9 +252,11 @@ export function ClientDetailPage() {
       setProgram((current) => (current === program ? saved : current))
       // Un refus efface aussi le poids et la taille du profil.
       const erased = healthConsent.status === 'refused' ? { heightCm: null, weightKg: null } : {}
-      setClient((current) => (current ? { ...current, healthConsent, ...erased } : current))
-      const done = draft
-        ? 'Brouillon gardé. Le client voit toujours l’ancienne version.'
+      setClient((current) => (current ? { ...current, healthConsent, weightKg, ...erased } : current))
+      const done = quiet
+        ? 'Enregistré. Le brouillon du programme attend toujours.'
+        : draft
+        ? 'Brouillon gardé. Le client voit toujours l’ancienne version de son programme.'
         : canPublish
           ? 'Publié : le client voit cette version.'
           : 'Programme enregistré.'
@@ -247,7 +264,7 @@ export function ClientDetailPage() {
     } catch (error) {
       const other = savedElsewhere<ClientFile>(error)
       if (!other) {
-        toast.error('Rien n’a été enregistré. Votre saisie est toujours là, réessayez.')
+        toast.error('Le programme et les mesures n’ont pas été enregistrés. Votre saisie est toujours là, réessayez.')
         return
       }
       resolve({
@@ -312,7 +329,7 @@ export function ClientDetailPage() {
 
   async function handleEraseHealthData() {
     const confirmed = window.confirm(
-      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, aliments à éviter, semaine type, poids, taille, mensurations, mesures et tests de l’onglet Progression, tests physiques, bilan mensuel, fatigue), ses photos d’évolution, vos échanges écrits et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
+      'Effacer définitivement les données de santé de ce client (antécédents, posture, douleurs, aliments à éviter, semaine type, poids, taille, mensurations, mesures et tests de l’onglet Progression, anciennes valeurs, fatigue), ses photos d’évolution, vos échanges écrits et les commentaires et notes de ses séances ? Les modifications non enregistrées du programme seront aussi perdues.',
     )
     if (!confirmed) return
     try {
@@ -341,8 +358,9 @@ export function ClientDetailPage() {
 
   const minor = isMinor(client.age)
   const groups = tabGroups(minor)
-  const wanted = params.get('onglet')
-  const tab = groups.some((group) => group.tabs.some(({ id }) => id === wanted)) ? (wanted as string) : 'overview'
+  const asked = params.get('onglet') ?? ''
+  const wanted = MOVED_TABS[asked] ?? asked
+  const tab = groups.some((group) => group.tabs.some(({ id }) => id === wanted)) ? wanted : 'overview'
   const currentGroup = groups.find((group) => group.tabs.some(({ id }) => id === tab)) ?? groups[0]
   const openTab = (next: string) => setParams({ onglet: next }, { replace: true })
 
@@ -353,7 +371,7 @@ export function ClientDetailPage() {
           <h1 className="truncate titre text-xl">{client.name}</h1>
           {programDirty || profileDirty ? (
             <p role="status" className="text-sm text-primary">
-              {programDirty ? 'Programme non enregistré' : 'Profil non enregistré'}
+              Modifications non enregistrées
             </p>
           ) : (
             <p className="truncate text-sm text-muted-foreground">{client.email ?? 'Pas encore activé'}</p>
@@ -377,25 +395,25 @@ export function ClientDetailPage() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          {canPublish ? (
+          {canPublish && !keepsDraft ? (
             <Button
               variant="outline"
               size="sm"
               className="h-11 sm:h-9"
               disabled={saving || !programDirty}
-              onClick={() => void handleSaveProgram(true)}
+              onClick={() => void handleDraftClick()}
             >
               Garder en brouillon
             </Button>
           ) : null}
-          <Button size="sm" className="h-11 sm:h-9" onClick={() => void handleSaveProgram(false)} disabled={saving}>
-            {saving ? 'Enregistrement…' : canPublish ? 'Publier au client' : 'Enregistrer'}
+          <Button size="sm" className="h-11 sm:h-9" onClick={() => void handleSaveClick()} disabled={saving || !(programDirty || profileDirty || canPublish)}>
+            {saving ? 'Enregistrement…' : canPublish && !keepsDraft && (programDirty || !profileDirty) ? 'Publier au client' : 'Enregistrer'}
           </Button>
         </div>
       </div>
 
       {clientVersion ? (
-        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-lg border border-primary/40 bg-accent px-3 text-sm">
+        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-lg border border-primary/40 bg-accent px-3 pt-2 text-sm sm:pt-0">
           Brouillon : le client voit encore l’ancienne version.
           <Button variant="link" className="h-11 px-0 sm:h-8" onClick={() => void handleDiscardDraft()}>
             Revenir à sa version
@@ -404,7 +422,6 @@ export function ClientDetailPage() {
       ) : null}
 
       {conflict ? <SaveConflictDialog parts={conflict.parts} onKeepMine={conflict.keepMine} onTakeOther={conflict.takeOther} onClose={cancel} /> : null}
-
 
       {minor ? <MinorRules /> : null}
 
@@ -428,7 +445,7 @@ export function ClientDetailPage() {
         {currentGroup.tabs.length > 1 ? (
           <TabsList className="w-full max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-[52px] sm:w-fit">
             {currentGroup.tabs.map(({ id, label }) => (
-              <TabsTrigger key={id} value={id} className="px-3">
+              <TabsTrigger key={id} value={id} className="px-2 sm:px-3">
                 {label}
               </TabsTrigger>
             ))}
@@ -445,6 +462,7 @@ export function ClientDetailPage() {
             onChange={handleProgramChange}
             onSaveClient={handleSaveClient}
             onDirtyChange={setProfileDirty}
+            saveRef={saveProfile}
             onEraseHealthData={handleEraseHealthData}
           />
         </TabsContent>
@@ -453,11 +471,8 @@ export function ClientDetailPage() {
             <MessagesTab client={client} onDirtyChange={setReplyDirty} onSaveClient={handleSaveClient} />
           </TabsContent>
         )}
-        <TabsContent value="posture">
-          <PostureTab client={client} program={program} onChange={handleProgramChange} />
-        </TabsContent>
-        <TabsContent value="physical">
-          <PhysicalTestsTab client={client} program={program} onChange={handleProgramChange} />
+        <TabsContent value="bilan">
+          <BilanTab client={client} program={program} onChange={handleProgramChange} onOpen={openTab} />
         </TabsContent>
         <TabsContent value="phases">
           <StartDateField program={program} onChange={handleProgramChange} />
@@ -470,7 +485,7 @@ export function ClientDetailPage() {
           <SessionsTab
             clientId={clientId}
             program={program}
-            limits={programLimits(program, client.healthConsent.status === 'granted')}
+            limits={programLimits(program, client.healthConsent.status === 'granted', minor)}
             nextMonth={minor ? undefined : { healthAllowed: client.healthConsent.status === 'granted', ageKnown: client.age !== null }}
             onChange={handleProgramChange}
           />
@@ -479,30 +494,15 @@ export function ClientDetailPage() {
           <NutritionTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         <TabsContent value="progress">
-          <Suspense fallback={<TabFallback />}>
-            <ProgressTab client={client} program={program} onChange={handleProgramChange} />
-          </Suspense>
+          <ProgressTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
         {minor ? null : (
           <TabsContent value="photos">
             <PhotosTab client={client} onSaveClient={handleSaveClient} />
           </TabsContent>
         )}
-        <TabsContent value="tracking">
-          <Suspense fallback={<TabFallback />}>
-            <WeeklyTrackingTab client={client} program={program} onChange={handleProgramChange} />
-          </Suspense>
-        </TabsContent>
-        <TabsContent value="monthly">
-          <Suspense fallback={<TabFallback />}>
-            <MonthlyBilanTab client={client} program={program} onChange={handleProgramChange} />
-          </Suspense>
-        </TabsContent>
-        <TabsContent value="onerm">
-          <OneRmTab />
-        </TabsContent>
         <TabsContent value="history">
-          <WorkoutHistoryTab clientId={clientId} />
+          <WorkoutHistoryTab client={client} program={program} onChange={handleProgramChange} />
         </TabsContent>
       </Tabs>
     </div>

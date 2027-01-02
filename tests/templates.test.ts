@@ -80,6 +80,9 @@ test('blessures et douleurs : seulement avec l’accord santé', () => {
   } as unknown as ProgramData
   assert.deepEqual(programLimits(program, false), [{ label: 'À respecter', text: 'Pas de sauts' }])
   assert.deepEqual(programLimits(program, true).map((item) => item.text), ['Entorse', 'Épaule, bras levés', 'Pas de sauts'])
+  const noted = { ...program, postureProtocol: { ...program.postureProtocol, attentionNotes: 'Dos à surveiller' } }
+  assert.ok(programLimits(noted, true).some(({ text }) => text === 'Dos à surveiller'))
+  assert.ok(!programLimits(noted, true, true).some(({ text }) => text === 'Dos à surveiller'))
 })
 
 test('partir d’un modèle crée des séances indépendantes, reliées au planning', () => {

@@ -11,7 +11,7 @@ import type { ClientProgramView } from '@/api/clientApi'
 import { useClientProgram } from '@/hooks/useClientProgram'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
 import { SUPPLEMENTS_NOTE } from '@/lib/nutrition-lists'
-import { formatNumber, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
+import { formatNumber, loadLines, phaseWeeks, toNumber } from '@/lib/follow-up'
 import { MEASURE_GROUPS, measureLines } from '@/lib/measures'
 import { positionText, programPosition } from '@/lib/program-weeks'
 import { filledDays, weekDay } from '@/lib/schedule'
@@ -236,7 +236,7 @@ function itemMacros(item: { protein: number; carbs: number; fat: number }) {
 function ProgressView({ program }: ViewProps) {
   const groups = [
     ...MEASURE_GROUPS.map((group) => ({ title: group.label, lines: measureLines(program.measureLog, group.id) })),
-    { title: 'Charges', lines: progressLines(program.loadProgress ?? []) },
+    { title: 'Charges', lines: loadLines(program.sessionLoads, program.loadProgress ?? []) },
   ].filter((group) => group.lines.length > 0)
   const needsConsent = program.measureLog === null
 
@@ -253,15 +253,15 @@ function ProgressView({ program }: ViewProps) {
       ) : null}
       {groups.length > 0 ? (
         <p className="text-sm text-muted-foreground">
-          Valeurs notées par votre coach. Touchez une courbe pour voir une date. De petits écarts d’une fois à l’autre sont
-          normaux : regardez plutôt la tendance.
+          Valeurs notées par votre coach, et charge la plus lourde de chacune de vos séances. Touchez une courbe pour voir une date. De petits écarts d’une fois à l’autre sont
+          normaux : regardez plutôt la tendance. Une charge stable avec plus de répétitions, c’est aussi un progrès.
         </p>
       ) : needsConsent ? null : (
         <Empty>Vos courbes apparaîtront ici après les premières mesures faites avec votre coach.</Empty>
       )}
       {groups.map((group) => (
         <Section key={group.title} title={group.title}>
-          <ChartGrid lines={group.lines} />
+          <ChartGrid lines={group.lines} limit={group.title === 'Charges' ? 4 : undefined} />
         </Section>
       ))}
       {program.photosOffered ? (

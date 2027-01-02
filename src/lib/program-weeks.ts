@@ -35,6 +35,15 @@ export function programPosition(startDate: string | null | undefined, phases: Ph
   return { state: days < 0 ? 'before' : days >= total * 7 ? 'after' : 'during', week, total, phase: (phase?.label ?? '').trim(), start, end }
 }
 
+/** « Du 5 au 11 janvier » pour la semaine `index` du programme, ou vide sans date de début. */
+export function weekPosition(startDate: string | null | undefined, index: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate ?? '')
+  if (!match) return ''
+  const day = (offset: number) =>
+    new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + index * 7 + offset).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return `${day(0)} au ${day(6)}`
+}
+
 const longDate = (date: Date) => date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 
 export function positionText(position: ProgramPosition): string {

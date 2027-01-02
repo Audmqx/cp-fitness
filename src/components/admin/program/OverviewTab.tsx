@@ -54,7 +54,7 @@ export function OverviewTab({ client, program, shownProgram, minor, onOpen }: Ov
   const prepared = programPosition(program.startDate, program.phases, today) !== null
   const week = logs ? currentWeek(shownProgram.weeklySchedule, shownProgram.sessions, logs, today) : null
   const planned = week?.filter((row) => row.sessionId) ?? []
-  const limits = programLimits(program, healthAllowed)
+  const limits = programLimits(program, healthAllowed, minor)
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">

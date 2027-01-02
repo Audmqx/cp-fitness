@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ClientPortal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Services\LoadHistory;
 use App\Services\MeasureLog;
 use App\Services\Photos;
 use Illuminate\Http\Request;
@@ -49,6 +50,7 @@ class ProgramController extends Controller
                 ...$mealWeek,
             ],
             'loadProgress' => $data['loadProgress'] ?? [],
+            'sessionLoads' => LoadHistory::lines($logs),
             // null = accord santé demandé. Pour un mineur, aucune mesure n'est suivie : toujours vide.
             'measureLog' => match (true) {
                 $client->isMinor() => MeasureLog::forClient([]),

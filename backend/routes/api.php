@@ -40,6 +40,7 @@ Route::middleware(['auth:sanctum', 'coach'])->prefix('coach')->group(function ()
     Route::delete('/clients/{client}/health-data', [CoachClientController::class, 'eraseHealthData']);
     Route::post('/clients/{client}/invite/resend', [CoachClientController::class, 'resendInvite']);
     Route::get('/clients/{client}/workout-logs', [CoachClientController::class, 'workoutLogs']);
+    Route::get('/clients/{client}/session-loads', [CoachClientController::class, 'sessionLoads']);
 
     Route::get('/todo', [CoachMessageController::class, 'todo']);
     Route::post('/workout-logs/{log}/pain-handled', [CoachMessageController::class, 'painHandled'])->whereNumber('log');

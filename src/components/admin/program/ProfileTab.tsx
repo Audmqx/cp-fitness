@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { cloneElement, useEffect, useId, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
-import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
+import { HealthConsentGate, HealthConsentNotice } from '@/components/admin/program/HealthConsentGate'
 import { mergeChanges } from '@/lib/merge-changes'
 import { isMinor } from '@/lib/minors'
 import { HEALTH_TAGS, SMOKING_OPTIONS } from '@/lib/protocols'
@@ -18,11 +17,15 @@ interface ProfileTabProps {
   onChange: (patch: Partial<ProgramData>) => void
   onSaveClient: (payload: Partial<ClientProfile> & { parentalConsent?: true }) => Promise<ClientProfile>
   onDirtyChange: (dirty: boolean) => void
+  /** Enregistre le profil depuis le bouton en haut de la fiche. Renvoie faux si rien n'a été enregistré. */
+  saveRef: Ref<() => Promise<boolean>>
   onEraseHealthData: () => Promise<void>
 }
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 const SEXES = ['Homme', 'Femme']
+/** Radix refuse une valeur vide. */
+const NOT_NOTED = 'aucun'
 
 function formFromClient(client: ClientProfile) {
   return {
@@ -34,7 +37,6 @@ function formFromClient(client: ClientProfile) {
     heightCm: client.heightCm != null ? String(client.heightCm) : '',
     weightKg: client.weightKg != null ? String(client.weightKg) : '',
     level: client.level ?? '',
-    programDurationWeeks: client.programDurationWeeks != null ? String(client.programDurationWeeks) : '',
   }
 }
 
@@ -44,6 +46,7 @@ export function ProfileTab({
   onChange,
   onSaveClient,
   onDirtyChange,
+  saveRef,
   onEraseHealthData,
 }: ProfileTabProps) {
   const [form, setForm] = useState(() => formFromClient(client))
@@ -68,19 +71,20 @@ export function ProfileTab({
 
   const minor = isMinor(client.age)
   const locked = client.healthConsent.status !== 'granted'
-  const [savingClient, setSavingClient] = useState(false)
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
-  async function handleSaveClient() {
+  useImperativeHandle(saveRef, () => handleSaveClient)
+
+  async function handleSaveClient(): Promise<boolean> {
     if (client.age !== null && !(Number(form.age) >= 1)) {
       toast.error('L’âge est obligatoire.')
-      return
+      return false
     }
     const becomesMinor = isMinor(Number(form.age)) && !isMinor(client.age)
-    if (becomesMinor && !window.confirm('Client mineur : avez-vous l’accord parental signé, sur papier ?')) return
+    if (becomesMinor && !window.confirm('Client mineur : avez-vous l’accord parental signé, sur papier ?')) return false
     // N'envoyer que ce qui a changé ici : un autre écran a pu modifier le reste.
     const before = formFromClient(client)
     const changed = (Object.keys(form) as (keyof typeof form)[]).filter((key) => form[key] !== before[key])
@@ -93,9 +97,7 @@ export function ProfileTab({
       heightCm: form.heightCm ? Number(form.heightCm) : null,
       weightKg: form.weightKg ? Number(form.weightKg) : null,
       level: form.level || null,
-      programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
     }
-    setSavingClient(true)
     try {
       const updated = await onSaveClient({
         ...Object.fromEntries(changed.map((key) => [key, values[key]])),
@@ -106,10 +108,10 @@ export function ProfileTab({
       }
       // Garder ce qui a été tapé pendant l'enregistrement.
       setForm((current) => (current === form ? formFromClient(updated) : current))
+      return true
     } catch {
-      toast.error("Échec de l'enregistrement du profil.")
-    } finally {
-      setSavingClient(false)
+      toast.error('Le profil n’a pas été enregistré. Votre saisie est toujours là : vérifiez-la, puis réessayez.')
+      return false
     }
   }
 
@@ -134,17 +136,17 @@ export function ProfileTab({
         <h3 className="mb-3 text-sm font-semibold">Informations personnelles</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="Nom">
-            <Input value={form.name} onChange={(event) => set('name', event.target.value)} />
+            <Input className="h-11" value={form.name} onChange={(event) => set('name', event.target.value)} />
           </Field>
           <Field label="Email">
-            <Input type="email" value={form.email} onChange={(event) => set('email', event.target.value)} />
+            <Input className="h-11" type="email" value={form.email} onChange={(event) => set('email', event.target.value)} />
           </Field>
           <Field label="Téléphone">
-            <Input value={form.phone} onChange={(event) => set('phone', event.target.value)} />
+            <Input className="h-11" value={form.phone} onChange={(event) => set('phone', event.target.value)} />
           </Field>
           <Field label="Sexe">
             <Select value={form.sex || undefined} onValueChange={(value) => set('sex', value)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Sexe" className="data-[size=default]:h-11">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
@@ -157,21 +159,21 @@ export function ProfileTab({
             </Select>
           </Field>
           <Field label="Âge">
-            <Input type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
+            <Input className="h-11" type="number" value={form.age} onChange={(event) => set('age', event.target.value)} />
           </Field>
           {minor ? null : (
             <>
           <Field label="Taille (cm)">
-            <Input type="number" disabled={locked} value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
+            <Input className="h-11" type="number" disabled={locked} value={form.heightCm} onChange={(event) => set('heightCm', event.target.value)} />
           </Field>
           <Field label="Poids (kg)">
-            <Input type="number" disabled={locked} value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
+            <Input className="h-11" type="number" disabled={locked} value={form.weightKg} onChange={(event) => set('weightKg', event.target.value)} />
           </Field>
             </>
           )}
           <Field label="Niveau">
             <Select value={form.level || undefined} onValueChange={(value) => set('level', value)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Niveau" className="data-[size=default]:h-11">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
@@ -183,13 +185,6 @@ export function ProfileTab({
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Durée du programme (sem.)">
-            <Input
-              type="number"
-              value={form.programDurationWeeks}
-              onChange={(event) => set('programDurationWeeks', event.target.value)}
-            />
-          </Field>
         </div>
         {locked && !minor ? (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -198,12 +193,9 @@ export function ProfileTab({
         ) : null}
         {minor ? null : (
         <p className="mt-3 text-sm text-muted-foreground">
-          Le poids noté ici sert aux calculs. Pour suivre le poids et les mensurations dans le temps, utilisez l’onglet « Progression ».
+          Ensuite, notez son poids dans « Progression » : il se met à jour ici tout seul.
         </p>
         )}
-        <Button className="mt-3" onClick={handleSaveClient} disabled={savingClient}>
-          {savingClient ? 'Enregistrement…' : 'Enregistrer le profil'}
-        </Button>
       </section>
 
       <section className="rounded-lg border p-4">
@@ -247,7 +239,8 @@ export function ProfileTab({
       </section>
 
       <section className="rounded-lg border p-4">
-        <h3 className="mb-3 text-sm font-semibold">Anamnèse santé</h3>
+        <h3 className="mb-3 text-sm font-semibold">Santé</h3>
+        {locked ? null : <div className="mb-4"><HealthConsentNotice consent={client.healthConsent} /></div>}
         <HealthConsentGate consent={client.healthConsent}>
         {minor ? null : (
         <>
@@ -255,13 +248,14 @@ export function ProfileTab({
           <div>
             <Label className="mb-1 block text-xs">Tabac</Label>
             <Select
-              value={program.healthAnamnesis.smoking || undefined}
-              onValueChange={(value) => updateHealthAnamnesis({ smoking: value })}
+              value={program.healthAnamnesis.smoking || NOT_NOTED}
+              onValueChange={(value) => updateHealthAnamnesis({ smoking: value === NOT_NOTED ? '' : value })}
             >
-              <SelectTrigger>
-                <SelectValue placeholder="— Sélectionner —" />
+              <SelectTrigger aria-label="Tabac" className="data-[size=default]:h-11">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value={NOT_NOTED}>Non noté</SelectItem>
                 {SMOKING_OPTIONS.map((option) => (
                   <SelectItem key={option} value={option}>
                     {option}
@@ -271,7 +265,7 @@ export function ProfileTab({
             </Select>
           </div>
           <Field label="Alcool (verres / semaine)">
-            <Input
+            <Input className="h-11"
               type="number"
               value={program.healthAnamnesis.alcohol}
               onChange={(event) => updateHealthAnamnesis({ alcohol: event.target.value })}
@@ -279,19 +273,14 @@ export function ProfileTab({
           </Field>
         </div>
 
-        <p className="mt-4 mb-2 text-xs font-semibold text-muted-foreground">Antécédents médicaux & chirurgicaux</p>
+        <p className="mt-4 mb-2 text-xs font-semibold text-muted-foreground">Problèmes de santé et opérations</p>
         <div className="mb-3 flex flex-wrap gap-2">
           {HEALTH_TAGS.map((tag) => {
             const active = program.healthAnamnesis.tags.includes(tag.id)
             return (
-              <Badge
-                key={tag.id}
-                variant={active ? 'default' : 'outline'}
-                className="cursor-pointer select-none"
-                onClick={() => toggleHealthTag(tag.id)}
-              >
+              <Button key={tag.id} variant={active ? 'default' : 'outline'} className="h-11" aria-pressed={active} onClick={() => toggleHealthTag(tag.id)}>
                 {tag.label}
-              </Badge>
+              </Button>
             )
           })}
         </div>
@@ -305,16 +294,16 @@ export function ProfileTab({
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {minor ? null : (
-          <Field label="Médicaments actuels">
-            <Input
+          <Field label="Médicaments">
+            <Input className="h-11"
               placeholder="Ex : bêta-bloquants, Levothyrox…"
               value={program.healthAnamnesis.medications}
               onChange={(event) => updateHealthAnamnesis({ medications: event.target.value })}
             />
           </Field>
           )}
-          <Field label="Blessures sportives antérieures">
-            <Input
+          <Field label="Blessures passées">
+            <Input className="h-11"
               placeholder="Ex : entorse cheville droite (2022), tendinite épaule…"
               value={program.healthAnamnesis.injuries}
               onChange={(event) => updateHealthAnamnesis({ injuries: event.target.value })}
@@ -323,7 +312,7 @@ export function ProfileTab({
         </div>
         </HealthConsentGate>
         {client.healthConsent.status !== 'refused' ? (
-          <Button variant="destructive" size="sm" className="mt-4" onClick={onEraseHealthData}>
+          <Button variant="destructive" className="mt-4 h-11" onClick={onEraseHealthData}>
             Effacer les données de santé
           </Button>
         ) : null}
@@ -335,11 +324,12 @@ export function ProfileTab({
   )
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <Label>{label}</Label>
-      {children}
+      <Label htmlFor={id}>{label}</Label>
+      {cloneElement(children, { id })}
     </div>
   )
 }
