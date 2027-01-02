@@ -2,7 +2,6 @@ import type { ClientProgramView } from '@/api/clientApi'
 
 type Phases = NonNullable<ClientProgramView['phases']>
 type LoadProgress = NonNullable<ClientProgramView['loadProgress']>
-type Nutrition = NonNullable<ClientProgramView['nutrition']>
 
 /** Courbe de charge d'un exercice, calculée par le serveur à partir des séances faites. */
 export interface SessionLoad {
@@ -107,20 +106,4 @@ export function chartTicks(values: number[]): number[] {
   const first = Math.floor(low / step)
   const last = Math.ceil((low + span) / step)
   return Array.from({ length: last - first + 1 }, (_, index) => Number(((first + index) * step).toFixed(6)))
-}
-
-const MACROS = [
-  { key: 'kcal', label: 'Calories', unit: 'kcal' },
-  { key: 'protein', label: 'Protéines', unit: 'g' },
-  { key: 'carbs', label: 'Glucides', unit: 'g' },
-  { key: 'fat', label: 'Lipides', unit: 'g' },
-  { key: 'fiber', label: 'Fibres', unit: 'g' },
-] as const
-
-/** Objectifs du jour renseignés : une valeur à 0 veut dire que le coach ne l'a pas remplie. */
-export function macroTargets(macros: Nutrition['macros'] | undefined) {
-  return MACROS.flatMap(({ key, label, unit }) => {
-    const value = toNumber(macros?.[key])
-    return value ? [{ label, unit, value }] : []
-  })
 }

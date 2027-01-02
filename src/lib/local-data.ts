@@ -70,15 +70,15 @@ export function findExpired({ programs, progress, logs }: StoredData, owner: str
 
 interface StoredHealth {
   measureLog?: unknown
-  nutrition?: { macros: unknown; exampleDayNeeds?: unknown }
+  nutrition?: { macros: unknown; exampleDayNeeds?: unknown; week?: unknown }
 }
 
-/** Programme gardé hors connexion, sans les mesures ni les cibles de la journée type ; sans les calories ni la journée type si `macrosToo` (refus). */
+/** Programme gardé hors connexion, sans les mesures ni la semaine type ; sans les calories ni l'objectif si `macrosToo` (refus). */
 export function withoutMeasures<T extends StoredHealth>(program: T, macrosToo: boolean): T {
   const { nutrition } = program
   return {
     ...program,
     measureLog: null,
-    ...(nutrition ? { nutrition: { ...nutrition, exampleDayNeeds: null, ...(macrosToo ? { macros: null, exampleDay: null } : {}) } } : {}),
+    ...(nutrition ? { nutrition: { ...nutrition, exampleDayNeeds: null, week: null, ...(macrosToo ? { macros: null, exampleDay: null } : {}) } } : {}),
   }
 }

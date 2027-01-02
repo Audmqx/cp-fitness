@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chartTicks, macroTargets, phaseWeeks, progressLines, toNumber } from '../src/lib/follow-up.ts'
+import { chartTicks, phaseWeeks, progressLines, toNumber } from '../src/lib/follow-up.ts'
 
 const phase = (weeks: number) => ({ label: '', weeks, description: '', intensityPct: 0, color: '' })
 
@@ -16,11 +16,6 @@ test('garde le numéro de semaine quand une valeur manque', () => {
   assert.deepEqual(progressLines(lines), [
     { label: 'Squat', unit: '', points: [{ x: 1, label: 'Semaine 1', value: 60 }, { x: 3, label: 'Semaine 3', value: 65 }] },
   ])
-})
-
-test('ignore les objectifs non remplis', () => {
-  assert.deepEqual(macroTargets({ kcal: 2000, protein: 0 }).map((target) => target.label), ['Calories'])
-  assert.deepEqual(macroTargets(null), [])
 })
 
 test('lit les nombres à virgule des anciens dossiers', () => {

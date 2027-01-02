@@ -1,4 +1,5 @@
 import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, SESSION_EXPIRED } from './http'
+import type { ClientWeek } from '@/lib/meal-week'
 import type { SessionLoad } from '@/lib/follow-up'
 import type { DayNeeds } from '@/lib/meal-portions'
 import type { MeasureLog, PlannedExercise, ProgramData, ProgramSession } from './coachApi'
@@ -25,9 +26,10 @@ export interface ClientProgramView {
   startDate?: string | null
   phases?: ProgramData['phases']
   weeklySchedule?: ProgramData['weeklySchedule']
-  nutrition?: Omit<ProgramData['nutrition'], 'macros' | 'exampleDayNeeds'> & {
+  nutrition?: Omit<ProgramData['nutrition'], 'macros' | 'exampleDay' | 'exampleDayNeeds' | 'week'> & {
     macros: Partial<ProgramData['nutrition']['macros']> | null
     exampleDayNeeds?: DayNeeds | null
+    week?: ClientWeek | null
   }
   loadProgress?: ProgramData['loadProgress']
   sessionLoads?: SessionLoad[]

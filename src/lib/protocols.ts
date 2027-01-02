@@ -249,6 +249,6 @@ export function hydrationLitersPerDay(weightKg: number, sportId: string): number
   return Math.min(4, Math.round((weightKg * 35 + sportMl) / 100) / 10)
 }
 
-/** Avertissement joint aux conseils de nutrition, dans l'espace client. */
+/** Une seule phrase, en haut de la nutrition dans l'espace client. */
 export const NUTRITION_NOTICE =
-  'Repères notés par votre coach. Ils ne remplacent pas l’avis d’un médecin ou d’un diététicien. En cas d’allergie, de maladie, de traitement, de grossesse, d’allaitement ou de trouble alimentaire, ne les suivez pas sans leur accord.'
+  'Un exemple pour vous aider, sans obligation. Votre coach n’est pas diététicien. Allergie, maladie, traitement, grossesse, allaitement ou trouble alimentaire : ne le suivez pas sans l’avis de votre médecin, et prévenez votre coach.'

@@ -15,10 +15,6 @@ export function energyKcal({ protein, carbs, fat, fiber }: Nutrients): number {
   return (Number(protein) || 0) * 4 + (Number(carbs) || 0) * 4 + (Number(fat) || 0) * 9 + (Number(fiber) || 0) * 2
 }
 
-export function mealKcal(items: Nutrients[]): number {
-  return Math.round(items.reduce((total, item) => total + energyKcal(item), 0))
-}
-
 // « Barre 20g protéines » : le poids des protéines n'est pas celui de l'aliment.
 const PORTION = /(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b(?!\s*(?:de\s+)?prot)/i
 const COOKING = /\b(crue?s?|cuite?s?)\b/i
@@ -53,36 +49,6 @@ export function foodBasis(name: string): string {
 export function foodSummary(food: LibraryFood): string {
   const grams = (value: number) => `${(Number(value) || 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} g`
   return `${Math.round(food.kcal)} kcal, protéines ${grams(food.protein)}, glucides ${grams(food.carbs)}, lipides ${grams(food.fat)}, fibres ${grams(food.fiber)}`
-}
-
-/** Nom sans poids ni nombre de pièces, en gardant cru ou cuit : « Riz (100 g cru) » → « Riz cru ». */
-function baseName(name: string): string {
-  let cooking = ''
-  return name
-    .replace(/\s*\(([^)]*)\)/g, (text, inside: string) => {
-      if (!PORTION.test(inside)) return text
-      cooking = inside.match(COOKING)?.[0] ?? ''
-      return cooking ? ` ${cooking}` : ''
-    })
-    .replace(PORTION, '')
-    .replace(/\b\d+\/\d+\b/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-/** `quantity` : des grammes si le poids de l'aliment est connu, sinon un nombre de portions. */
-export function itemFromFood(food: LibraryFood, quantity: number): MealItem {
-  const grams = foodGrams(food.name)
-  const factor = grams ? quantity / grams : quantity
-  const base = grams ? baseName(food.name) : food.name.trim()
-  const amount = quantity.toLocaleString('fr-FR')
-  return {
-    name: grams ? `${base} (${amount} g)` : quantity === 1 ? base : `${base} × ${amount}`,
-    protein: round1((Number(food.protein) || 0) * factor),
-    carbs: round1((Number(food.carbs) || 0) * factor),
-    fat: round1((Number(food.fat) || 0) * factor),
-    fiber: round1((Number(food.fiber) || 0) * factor),
-  }
 }
 
 /** Nom sans le poids, les accents ni la ponctuation, pour rapprocher « Riz blanc cuit 150g » de « Riz blanc, cuit ». */

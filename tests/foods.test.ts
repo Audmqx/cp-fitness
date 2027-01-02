@@ -7,9 +7,7 @@ import {
   energyKcal,
   findReference,
   foodGrams,
-  itemFromFood,
   matchesFood,
-  mealKcal,
   missingFoods,
   rawFoodIndexes,
   toLibraryFood,
@@ -40,21 +38,6 @@ test('lit le poids dans le nom', () => {
   assert.equal(foodGrams('Banane (1)'), null)
   assert.equal(foodGrams('Miel 1 cs'), null)
   assert.equal(foodGrams('Barre 20g protéines'), null)
-})
-
-test('calcule un aliment selon la quantité, puis le total du plat', () => {
-  const rice = itemFromFood(food('Riz blanc cuit', 3.3, 33.2, 0.7, 1.4, 155), 150)
-  assert.deepEqual(rice, { name: 'Riz blanc cuit (150 g)', protein: 4.9, carbs: 49.8, fat: 1, fiber: 2.1 })
-  const chicken = itemFromFood(food('Blanc de poulet 150g', 45, 0, 3, 0, 207), 100)
-  assert.equal(chicken.name, 'Blanc de poulet (100 g)')
-  assert.equal(chicken.protein, 30)
-  assert.equal(itemFromFood(food('Avocat 1/2 (75g)', 1, 1, 15), 75).name, 'Avocat (75 g)')
-  assert.equal(itemFromFood(food('Riz (100 g cru)', 7, 77), 80).name, 'Riz cru (80 g)')
-  assert.equal(itemFromFood(food('Pain (2 tranches, 60g)', 5, 26), 80).name, 'Pain (80 g)')
-  assert.equal(itemFromFood(food('Banane (1)', 1, 24), 2).name, 'Banane (1) × 2')
-  assert.equal(itemFromFood(food('Banane (1)', 1, 24), 2).carbs, 48)
-  assert.equal(mealKcal([rice, chicken]), 370)
-  assert.equal(mealKcal([]), 0)
 })
 
 test('signale les valeurs éloignées, avec une correction seulement si l’aliment est reconnu', () => {

@@ -1,26 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dayNumber, exampleDay, exampleDayBlocker, recipeView, RECIPES } from '../src/lib/meals.ts'
-
-const days = Array.from({ length: 14 }, (_, day) => exampleDay(day))
-
-test('quatre repas par jour, 14 jours sans revoir un plat, puis on recommence', () => {
-  for (const day of days) assert.deepEqual(day.map(({ slot }) => slot), ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner'])
-  assert.equal(new Set(days.flat().map(({ recipe }) => recipe)).size, RECIPES.length)
-  assert.deepEqual(exampleDay(14), days[0])
-})
-
-test('déjeuner et dîner de familles différentes, des œufs à un seul repas par jour', () => {
-  for (const day of days) {
-    assert.notEqual(day[1].recipe.family, day[3].recipe.family)
-    const eggs = day.filter(({ recipe }) => recipe.ingredients.some(([name]) => name === 'Œufs'))
-    assert.ok(eggs.length <= 1, eggs.map(({ recipe }) => recipe.title).join())
-  }
-})
-
-test('le jour change à minuit, même au changement d’heure', () => {
-  assert.equal(dayNumber(new Date(2027, 2, 29, 0, 0)) - dayNumber(new Date(2027, 2, 28, 23, 59)), 1)
-})
+import { exampleDayBlocker, recipeView, RECIPES } from '../src/lib/meals.ts'
 
 test('rien pour un mineur, un âge inconnu, un trouble métabolique ou un poids bas', () => {
   const adult = { age: 30, weightKg: 75, heightCm: 178, healthTags: [] }
@@ -47,4 +27,13 @@ test('chaque volaille, viande et poisson cru rappelle la cuisson', () => {
 
 test('ni complément, ni calories, ni promesse', () => {
   assert.doesNotMatch(JSON.stringify(RECIPES), /whey|créatine|kcal|calorie|brûle|détox|minceur|maigrir/i)
+})
+
+test('chaque plat a son numéro, et les anciens numéros ne changent pas de plat', () => {
+  assert.equal(new Set(RECIPES.map(({ id }) => id)).size, RECIPES.length)
+  const title = (wanted: string) => RECIPES.find(({ id }) => id === wanted)?.title
+  assert.deepEqual(['p1', 'p21', 'c1', 'c20', 'm1', 'm28'].map(title), [
+    'Porridge pomme cannelle', 'Tartines avocat et tomate, poire', 'Pomme et amandes', 'Poire et noix',
+    'Poulet au curry, riz et brocoli', 'Lentilles, carottes rôties et feta',
+  ])
 })

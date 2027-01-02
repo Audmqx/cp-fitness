@@ -21,6 +21,11 @@ export function normalizeProgram(program: ProgramData): ProgramData {
       smoking: program.healthAnamnesis?.smoking ?? '',
       alcohol: program.healthAnamnesis?.alcohol ?? '',
     },
+    nutritionAnamnesis: {
+      diet: program.nutritionAnamnesis?.diet ?? '',
+      allergies: program.nutritionAnamnesis?.allergies ?? [],
+      aversions: program.nutritionAnamnesis?.aversions ?? '',
+    },
     postureProtocol: {
       frontView: program.postureProtocol?.frontView ?? '',
       sideView: program.postureProtocol?.sideView ?? '',
