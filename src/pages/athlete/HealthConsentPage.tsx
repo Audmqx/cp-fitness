@@ -19,7 +19,7 @@ const DETAILS = [
   },
   {
     title: 'Les aliments que vous évitez',
-    text: 'Si vous voulez les indiquer. Ne dites pas pourquoi. Certains choix (le porc, par exemple) peuvent laisser deviner une religion ou une conviction : ils servent seulement à choisir les plats de votre semaine type, et sont effacés si vous retirez votre accord.',
+    text: 'Si vous voulez les indiquer. Ne dites pas pourquoi. Certains choix (le porc, par exemple) peuvent laisser deviner une religion ou une conviction : ils servent seulement à choisir les plats de votre semaine type et vos conseils alimentaires, et sont effacés si vous retirez votre accord.',
   },
   {
     title: 'Ce que vous écrivez à votre coach',

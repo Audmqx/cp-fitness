@@ -16,7 +16,7 @@ export const ADVICE: readonly string[] = [
   'Visez au moins 7 h de sommeil par nuit. Mal dormir peut donner plus faim.',
 ]
 
-/** Proposé, et coché d'office, seulement pour qui ne mange ni viande ni poisson. */
+/** Proposé, et coché d'office, seulement pour qui ne mange ni viande ni poisson. Début repris par HealthData.php, qui l'efface au retrait de l'accord. */
 export const B12_ADVICE =
   'Sans viande ni poisson, parlez de la vitamine B12 à votre médecin ou pharmacien. Sans œufs ni laitages non plus, un complément est nécessaire.'
 

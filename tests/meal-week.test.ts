@@ -74,6 +74,7 @@ test('la semaine s’ouvre sur le jour de l’appareil', () => {
 
 test('les conseils suivent les aliments à éviter', () => {
   const all = adviceFor([])
+  assert.ok(B12_ADVICE.startsWith('Sans viande ni poisson'), 'début cherché par HealthData.php')
   assert.ok(all.includes(FISH_ADVICE) && !all.includes(B12_ADVICE))
   assert.ok(!adviceFor(['poissons']).includes(FISH_ADVICE))
   const vegetarian = adjustAdvice(all, ['viande', 'poissons'])

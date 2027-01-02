@@ -65,6 +65,11 @@ class HealthData
         $program = self::replaceWith($program, ProgramDefaults::emptyData());
         // Sans le poids ni les problèmes notés, une semaine type masquée pour cette raison réapparaîtrait : le coach rechoisit.
         $program['nutrition']['exampleDay'] = null;
+        // Conseil « vitamine B12 » (B12_ADVICE, src/lib/nutrition-lists.ts) : il découle des aliments évités.
+        $program['nutrition']['rules'] = array_values(array_filter(
+            $program['nutrition']['rules'] ?? [],
+            fn ($rule) => ! str_starts_with((string) $rule, 'Sans viande ni poisson'),
+        ));
 
         return $program;
     }

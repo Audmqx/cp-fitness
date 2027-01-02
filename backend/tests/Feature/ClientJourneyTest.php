@@ -307,6 +307,7 @@ class ClientJourneyTest extends TestCase
         $program['nutrition'] = [
             ...$program['nutrition'],
             'supplements' => [['name' => 'Créatine', 'dose' => '3 g', 'timing' => '', 'note' => '']],
+            'rules' => ['Buvez assez', 'Sans viande ni poisson, parlez de la vitamine B12.'],
             'exampleDay' => 'maintien',
             'exampleDayNeeds' => [
                 'kcal' => 2300, 'protein' => 120, 'weightKg' => 75, 'heightCm' => 178, 'proteinPerKg' => 1.6, 'kcalAdjust' => 0,
@@ -370,6 +371,7 @@ class ClientJourneyTest extends TestCase
 
         $consent(false);
         $this->assertNull($stored()['nutrition']['week'], 'Le retrait de l’accord efface la semaine.');
+        $this->assertSame(['Buvez assez'], $stored()['nutrition']['rules'], 'Le conseil tiré des aliments évités part aussi.');
         $this->assertNull($stored()['nutrition']['exampleDay']);
         $this->assertSame([], $stored()['nutritionAnamnesis']['allergies']);
         $this->assertFalse($shown());
