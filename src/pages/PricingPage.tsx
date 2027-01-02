@@ -21,7 +21,7 @@ const COMPANY_HREF = emailHref(
 
 const GOOD_TO_KNOW = [
   'Prix en euros, TVA non applicable : vous payez le montant affiché.',
-  'Le premier mois en ligne coûte plus cher, car il comprend la création de votre programme. Ensuite, je l’adapte.',
+  'En ligne, le prix est le même chaque mois : il comprend la création de votre programme, puis son adaptation.',
   'Hors de Nice, un supplément de déplacement peut s’ajouter. Il vous est toujours annoncé avant.',
   'Le coaching en ligne est réservé aux adultes. Les mineurs sont acceptés en personne, en séance individuelle ou à deux, avec l’accord écrit d’un parent et un avis médical favorable.',
   'Avant de commencer, vous répondez à quelques questions de santé, avec votre accord. Un avis médical peut vous être demandé.',

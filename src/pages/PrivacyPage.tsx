@@ -26,10 +26,10 @@ export function PrivacyPage() {
             vous en rendre l’accès en cas de mot de passe oublié, à vous prévenir par e-mail si votre mot de passe change, à construire votre programme et à suivre vos progrès. Base légale : exécution du contrat.
           </li>
           <li>
-            <strong>Vous choisissez le programme avec suivi</strong> : les appels et vos messages, par WhatsApp ou par
+            <strong>Vous choisissez le programme avec suivi</strong> : vos messages, par WhatsApp ou par
             e-mail, servent à suivre votre entraînement. Les vidéos d’exercices que vous décidez d’envoyer servent
             seulement à corriger vos mouvements. Filmez-vous seul, sans autre personne visible, et ne parlez ni de
-            douleur ni de blessure dans la vidéo ou le message : utilisez votre espace client ou l’appel. Vos vidéos ne
+            douleur ni de blessure dans la vidéo ou le message : utilisez votre espace client. Vos vidéos ne
             sont jamais publiées sans votre accord écrit. Base légale : exécution du contrat.
           </li>
           <li>
