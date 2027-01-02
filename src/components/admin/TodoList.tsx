@@ -16,7 +16,7 @@ const KINDS = {
   checkin: { label: 'Point de la semaine', Icon: CalendarCheck },
   ending: { label: 'Programme à renouveler', Icon: Flag },
   medical: { label: 'Avis médical à voir', Icon: Stethoscope },
-  forgotten: { label: 'Encore en accompagnement ?', Icon: UserRoundX },
+  forgotten: { label: 'Plus de nouvelles', Icon: UserRoundX },
   silent: { label: 'Aucune séance depuis plus de 7 jours', Icon: Clock },
 } as const
 
