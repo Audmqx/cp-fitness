@@ -40,7 +40,7 @@ const ABOUT = [
   { title: 'Spécialités', text: 'Prise de muscle, transformation physique et préparation physique' },
   {
     title: 'Lieux',
-    text: 'De Cannes à Monaco : en extérieur, à domicile, en entreprise, ou dans votre salle si elle l’autorise. Et en ligne, partout en France.',
+    text: 'À Nice et ses alentours : en extérieur, à domicile, en entreprise, ou dans votre salle si elle l’autorise. Et en ligne, partout en France.',
   },
 ]
 
@@ -76,7 +76,7 @@ const FAQ = [
   {
     question: 'Où se passent les séances ?',
     answer:
-      'De Cannes à Monaco : en extérieur, chez vous, dans votre entreprise, ou dans votre salle si elle accepte les coachs extérieurs. Et en ligne, partout en France, pour les adultes.',
+      'À Nice et ses alentours : en extérieur, chez vous, dans votre entreprise, ou dans votre salle si elle accepte les coachs extérieurs. Et en ligne, partout en France, pour les adultes.',
   },
   {
     question: 'Comment se passe le coaching en ligne ?',
@@ -143,7 +143,7 @@ function Hero() {
           </h1>
           <p className="mt-4 max-w-xl text-lg leading-snug sm:mt-5 sm:text-[19px] sm:leading-relaxed">
             Je suis Charles Pennone, coach sportif diplômé. Mon coaching est sur mesure et évolue avec vous : en extérieur, à domicile, en entreprise
-            ou en salle, de Cannes à Monaco, et en ligne.
+            ou en salle, à Nice et ses alentours, et en ligne.
           </p>
           <p className="mt-2 text-sm font-semibold tracking-tight sm:mt-3 sm:text-base">Prise de muscle, perte de poids, remise en forme, préparation physique</p>
           <div className="mt-4 sm:mt-7">

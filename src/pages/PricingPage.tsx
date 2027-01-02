@@ -56,13 +56,13 @@ export function PricingPage() {
     <SiteShell>
       <PageHeading title="Offres et tarifs">
         <p>
-          En personne de Cannes à Monaco, ou en ligne, tout commence par un bilan offert de 15 à 30 minutes, par téléphone. Je vous conseille
+          En personne à Nice et ses alentours, ou en ligne, tout commence par un bilan offert de 15 à 30 minutes, par téléphone. Je vous conseille
           ensuite la formule qui vous convient.
         </p>
       </PageHeading>
 
       <section className="site-width py-14 sm:py-20">
-        <h2 className={TITLE}>En personne, de Cannes à Monaco</h2>
+        <h2 className={TITLE}>En personne, à Nice et ses alentours</h2>
         <p className="mt-3 max-w-2xl text-muted-foreground">
           En extérieur, chez vous, dans votre entreprise, ou dans votre salle si elle accepte les coachs extérieurs. Les petits groupes ont lieu à Nice.
         </p>
