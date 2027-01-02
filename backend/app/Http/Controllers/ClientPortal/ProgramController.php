@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ClientPortal;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Services\MeasureLog;
+use App\Services\Photos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -32,6 +33,7 @@ class ProgramController extends Controller
             'coach' => ['name' => $client->coach->name, 'phone' => $client->coach->phone],
             // Gardé avec le programme : sans réseau, la séance sait si une question peut partir.
             'messagesOpen' => $client->messagingClosed() === null,
+            'photosOffered' => Photos::offered($client),
             'sessions' => $data['sessions'] ?? [],
             // Liste volontairement fermée : le reste du dossier (antécédents, douleurs, bilans) reste chez le coach.
             'startDate' => $data['startDate'] ?? null,

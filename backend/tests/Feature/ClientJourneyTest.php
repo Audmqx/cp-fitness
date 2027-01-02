@@ -214,7 +214,7 @@ class ClientJourneyTest extends TestCase
             $response->assertJsonPath($key, $key === 'nutrition' ? [...$value, 'macros' => null] : $value);
         }
         $this->assertEqualsCanonicalizing(
-            ['client', 'coach', 'messagesOpen', 'startDate', 'sessions', 'measureLog', 'lastPerformances', 'recentSessions', ...array_keys($shown)],
+            ['client', 'coach', 'messagesOpen', 'photosOffered', 'startDate', 'sessions', 'measureLog', 'lastPerformances', 'recentSessions', ...array_keys($shown)],
             array_keys($response->json()),
         );
         $this->api('PUT', '/client/program', $shown, $token)->assertStatus(405);

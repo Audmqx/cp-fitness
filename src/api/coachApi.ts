@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { createApi, COACH_TOKEN_KEY, SESSION_EXPIRED } from './http'
 import { hasUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import type { ClosedReason, Message, TodoItem } from '@/lib/messages'
+import type { PhotoAlbum } from '@/lib/photos'
 import type { HealthConsent } from '@/lib/health-consent'
 import type { MealGoal } from '@/lib/meals'
 import type { SavedDayNeeds } from '@/lib/meal-portions'
@@ -56,6 +57,10 @@ export interface ClientProfile {
   status: 'invited' | 'active' | 'archived'
   /** Échanges écrits proposés à ce client. */
   messaging: boolean
+  /** Photos d'évolution ouvertes pour ce client : fermées au départ. */
+  photos: boolean
+  coachingEndedOn: string | null
+  lastPhotoOn: string | null
   healthConsent: HealthConsent
 }
 
@@ -380,4 +385,19 @@ export async function markMessagesRead(clientId: number, ids: number[]) {
 
 export async function markPainHandled(logId: number) {
   await coachApi.post(`/coach/workout-logs/${logId}/pain-handled`)
+}
+
+export async function fetchClientPhotos(clientId: number) {
+  const { data } = await coachApi.get<PhotoAlbum>(`/coach/clients/${clientId}/photos`)
+  return data
+}
+
+export async function fetchClientPhotoImage(clientId: number, id: number) {
+  const { data } = await coachApi.get<Blob>(`/coach/clients/${clientId}/photos/${id}`, { responseType: 'blob' })
+  return data
+}
+
+export async function deleteClientPhoto(clientId: number, id: number) {
+  const { data } = await coachApi.delete<PhotoAlbum>(`/coach/clients/${clientId}/photos/${id}`)
+  return data
 }

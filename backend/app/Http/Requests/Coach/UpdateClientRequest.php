@@ -31,6 +31,8 @@ class UpdateClientRequest extends FormRequest
             'level' => ['sometimes', 'nullable', 'string', 'max:50'],
             'programDurationWeeks' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:104'],
             'messaging' => ['sometimes', 'boolean'],
+            'photos' => ['sometimes', 'boolean'],
+            'coachingEndedOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
     }
 }

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToday } from '@/hooks/useToday'
 import { programLimits } from '@/lib/limits'
+import { photoDate } from '@/lib/photos'
 import { positionText, programPosition } from '@/lib/program-weeks'
 import { filledDays } from '@/lib/schedule'
 import { currentWeek } from '@/lib/today'
@@ -100,6 +101,12 @@ export function OverviewTab({ client, program, shownProgram, minor, onOpen }: Ov
               <p>
                 Cette semaine : {planned.filter((row) => row.doneAt).length} sur {planned.length} {planned.length > 1 ? 'séances prévues faites' : 'séance prévue faite'}
               </p>
+            ) : null}
+            {client.lastPhotoOn ? (
+              <Button variant="link" className="h-11 self-start px-0" onClick={() => onOpen('photos')}>
+                Dernière photo : {photoDate(client.lastPhotoOn)}
+                <ChevronRight />
+              </Button>
             ) : null}
             <div className="flex flex-wrap gap-2 pt-1">
               <Button variant="outline" className="h-11" onClick={() => onOpen('sessions')}>

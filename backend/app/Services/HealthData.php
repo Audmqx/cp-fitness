@@ -70,7 +70,7 @@ class HealthData
     }
 
     /**
-     * Efface les données de santé du dossier, les échanges, les douleurs signalées en séance et ce que le client a écrit librement :
+     * Efface les données de santé du dossier, les photos d'évolution, les échanges, les douleurs signalées en séance et ce que le client a écrit librement :
      * un commentaire ou une note a pu parler de sa santé.
      */
     public static function erase(Client $client): void
@@ -88,6 +88,7 @@ class HealthData
             ]);
         }
 
+        Photos::erase($client);
         $client->messages()->delete();
         $client->workoutSessionLogs()->update(['pain_present' => null, 'pain_zone' => null, 'comment' => null]);
 

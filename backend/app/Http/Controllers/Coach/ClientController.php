@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Models\ClientProgram;
 use App\Services\HealthData;
 use App\Services\PasswordResetLinks;
+use App\Services\Photos;
 use App\Services\ProgramDefaults;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -81,6 +82,8 @@ class ClientController extends Controller
             'level' => 'level',
             'programDurationWeeks' => 'program_duration_weeks',
             'messaging' => 'messaging',
+            'photos' => 'photos',
+            'coachingEndedOn' => 'coaching_ended_on',
         ];
 
         $mapped = [];
@@ -97,6 +100,11 @@ class ClientController extends Controller
 
         $client->update($mapped);
 
+        // Photos coupées par le coach, ou âge corrigé en mineur : rien n'est gardé.
+        if (! Photos::offered($client)) {
+            Photos::erase($client);
+        }
+
         // Un lien déjà envoyé à l'ancienne adresse ne doit plus servir.
         if ($client->wasChanged('email')) {
             PasswordResetLinks::forClients()->forget($client);
@@ -110,7 +118,11 @@ class ClientController extends Controller
     {
         $this->authorizeClient($request, $client);
 
-        $client->delete();
+        DB::transaction(function () use ($client) {
+            // La base efface les lignes, pas les fichiers.
+            Photos::erase(Client::lockForUpdate()->findOrFail($client->id));
+            $client->delete();
+        });
 
         return response()->json(null, 204);
     }

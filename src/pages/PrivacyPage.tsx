@@ -61,8 +61,18 @@ export function PrivacyPage() {
           <strong>consentement explicite</strong> (article 9 du RGPD), demandé dans votre espace client.
         </p>
         <p>
+          <strong>Photos d’évolution</strong> (facultatif, adultes seulement, si votre coach ouvre cette partie avec vous) : vous
+          pouvez ajouter des photos de votre corps (face, profil, dos) avec leur date, pour comparer votre évolution et aider votre
+          coach à adapter votre programme. Elles peuvent révéler des informations sur votre santé : elles demandent votre accord
+          santé et un second accord explicite, propre aux photos (article 9 du RGPD). Refuser ne change rien à votre
+          accompagnement. Elles sont vues par vous et Charles Pennone ; l’hébergeur et le prestataire de maintenance n’y ont accès
+          que si c’est techniquement nécessaire. Les fichiers sont chiffrés, et la position GPS et les informations de l’appareil sont retirées.
+          Elles ne sont ni publiées, ni analysées automatiquement, ni gardées hors ligne par le site. Vous pouvez en supprimer une,
+          ou retirer votre accord et tout effacer, à tout moment dans « Mes photos d’évolution ».
+        </p>
+        <p>
           Vous pouvez refuser ou retirer votre consentement à tout moment dans votre espace client, page « Mes données
-          de santé », ou par simple message. Ces données sont alors effacées, ainsi que vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
+          de santé », ou par simple message. Ces données sont alors effacées, ainsi que vos photos d’évolution, vos échanges écrits, les commentaires et les notes de vos séances, car ils ont pu parler de votre santé.
           Si le texte de l’accord change, la question vous est posée de nouveau. La date de vos réponses est conservée
           comme preuve, tant que votre compte existe. Selon les
           informations manquantes, certains exercices ou l’accompagnement lui-même pourront ne pas être proposés, pour
@@ -98,6 +108,12 @@ export function PrivacyPage() {
           <li>Compte client, programmes et suivi : pendant l’accompagnement, puis 1 an.</li>
           <li>
             Données de santé : pendant l’accompagnement, puis 3 mois, ou jusqu’au retrait de votre consentement.
+          </li>
+          <li>
+            Photos d’évolution : 24 mois au plus après leur ajout. Toutes sont effacées plus tôt : 3 mois après la fin de votre
+            accompagnement, ou après 3 mois sans visite de votre espace (la date de votre dernière visite est notée pour cela).
+            L’effacement se fait à la première utilisation du site qui suit. Une copie chiffrée peut rester un temps dans les
+            sauvegardes de l’hébergeur ; elle n’est pas utilisée pour votre suivi.
           </li>
           <li>Échanges écrits dans l’espace client : 12 mois au plus, et jamais plus longtemps que les données de santé.</li>
           <li>Factures et pièces comptables : 10 ans.</li>

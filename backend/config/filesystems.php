@@ -38,6 +38,17 @@ return [
             'report' => false,
         ],
 
+        // Photos d'évolution, chiffrées : aucune adresse web. Voir App\Services\Photos.
+        'photos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/photos'),
+            'serve' => false,
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
