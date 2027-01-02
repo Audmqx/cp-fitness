@@ -81,11 +81,12 @@ test('une seule courbe par exercice, celle des séances d’abord', () => {
 })
 
 test('comprend une valeur tapée avec son unité', () => {
-  assert.equal(parseMeasure('82 kg'), 82)
-  assert.equal(parseMeasure('7/10'), 7)
-  assert.equal(parseMeasure(' 79,5 '), 79.5)
-  assert.equal(parseMeasure('82 ou 83'), null)
-  assert.equal(parseMeasure(''), null)
+  assert.equal(parseMeasure('82 kg', 'kg'), 82)
+  assert.equal(parseMeasure('7/10', 'sur 10'), 7)
+  assert.equal(parseMeasure(' 79,5 ', 'kg'), 79.5)
+  assert.equal(parseMeasure('82 ou 83', 'kg'), null)
+  assert.equal(parseMeasure('0,9 m', 'cm'), null)
+  assert.equal(parseMeasure('', 'kg'), null)
 })
 
 test('situe une semaine du programme', () => {

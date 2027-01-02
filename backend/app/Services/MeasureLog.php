@@ -30,8 +30,12 @@ class MeasureLog
         return ['metrics' => array_values($metrics), 'records' => $records];
     }
 
-    /** Poids du relevé daté le plus récent qui en contient un, s'il est plausible. */
-    public static function latestWeight(array $log): ?float
+    /**
+     * Poids du relevé daté le plus récent qui en contient un, s'il est plausible.
+     *
+     * @return array{date: string, value: float}|null
+     */
+    public static function latestWeight(array $log): ?array
     {
         $weights = [];
         // Une date future est une faute de frappe ; un jour de marge pour le fuseau horaire.
@@ -41,12 +45,13 @@ class MeasureLog
             $weight = $record['values']['weight'] ?? null;
 
             if (($record['date'] ?? null) && $record['date'] <= $limit && is_numeric($weight) && $weight >= 20 && $weight <= 400) {
-                $weights[$record['date']] = (float) $weight;
+                // Deux relevés le même jour : le dernier ajouté est en tête de liste.
+                $weights[$record['date']] ??= (float) $weight;
             }
         }
 
         ksort($weights);
 
-        return $weights === [] ? null : end($weights);
+        return $weights === [] ? null : ['date' => array_key_last($weights), 'value' => end($weights)];
     }
 }

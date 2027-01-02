@@ -48,7 +48,7 @@ export const MEASURE_REFERENCES: Record<string, string> = {
   // Moyennes de Springer et al. 2007 (549 adultes), doi.org/10.1519/00139143-200704000-00003
   balance: BALANCE,
   balanceRight: BALANCE,
-  balanceLeft: BALANCE,
+  balanceLeft: 'Mêmes repères que la jambe droite',
   sidePlank: SIDE_PLANK,
   sidePlankRight: SIDE_PLANK,
   sidePlankLeft: SIDE_PLANK,
@@ -67,10 +67,13 @@ export function withProtocolTests(log: MeasureLog, level: number): MeasureLog {
 /** Un ressenti se note de 1 à 10. */
 export const isPossible = (group: MeasureGroup, value: number) => group !== 'feeling' || (value >= 1 && value <= 10)
 
-/** Nombre tapé, avec ou sans unité : « 82 », « 82,5 kg » ou « 7/10 ». Null si rien de sûr. */
-export function parseMeasure(text: string): number | null {
-  const found = /^(-?\d+(?:[.,]\d+)?)\s*(?:\/\s*10|sur\s*10|kg|cm|m|s|sec|%|reps?)?\.?$/i.exec(text.trim())
-  return found ? toNumber(found[1]) : null
+const WRITTEN_UNITS: Record<string, string[]> = { s: ['s', 'sec'], 'sur 10': ['sur10', '/10'], répétitions: ['rep', 'reps', 'répétitions'] }
+
+/** Nombre tapé, seul ou avec l'unité du champ : « 82 », « 82,5 kg » ou « 7/10 ». Null sinon : « 0,9 m » n'est pas 0,9 cm. */
+export function parseMeasure(text: string, unit: string): number | null {
+  const [, number = '', written = ''] = /^(-?\d+(?:[.,]\d+)?)(.*)$/.exec(text.toLowerCase().replace(/\s/g, '')) ?? []
+  const accepted = ['', ...(WRITTEN_UNITS[unit] ?? [unit.toLowerCase().replace(/\s/g, '')])]
+  return number && accepted.includes(written) ? toNumber(number) : null
 }
 
 /** Le serveur renvoie `[]` à la place d'un objet vide. */

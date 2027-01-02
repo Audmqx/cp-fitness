@@ -19,7 +19,7 @@ class LoadHistory
     {
         $lines = [];
 
-        foreach ($logs as $log) {
+        foreach ($logs as $index => $log) {
             foreach ($log->sets ?? [] as $exercise => $sets) {
                 $name = self::name((string) $exercise);
                 $loads = array_filter(array_map(fn ($set) => self::kilos($set['load'] ?? null), is_array($sets) ? $sets : []));
@@ -30,14 +30,16 @@ class LoadHistory
 
                 $key = mb_strtolower($name);
                 $lines[$key]['label'] ??= $name;
-                $lines[$key]['points'][] = ['date' => $log->performed_at->toJSON(), 'value' => max($loads)];
+                // Un exercice présent dans deux blocs de la séance ne fait qu'un point.
+                $heaviest = max($lines[$key]['points'][$index]['value'] ?? 0, ...$loads);
+                $lines[$key]['points'][$index] = ['date' => $log->performed_at->toJSON(), 'value' => $heaviest];
             }
         }
 
         $lines = array_filter($lines, fn ($line) => count($line['points']) > 1);
 
         return array_map(
-            fn ($line) => [...$line, 'points' => array_reverse($line['points'])],
+            fn ($line) => [...$line, 'points' => array_reverse(array_values($line['points']))],
             array_slice(array_values($lines), 0, self::MAX_LINES),
         );
     }

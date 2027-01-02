@@ -182,10 +182,12 @@ class ClientController extends Controller
             ])->save();
 
             // Le poids se note à un seul endroit : un nouveau relevé met à jour celui du profil, qui sert aux calculs.
+            // Supprimer un relevé ne fait pas revenir un poids plus ancien.
             $weight = MeasureLog::latestWeight($data['measureLog'] ?? []);
+            $before = MeasureLog::latestWeight($stored['measureLog'] ?? []);
 
-            if ($weight !== null && $weight !== MeasureLog::latestWeight($stored['measureLog'] ?? []) && $client->hasHealthConsent() && ! $client->isMinor()) {
-                $client->update(['weight_kg' => $weight]);
+            if ($weight !== null && $weight !== $before && $weight['date'] >= ($before['date'] ?? '') && $client->hasHealthConsent() && ! $client->isMinor()) {
+                $client->update(['weight_kg' => $weight['value']]);
             }
 
             return response()->json([

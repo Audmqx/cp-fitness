@@ -231,6 +231,8 @@ export function ClientDetailPage() {
   async function handleSaveClick() {
     const onlyProfile = profileDirty && !programDirty
     const draft = keepsDraft
+    // Un second appui sur le même bouton, juste après un enregistrement, ne doit pas publier par surprise.
+    if (!programDirty && !profileDirty && !window.confirm('Publier le brouillon ? Le client verra cette version.')) return
     if (!(await savedProfile()) || onlyProfile) return
     if (draft) {
       void handleSaveProgram({ showMeals: true, draft, quiet: true })
@@ -276,7 +278,7 @@ export function ClientDetailPage() {
     } catch (error) {
       const other = savedElsewhere<ClientFile>(error)
       if (!other) {
-        toast.error('Rien n’a été enregistré. Votre saisie est toujours là, réessayez.')
+        toast.error('Le programme et les mesures n’ont pas été enregistrés. Votre saisie est toujours là, réessayez.')
         return
       }
       resolve({

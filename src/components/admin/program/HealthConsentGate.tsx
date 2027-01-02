@@ -17,7 +17,7 @@ function describe({ status, answeredAt }: HealthConsent) {
   return {
     Icon: ShieldQuestion,
     title: 'Accord santé en attente',
-    text: 'Saisie bloquée tant que le client n’a pas répondu dans son espace, bouclier en haut de l’écran. La réponse s’affiche ici toute seule. Les données déjà notées restent visibles.',
+    text: 'Saisie bloquée tant que le client n’a pas répondu dans son espace, bouclier en haut de l’écran. La réponse s’affiche ici toute seule. Les données déjà notées sont gardées.',
   }
 }
 

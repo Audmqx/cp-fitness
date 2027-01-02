@@ -222,14 +222,15 @@ interface MeasureFieldProps {
 }
 
 function MeasureField({ id, metric, value, hint, onChange }: MeasureFieldProps) {
+  // Un repère long a besoin de toute la largeur pour rester lisible.
+  const wide = (MEASURE_REFERENCES[metric.id] ?? '').length > 60
   // Texte tel qu'il est tapé, pour accepter « 79,5 » comme « 79.5 » sur tous les téléphones.
   const [text, setText] = useState(value == null ? '' : String(value).replace('.', ','))
-  const typed = parseMeasure(text)
+  const typed = parseMeasure(text, metric.unit)
   const invalid = text.trim() !== '' && (typed === null || !isPossible(metric.group, typed))
 
   return (
-    // Un repère long a besoin de toute la largeur pour rester lisible.
-    <div className={`flex h-full flex-col justify-end gap-1.5 ${(MEASURE_REFERENCES[metric.id] ?? '').length > 60 ? 'col-span-full' : ''}`}>
+    <div className={`flex h-full flex-col justify-end gap-1.5 ${wide ? 'col-span-full' : ''}`}>
       <Label htmlFor={id} className="leading-snug">
         {withStatus(metric)}
         {metric.unit ? ` (${metric.unit})` : ''}
@@ -244,7 +245,7 @@ function MeasureField({ id, metric, value, hint, onChange }: MeasureFieldProps) 
         value={text}
         onChange={(event) => {
           setText(event.target.value)
-          const next = parseMeasure(event.target.value)
+          const next = parseMeasure(event.target.value, metric.unit)
           onChange(next !== null && isPossible(metric.group, next) ? next : null)
         }}
       />

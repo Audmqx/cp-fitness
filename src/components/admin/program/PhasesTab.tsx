@@ -46,12 +46,12 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
         <div key={index} className="rounded-lg border p-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="flex flex-col gap-1.5">
-              <Label>Nom</Label>
-              <Input className="h-11" value={phase.label} onChange={(event) => update(index, { label: event.target.value })} />
+              <Label htmlFor={`phase-nom-${index}`}>Nom</Label>
+              <Input id={`phase-nom-${index}`} className="h-11" value={phase.label} onChange={(event) => update(index, { label: event.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Semaines</Label>
-              <Input className="h-11"
+              <Label htmlFor={`phase-semaines-${index}`}>Semaines</Label>
+              <Input id={`phase-semaines-${index}`} className="h-11"
                 type="number"
                 min={0}
                 value={phase.weeks}
@@ -59,8 +59,8 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Intensité (%)</Label>
-              <Input className="h-11"
+              <Label htmlFor={`phase-intensite-${index}`}>Intensité (%)</Label>
+              <Input id={`phase-intensite-${index}`} className="h-11"
                 type="number"
                 min={0}
                 max={100}
@@ -69,8 +69,8 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Couleur</Label>
-              <Input className="h-11"
+              <Label htmlFor={`phase-couleur-${index}`}>Couleur</Label>
+              <Input id={`phase-couleur-${index}`} className="h-11"
                 type="color"
                 value={phase.color || '#2563eb'}
                 onChange={(event) => update(index, { color: event.target.value })}
@@ -78,8 +78,8 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
             </div>
           </div>
           <div className="mt-3 flex flex-col gap-1.5">
-            <Label>Description</Label>
-            <Textarea value={phase.description} onChange={(event) => update(index, { description: event.target.value })} />
+            <Label htmlFor={`phase-description-${index}`}>Description</Label>
+            <Textarea id={`phase-description-${index}`} value={phase.description} onChange={(event) => update(index, { description: event.target.value })} />
           </div>
           <div className="mt-3 flex justify-end gap-2">
             <Button aria-label="Monter" variant="outline" size="icon" className="size-11" onClick={() => move(index, -1)} disabled={index === 0}>

@@ -58,7 +58,7 @@ class ProgressTest extends TestCase
     public function test_session_loads_follow_the_heaviest_set_of_each_session(): void
     {
         $this->train(9, ['A1 Squat' => ['20', '22,5 kg'], 'Pompes' => ['', ''], 'Planche' => ['léger']]);
-        $this->train(2, ['Squat' => ['25', '24'], 'Pompes' => ['0'], 'Rowing' => ['30']]);
+        $this->train(2, ['A1 Squat' => ['25', '24'], 'C1 Squat' => ['15'], 'B1 Fente' => ['10'], 'B2 Fente' => ['12'], 'Pompes' => ['0'], 'Rowing' => ['30']]);
 
         Sanctum::actingAs($this->coach, ['coach']);
         $lines = $this->getJson("/api/coach/clients/{$this->client->id}/session-loads")->assertOk()->json();
@@ -86,7 +86,10 @@ class ProgressTest extends TestCase
 
         // Poids corrigé ensuite dans le profil : un autre enregistrement ne l'écrase pas.
         $this->client->refresh()->update(['weight_kg' => 79]);
-        $this->save($records, $revision)->assertJsonPath('weightKg', 79);
+        $revision = $this->save($records, $revision)->assertJsonPath('weightKg', 79)->json('revision');
+
+        // Relevé supprimé : pas de retour à un poids plus ancien.
+        $this->save([$records[1]], $revision)->assertJsonPath('weightKg', 79);
     }
 
     public function test_a_future_date_typed_by_mistake_does_not_set_the_weight(): void
