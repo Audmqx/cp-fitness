@@ -8,7 +8,6 @@ use App\Models\ProgressPhoto;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -63,7 +62,7 @@ class Photos
 
     public static function ended(Client $client): bool
     {
-        return $client->coaching_ended_on !== null && $client->coaching_ended_on->lte(today());
+        return $client->hasEnded();
     }
 
     /** Photos à montrer : jamais une photo dont le délai est passé, même si le ménage n'est pas encore fait. */
@@ -135,16 +134,7 @@ class Photos
         });
     }
 
-    /** Pas de tâche planifiée sur le serveur : ménage après la première page demandée du jour, par un client ou le coach. */
-    public static function cleanDaily(): void
-    {
-        defer(fn () => rescue(function () {
-            if (Cache::add('photos-cleaned', true, now()->addDay())) {
-                self::clean();
-            }
-        }));
-    }
-
+    /** Appelé une fois par jour : voir DailyCleanup. */
     public static function clean(): void
     {
         self::delete(self::expired()->get());

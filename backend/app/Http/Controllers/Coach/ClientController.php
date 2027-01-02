@@ -15,6 +15,7 @@ use App\Services\MeasureLog;
 use App\Services\PasswordResetLinks;
 use App\Services\Photos;
 use App\Services\ProgramDefaults;
+use App\Services\Retention;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -86,6 +87,7 @@ class ClientController extends Controller
             'messaging' => 'messaging',
             'photos' => 'photos',
             'coachingEndedOn' => 'coaching_ended_on',
+            'noFollowUp' => 'no_follow_up',
         ];
 
         $mapped = [];
@@ -128,9 +130,7 @@ class ClientController extends Controller
         $this->authorizeClient($request, $client);
 
         DB::transaction(function () use ($client) {
-            // La base efface les lignes, pas les fichiers.
-            Photos::erase(Client::lockForUpdate()->findOrFail($client->id));
-            $client->delete();
+            Retention::delete(Client::lockForUpdate()->findOrFail($client->id));
         });
 
         return response()->json(null, 204);

@@ -85,12 +85,18 @@ class HealthData
         $program = $client->program()->first();
 
         if ($program) {
-            $program->update([
-                'data' => self::without($program->data ?? []),
-                'draft' => $program->draft === null ? null : Arr::only(self::without($program->workingData()), ClientProgram::DRAFT_KEYS),
-                // Un écran du coach resté ouvert ne doit pas remettre ce qui vient d'être effacé.
-                'revision' => $program->revision + 1,
-            ]);
+            $data = self::without($program->data ?? []);
+            $draft = $program->draft === null ? null : Arr::only(self::without($program->workingData()), ClientProgram::DRAFT_KEYS);
+
+            // Rien à effacer (ménage de chaque jour après la fin) : ne pas gêner un écran ouvert pour rien.
+            if ($data != $program->data || $draft != $program->draft) {
+                $program->update([
+                    'data' => $data,
+                    'draft' => $draft,
+                    // Un écran du coach resté ouvert ne doit pas remettre ce qui vient d'être effacé.
+                    'revision' => $program->revision + 1,
+                ]);
+            }
         }
 
         Photos::erase($client);

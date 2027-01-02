@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->throttleApi();
+        $middleware->append(\App\Http\Middleware\CleanDaily::class);
         // Un mot de passe est comparé tel quel, espaces compris (Laravel le fait déjà pour « password »).
         $middleware->trimStrings(except: ['currentPassword']);
         $middleware->alias([

@@ -17,7 +17,6 @@ class EnsureClient
         }
 
         $this->noteVisit($request->user());
-        Photos::cleanDaily();
 
         return $next($request);
     }

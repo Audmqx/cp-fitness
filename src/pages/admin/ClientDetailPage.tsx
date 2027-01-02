@@ -19,6 +19,8 @@ import {
   type ClientVersion,
   type ProgramData,
 } from '@/api/coachApi'
+import { EndCoachingDialog } from '@/components/admin/EndCoachingDialog'
+import { EndNotice } from '@/components/admin/EndNotice'
 import { MinorRules } from '@/components/admin/MinorRules'
 import { SaveConflictDialog } from '@/components/admin/SaveConflictDialog'
 import { LoadError } from '@/components/LoadError'
@@ -123,6 +125,7 @@ export function ClientDetailPage() {
   const [params, setParams] = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [ending, setEnding] = useState(false)
 
   const programDirty = useMemo(
     () => JSON.stringify(program) !== JSON.stringify(savedProgram),
@@ -311,6 +314,14 @@ export function ClientDetailPage() {
     return updated
   }
 
+  async function handleResume() {
+    try {
+      await handleSaveClient({ coachingEndedOn: null, noFollowUp: false }, 'Accompagnement repris. Plus aucun effacement prévu.')
+    } catch {
+      toast.error('Rien n’a été enregistré. Réessayez.')
+    }
+  }
+
   async function handleResendInvite() {
     try {
       const { inviteLink, emailSent } = await resendInvite(clientId)
@@ -390,6 +401,9 @@ export function ClientDetailPage() {
               <DropdownMenuItem className="min-h-11" onSelect={() => void handleResendInvite()}>
                 Renvoyer l’invitation
               </DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" onSelect={() => setEnding(true)}>
+                Fin d’accompagnement
+              </DropdownMenuItem>
               <DropdownMenuItem className="min-h-11" variant="destructive" onSelect={() => void handleDelete()}>
                 Supprimer ce client
               </DropdownMenuItem>
@@ -422,6 +436,10 @@ export function ClientDetailPage() {
       ) : null}
 
       {conflict ? <SaveConflictDialog parts={conflict.parts} onKeepMine={conflict.keepMine} onTakeOther={conflict.takeOther} onClose={cancel} /> : null}
+
+      {ending ? <EndCoachingDialog client={client} onSave={handleSaveClient} onClose={() => setEnding(false)} /> : null}
+
+      {client.coachingEndedOn ? <EndNotice client={client} endedOn={client.coachingEndedOn} onEdit={() => setEnding(true)} onResume={() => void handleResume()} /> : null}
 
       {minor ? <MinorRules /> : null}
 

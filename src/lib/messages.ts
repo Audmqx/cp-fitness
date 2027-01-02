@@ -1,4 +1,4 @@
-export type ClosedReason = 'minor' | 'coach' | 'consent'
+export type ClosedReason = 'minor' | 'coach' | 'consent' | 'ended'
 export type MessageKind = 'question' | 'discomfort' | 'checkin'
 
 export interface MessageData {
@@ -32,7 +32,7 @@ export interface NewMessage {
 
 /** Ce qui attend le coach, dans l'ordre où le traiter. */
 export interface TodoItem {
-  type: MessageKind | 'ending' | 'silent'
+  type: MessageKind | 'ending' | 'forgotten' | 'silent'
   clientId: number
   clientName: string
   messageId: number | null

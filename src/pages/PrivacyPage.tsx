@@ -98,8 +98,8 @@ export function PrivacyPage() {
         <ul>
           <li>Messages et e-mails d’une demande de contact ou de devis sans suite : 3 ans maximum après le dernier échange.</li>
           <li>
-            Espace ouvert pour le bilan, sans suite de votre part : supprimé en entier, données de santé comprises, au
-            plus tard 3 mois après l’appel, ou dès que vous le demandez.
+            Espace ouvert pour le bilan, sans suite de votre part : supprimé en entier, données de santé comprises,
+            3 mois après l’appel, ou dès que vous le demandez.
           </li>
           <li>
             Programme avec suivi : les vidéos sont effacées après la correction, au plus tard sous 7 jours, copies du
@@ -112,12 +112,15 @@ export function PrivacyPage() {
           <li>
             Photos d’évolution : 24 mois au plus après leur ajout. Toutes sont effacées plus tôt : 3 mois après la fin de votre
             accompagnement, ou après 3 mois sans visite de votre espace (si cette partie est ouverte, la date de votre dernière visite est notée pour cela).
-            L’effacement se fait à la première utilisation du site qui suit. Une copie chiffrée peut rester un temps dans les
-            sauvegardes de l’hébergeur ; elle n’est pas utilisée pour votre suivi.
+            Une copie chiffrée peut rester un temps dans les sauvegardes de l’hébergeur ; elle n’est pas utilisée pour votre suivi.
           </li>
           <li>Échanges écrits dans l’espace client : 12 mois au plus, et jamais plus longtemps que les données de santé.</li>
           <li>Factures et pièces comptables : 10 ans.</li>
         </ul>
+        <p>
+          Charles note la date de fin de votre accompagnement, ou de l’appel sans suite. L’effacement est ensuite automatique. Il se fait lors d’un
+          ménage lancé par les visites du site, une fois par jour au plus : en général dans les jours qui suivent la fin du délai.
+        </p>
       </LegalSection>
 
       <LegalSection title="Qui peut y accéder ?">
