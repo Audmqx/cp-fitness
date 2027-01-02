@@ -26,7 +26,7 @@ class EnsureClient
     private function noteVisit(Client $client): void
     {
         // Noté seulement si la partie photos est ouverte : cette date ne sert à rien d'autre.
-        if (! $client->photos) {
+        if (! Photos::offered($client)) {
             return;
         }
 

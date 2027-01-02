@@ -269,8 +269,9 @@ class PhotosTest extends TestCase
 
     public function test_reopening_starts_the_delay_again_and_the_number_is_limited(): void
     {
-        $this->client->forceFill(['photos' => false, 'last_seen_at' => now()->subYear()])->save();
-        $this->asCoach('PUT', '', ['photos' => true])->assertOk();
+        $this->client->forceFill(['photos' => false, 'last_seen_at' => now()->subYear(), 'invite_token' => 'ancien-lien'])->save();
+        $this->asCoach('PUT', '', ['photos' => true, 'email' => 'nouvelle@example.com'])->assertOk();
+        $this->assertNull($this->client->fresh()->invite_token);
         $this->ready();
         $this->asCoach('GET', '/photos')->assertJsonCount(1, 'photos');
 

@@ -99,6 +99,8 @@ class ClientController extends Controller
         }
 
         $client->update($mapped);
+        // À lire avant tout autre enregistrement, qui ferait oublier ce changement.
+        $emailChanged = $client->wasChanged('email');
 
         // Le délai sans visite part de l'ouverture ; partie fermée, la date n'est pas gardée.
         if ($client->wasChanged('photos')) {
@@ -111,7 +113,7 @@ class ClientController extends Controller
         }
 
         // Un lien déjà envoyé à l'ancienne adresse ne doit plus servir.
-        if ($client->wasChanged('email')) {
+        if ($emailChanged) {
             PasswordResetLinks::forClients()->forget($client);
             $client->update(['invite_token' => null]);
         }
