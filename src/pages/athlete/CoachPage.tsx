@@ -12,7 +12,7 @@ import { getCachedProgram } from '@/db/local'
 import type { QueuedMessage } from '@/db/messages'
 import { useDraft } from '@/hooks/useDraft'
 import { useQueuedMessages } from '@/hooks/useQueuedMessages'
-import type { ClosedReason } from '@/lib/messages'
+import { latestExchangeFirst, type ClosedReason } from '@/lib/messages'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 import { useMessages } from '@/stores/useMessages'
 
@@ -67,7 +67,7 @@ export function CoachPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-4">
-      <h1 className="text-xl font-semibold">Mon coach</h1>
+      <h1 className="titre text-xl">Mon coach</h1>
       {closed ? (
         <>
           <Closed reason={closed} />
@@ -116,10 +116,10 @@ export function CoachPage() {
 
           {failed ? <LoadError message="Vos échanges n’ont pas pu se charger." onRetry={() => void load()} /> : null}
 
-          {/* Le plus récent en haut, sous la question. */}
+          {/* L’échange le plus récent en haut ; chaque réponse sous sa question. */}
           <ul className="flex flex-col gap-3" aria-label="Échanges avec votre coach">
             {[...waiting].reverse().map(waitingItem)}
-            {[...(thread?.messages ?? [])].reverse().map((message) => (
+            {latestExchangeFirst(thread?.messages ?? []).map((message) => (
               <MessageItem key={message.id} mine={!message.fromCoach} author="Charles" date={message.createdAt} message={message} />
             ))}
           </ul>
@@ -157,7 +157,7 @@ interface ActionProps {
 
 function Action({ Icon, title, text, onClick }: ActionProps) {
   return (
-    <button type="button" onClick={onClick} className="flex min-h-14 items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-left text-sm">
+    <button type="button" onClick={onClick} className="flex min-h-14 items-center gap-3 rounded-xl border border-primary/40 bg-accent px-4 py-2 text-left text-sm">
       <Icon className="size-5 shrink-0 text-primary" aria-hidden />
       <span className="flex-1">
         <span className="block font-medium">{title}</span>

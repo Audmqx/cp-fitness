@@ -30,7 +30,7 @@ export function FollowUpPage() {
 
   return (
     <Tabs value={current.id} onValueChange={(vue) => setParams({ vue }, { replace: true })} className="gap-4 pb-4">
-      <TabsList className="w-full max-w-lg justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-11 max-sm:*:px-1 max-sm:*:text-[13px]">
+      <TabsList className="w-full max-w-lg justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-[52px] max-sm:*:px-1 max-sm:*:text-[13px]">
         {VIEWS.map((view) => (
           <TabsTrigger key={view.id} value={view.id}>
             {view.label}

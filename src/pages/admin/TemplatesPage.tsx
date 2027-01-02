@@ -58,7 +58,7 @@ export function TemplatesPage() {
     <div className="flex flex-col gap-5">
       <LibraryNav />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Modèles de programmes</h1>
+        <h1 className="titre text-xl">Modèles de programmes</h1>
         <Button variant="outline" className="h-11" disabled={creating} onClick={() => void create(EMPTY)}>
           + Modèle vide
         </Button>

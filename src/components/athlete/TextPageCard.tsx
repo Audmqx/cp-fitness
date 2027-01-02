@@ -13,7 +13,7 @@ export function TextPageCard({ page }: { page: Extract<WorkoutPage, { type: 'tex
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
       <Card className="border border-border/70">
         <CardHeader className="pb-2">
-          <span className="w-fit rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
+          <span className="w-fit rounded-md border border-primary/30 bg-accent px-2 py-0.5 text-xs font-semibold text-primary uppercase">
             {page.blockTitle}
           </span>
           <AnimatePresence mode="popLayout" initial={false}>

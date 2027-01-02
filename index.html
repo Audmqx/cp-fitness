@@ -4,15 +4,22 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0B0D12" />
+    <meta name="theme-color" content="#0d1a33" />
     <!-- Le numéro des mentions légales reste un simple texte : pas de lien d’appel automatique sur iPhone. -->
     <meta name="format-detection" content="telephone=no" />
+    <!-- Fond blanc dès l'ouverture pour les pages publiques (voir usePublicPage) ; les espaces restent bleu nuit. -->
+    <script>
+      if (!/^\/(entrainement|admin|login|activer|mot-de-passe-oublie|nouveau-mot-de-passe)/.test(location.pathname)) {
+        document.documentElement.classList.add('clair')
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Charles Pennone — Coach Sportif à Nice et en ligne</title>
+    <link rel="preload" href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Coach sportif à Nice, à domicile et en ligne | CP Coaching</title>
 
     <meta
       name="description"
-      content="Coach sportif diplômé BPJEPS à Nice et alentours : prise de muscle, transformation physique, remise en forme. À domicile, en extérieur, à votre hôtel ou en ligne."
+      content="Charles Pennone, coach sportif diplômé BPJEPS. Séances en extérieur, à domicile, en entreprise ou en salle, de Cannes à Monaco, et en ligne. Bilan offert par téléphone."
     />
     <meta name="keywords" content="coach sportif Nice, coaching fitness Nice, personal trainer Nice, préparation physique Nice, coach sportif en ligne" />
     <meta name="author" content="Charles Pennone" />
@@ -25,36 +32,36 @@
     <meta name="ICBM" content="43.7102, 7.2620" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Charles Pennone" />
+    <meta property="og:site_name" content="CP Coaching" />
     <meta property="og:locale" content="fr_FR" />
-    <meta property="og:title" content="Charles Pennone — Coach Sportif à Nice et en ligne" />
+    <meta property="og:title" content="Coach sportif à Nice, à domicile et en ligne | CP Coaching" />
     <meta
       property="og:description"
-      content="Accompagnement fitness personnalisé avec Charles Pennone, coach sportif à Nice et en ligne. Perte de poids, prise de force, remise en forme."
+      content="Charles Pennone, coach sportif diplômé BPJEPS. Séances en extérieur, à domicile, en entreprise ou en salle, de Cannes à Monaco, et en ligne. Bilan offert par téléphone."
     />
     <meta property="og:url" content="https://cp-coaching.fr/" />
-    <meta property="og:image" content="https://cp-coaching.fr/og-image.jpg" />
+    <meta property="og:image" content="https://cp-coaching.fr/og-image-2.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Charles Pennone, coach sportif à Nice" />
+    <meta property="og:image:alt" content="CP Coaching, Charles Pennone, coach sportif à Nice" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Charles Pennone — Coach Sportif à Nice et en ligne" />
+    <meta name="twitter:title" content="Coach sportif à Nice, à domicile et en ligne | CP Coaching" />
     <meta
       name="twitter:description"
-      content="Accompagnement fitness personnalisé avec Charles Pennone, coach sportif à Nice et en ligne."
+      content="Charles Pennone, coach sportif diplômé BPJEPS. Séances en extérieur, à domicile, en entreprise ou en salle, de Cannes à Monaco, et en ligne. Bilan offert par téléphone."
     />
-    <meta name="twitter:image" content="https://cp-coaching.fr/og-image.jpg" />
+    <meta name="twitter:image" content="https://cp-coaching.fr/og-image-2.jpg" />
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "ProfessionalService",
-        "name": "Charles Pennone — Coach Sportif",
-        "description": "Coaching sportif personnalisé à Nice et alentours, à domicile, en extérieur ou à l'hôtel, et en ligne partout en France : prise de muscle, transformation physique, perte de poids, remise en forme.",
+        "name": "CP Coaching, Charles Pennone",
+        "description": "Coaching sportif sur mesure de Cannes à Monaco, en extérieur, à domicile, en entreprise ou en salle, et en ligne partout en France : prise de muscle, transformation physique, perte de poids, remise en forme, préparation physique.",
         "url": "https://cp-coaching.fr/",
         "email": "contact@cp-coaching.fr",
-        "image": "https://cp-coaching.fr/og-image.jpg",
+        "image": "https://cp-coaching.fr/og-image-2.jpg",
         "priceRange": "€€",
         "address": {
           "@type": "PostalAddress",
@@ -67,7 +74,7 @@
           "latitude": 43.7102,
           "longitude": 7.262
         },
-        "areaServed": ["Nice", "France"]
+        "areaServed": ["Nice", "Cannes", "Antibes", "France"]
       }
     </script>
   </head>

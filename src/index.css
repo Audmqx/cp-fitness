@@ -1,8 +1,20 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/archivo/standard-italic.css";
+
+/* Les espaces sont toujours sur fond nuit : les réglages « dark » des composants valent partout, sauf pages claires. */
+@custom-variant dark (&:where(:root:not(.clair) *, .nuit, .nuit *));
+
+/* Titres et prix : Archivo large et penché, comme les lettres du logo. */
+@utility titre {
+  font-family: var(--font-titre);
+  font-style: italic;
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -39,75 +51,93 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --color-gold-text: var(--gold-text);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: calc(var(--radius) - 1px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
   --font-sans: var(--font-sans);
-  --font-serif: var(--font-serif);
 }
 
 @layer base {
   :root {
-    --background: oklch(0.17 0.014 265);
-    --foreground: oklch(0.93 0.006 85);
-    --card: oklch(0.21 0.015 265);
-    --card-foreground: oklch(0.93 0.006 85);
-    --popover: oklch(0.21 0.015 265);
-    --popover-foreground: oklch(0.93 0.006 85);
-    --primary: oklch(0.78 0.11 85);
-    --primary-foreground: oklch(0.16 0.02 85);
-    --secondary: oklch(0.26 0.017 265);
-    --secondary-foreground: oklch(0.93 0.006 85);
-    --muted: oklch(0.24 0.016 265);
-    --muted-foreground: oklch(0.72 0.02 270);
-    --accent: oklch(0.27 0.03 85);
-    --accent-foreground: oklch(0.85 0.09 85);
-    --destructive: oklch(0.62 0.19 25);
-    --destructive-foreground: oklch(0.96 0.01 25);
-    --success: oklch(0.7 0.12 155);
-    --info: oklch(0.68 0.13 250);
-    --border: oklch(0.32 0.02 265);
-    --input: oklch(0.32 0.02 265);
-    --ring: oklch(0.78 0.11 85);
-    --radius: 0.5rem;
-    --chart-1: oklch(0.78 0.11 85);
-    --chart-2: oklch(0.68 0.13 250);
-    --chart-3: oklch(0.7 0.12 155);
-    --chart-4: oklch(0.68 0.12 320);
-    --chart-5: oklch(0.62 0.19 25);
-    --sidebar: oklch(0.19 0.014 265);
-    --sidebar-foreground: oklch(0.93 0.006 85);
-    --sidebar-primary: oklch(0.78 0.11 85);
-    --sidebar-primary-foreground: oklch(0.16 0.02 85);
-    --sidebar-accent: oklch(0.27 0.03 85);
-    --sidebar-accent-foreground: oklch(0.85 0.09 85);
-    --sidebar-border: oklch(0.32 0.02 265);
-    --sidebar-ring: oklch(0.78 0.11 85);
-    --font-sans: 'Geist Variable', sans-serif;
-    --font-serif: 'Fraunces Variable', serif;
+    --radius: 0.375rem;
+    --font-sans: 'Instrument Sans Variable', sans-serif;
+    --font-titre: 'Archivo Variable', 'Arial', sans-serif;
   }
 
-  .dark {
-    --background: oklch(0.17 0.014 265);
-    --foreground: oklch(0.93 0.006 85);
-    --card: oklch(0.21 0.015 265);
-    --card-foreground: oklch(0.93 0.006 85);
-    --popover: oklch(0.21 0.015 265);
-    --popover-foreground: oklch(0.93 0.006 85);
-    --primary: oklch(0.78 0.11 85);
-    --primary-foreground: oklch(0.16 0.02 85);
-    --secondary: oklch(0.26 0.017 265);
-    --secondary-foreground: oklch(0.93 0.006 85);
-    --muted: oklch(0.24 0.016 265);
-    --muted-foreground: oklch(0.72 0.02 270);
-    --accent: oklch(0.27 0.03 85);
-    --accent-foreground: oklch(0.85 0.09 85);
-    --destructive: oklch(0.62 0.19 25);
-    --destructive-foreground: oklch(0.96 0.01 25);
-    --border: oklch(0.32 0.02 265);
-    --input: oklch(0.32 0.02 265);
-    --ring: oklch(0.78 0.11 85);
+  /* Une seule marque, deux fonds : bleu nuit pour s'entraîner (défaut), blanc pour découvrir (pages publiques). */
+  :root,
+  .nuit {
+    --background: #0d1a33;
+    --foreground: #f4f7fc;
+    --card: #14264a;
+    --card-foreground: #f4f7fc;
+    --popover: #14264a;
+    --popover-foreground: #f4f7fc;
+    --primary: #e6b04a;
+    --primary-foreground: #10213f;
+    --gold-text: #f0c670;
+    --secondary: #1e3560;
+    --secondary-foreground: #f4f7fc;
+    --muted: #1b3058;
+    --muted-foreground: #b6c4de;
+    --accent: #1e3560;
+    --accent-foreground: #f0c670;
+    --destructive: #ff8a80;
+    --destructive-foreground: #10213f;
+    --success: #5fcf9a;
+    --info: #7db0ff;
+    --border: #2d4473;
+    --input: #56709f;
+    --ring: #e6b04a;
+    --chart-1: #e6b04a;
+    --chart-2: #7db0ff;
+    --chart-3: #5fcf9a;
+    --chart-4: #d39bea;
+    --chart-5: #ff8a80;
+    --sidebar: #10213f;
+    --sidebar-foreground: #f4f7fc;
+    --sidebar-primary: #e6b04a;
+    --sidebar-primary-foreground: #10213f;
+    --sidebar-accent: #1e3560;
+    --sidebar-accent-foreground: #f0c670;
+    --sidebar-border: #2d4473;
+    --sidebar-ring: #e6b04a;
+  }
+
+  /* Posé sur <html> par les pages publiques. L'or n'y sert jamais de couleur de texte : utiliser gold-text. */
+  :root.clair {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #10213f;
+    --card: #eef3fb;
+    --card-foreground: #10213f;
+    --popover: #ffffff;
+    --popover-foreground: #10213f;
+    --gold-text: #7a5200;
+    --secondary: #dfe8f6;
+    --secondary-foreground: #10213f;
+    --muted: #e6eefa;
+    --muted-foreground: #4b5b78;
+    --accent: #e6eefa;
+    --accent-foreground: #10213f;
+    --destructive: #b3261e;
+    --destructive-foreground: #ffffff;
+    --border: #cbd6e8;
+    --input: #7387ab;
+    --ring: #1f5eff;
+  }
+
+  .nuit {
+    @apply text-foreground;
+  }
+
+  /* Blocs bleu nuit des pages blanches : un ton plus clair que le fond des espaces. */
+  .clair .nuit {
+    --background: #10213f;
+    --card: #1a3158;
   }
 
   * {
@@ -124,4 +154,79 @@
 /* Trait plus fin que celui de lucide par défaut (2), pour des icônes plus sobres. */
 .lucide {
   stroke-width: 1.6;
+}
+
+/* ---------- Pages publiques : L'élan doré ---------- */
+@utility site-width {
+  width: min(1180px, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+@layer components {
+  /* Bouton principal, penché comme les lettres (13°). Un seul par écran. */
+  .bouton-elan {
+    @apply inline-flex min-h-14 items-center justify-center gap-2.5 bg-primary px-9 py-3 text-center text-lg font-bold text-primary-foreground transition-[filter] hover:brightness-105;
+    clip-path: polygon(13px 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+  }
+  .bouton-elan:focus-visible {
+    outline: 3px solid var(--primary-foreground);
+    outline-offset: -6px;
+  }
+  .bouton-trait {
+    @apply inline-flex min-h-13 items-center justify-center gap-2.5 rounded-lg border-2 border-foreground px-6 py-2 text-center text-base font-bold transition-colors hover:bg-foreground hover:text-background;
+  }
+  .champ {
+    @apply min-h-13 w-full rounded-lg border-2 border-input bg-background px-3 text-[17px] text-foreground;
+  }
+  :is(.bouton-trait, .champ):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Coin coupé en haut à droite des cartes. */
+  .coin {
+    clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
+  }
+  .coin :focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* Bloc bleu nuit avec deux traits penchés à droite, sauf sur téléphone où le texte prend toute la largeur. */
+  @media (width >= 48rem) {
+    .panneau {
+      background-image: linear-gradient(103deg, transparent calc(86% - 1px), #22395f 86%, #22395f 89%, transparent calc(89% + 1px)),
+        linear-gradient(103deg, transparent calc(93% - 1px), var(--primary) 93%, var(--primary) 98%, transparent calc(98% + 1px));
+    }
+  }
+  .pente {
+    clip-path: polygon(0 0, 100% 46px, 100% 100%, 0 calc(100% - 46px));
+  }
+}
+
+@layer components {
+  /* Premier écran : grand pan bleu nuit coupé à 13°, avec un trait doré. */
+  .elan::before,
+  .elan::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    background: #10213f;
+    inset: auto 0 0;
+    height: 24rem;
+    clip-path: polygon(0 4rem, 100% 0, 100% 100%, 0 100%);
+  }
+  .elan::after {
+    background: linear-gradient(103deg, transparent calc(8% - 1px), var(--primary) 8%, var(--primary) 20%, transparent calc(20% + 1px), transparent calc(78% - 1px), #22395f 78%, #22395f 90%, transparent calc(90% + 1px));
+  }
+  @media (width >= 64rem) {
+    .elan::before,
+    .elan::after {
+      inset: 0 0 0 53%;
+      height: auto;
+      clip-path: polygon(160px 0, 100% 0, 100% 100%, 0 100%);
+    }
+    .elan::after {
+      background: linear-gradient(103deg, transparent calc(min(15%, 108px) - 1px), var(--primary) min(15%, 108px), var(--primary) min(23%, 166px), transparent calc(min(23%, 166px) + 1px), transparent calc(84% - 1px), #22395f 84%, #22395f 93%, transparent calc(93% + 1px));
+    }
+  }
 }

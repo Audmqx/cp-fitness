@@ -1,7 +1,7 @@
 /** Règles à suivre avec un client mineur, à la création de sa fiche puis sur sa fiche. */
 export function MinorRules({ open = false }: { open?: boolean }) {
   return (
-    <details open={open} className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+    <details open={open} className="rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
       <summary className="flex min-h-8 cursor-pointer items-center font-medium">Client mineur : règles à respecter (toucher pour ouvrir ou fermer)</summary>
       <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
         <li>Avant l’invitation : accord parental signé. Avant la première séance : contrat signé par un parent et avis médical favorable, montré puis rendu.</li>

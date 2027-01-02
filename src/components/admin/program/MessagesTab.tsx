@@ -6,6 +6,7 @@ import { MessageItem } from '@/components/MessageItem'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Textarea } from '@/components/ui/textarea'
+import { latestExchangeFirst } from '@/lib/messages'
 
 const REFRESH_MS = 60_000
 
@@ -120,7 +121,7 @@ export function MessagesTab({ client, onDirtyChange, onSaveClient }: MessagesTab
         <p className="text-sm text-muted-foreground">Aucun échange pour le moment.</p>
       ) : (
         <ul className="flex flex-col gap-3" aria-label={`Échanges avec ${client.name}`}>
-          {[...thread.messages].reverse().map((message) => (
+          {latestExchangeFirst(thread.messages).map((message) => (
             <MessageItem
               key={message.id}
               mine={message.fromCoach}

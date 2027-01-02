@@ -295,7 +295,7 @@ function KcalSetting({ goal, range, kcal, weightKg, onChange }: KcalSettingProps
         {kcal >= range.max ? 'Maximum atteint pour ce client.' : ''}
       </p>
       {faster ? (
-        <p className="flex gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+        <p className="flex gap-2 rounded-lg border border-primary/40 bg-accent px-3 py-2 text-sm">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
           <span>
             {PACE[goal].fast}
@@ -368,7 +368,7 @@ function Choices({ label, options }: { label: string; options: Choice[] }) {
           onClick={option.onClick}
           className={cn(
             'min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors disabled:opacity-50',
-            option.pressed ? 'border-primary bg-primary/10' : 'border-border enabled:hover:border-primary/60',
+            option.pressed ? 'border-primary bg-accent' : 'border-border enabled:hover:border-primary/60',
           )}
         >
           {option.label}

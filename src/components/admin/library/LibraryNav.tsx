@@ -16,8 +16,8 @@ export function LibraryNav() {
           end
           className={({ isActive }) =>
             cn(
-              'flex min-h-11 items-center rounded-full border px-4 text-sm font-medium',
-              isActive ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/70 text-muted-foreground hover:text-foreground',
+              'flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium',
+              isActive ? 'border-primary/50 bg-accent text-primary' : 'border-border/70 text-muted-foreground hover:text-foreground',
             )
           }
         >

@@ -76,7 +76,7 @@ export function ExerciseLibraryPicker({ exercises, limits, onClose, onAdd }: Exe
         )}
 
         {selected.some((exercise) => /hiit/i.test(exercise.muscleGroup ?? '')) ? (
-          <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+          <p role="status" className="rounded-lg border border-primary/40 bg-accent px-3 py-2 text-sm">
             HIIT : seulement pour une personne déjà active, questionnaire de santé vérifié.
           </p>
         ) : null}

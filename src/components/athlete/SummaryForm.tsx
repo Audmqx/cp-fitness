@@ -67,7 +67,7 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
                 className={cn(
                   'flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-medium transition-colors',
                   selected
-                    ? 'border-primary/50 bg-primary/10 text-primary'
+                    ? 'border-primary/50 bg-accent text-primary'
                     : 'border-border/70 bg-card/60 text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -134,7 +134,7 @@ export function SummaryForm({ summary, onChange, onSubmit, onBack }: SummaryForm
       </div>
 
       <motion.div whileTap={{ scale: 0.98 }}>
-        <Button size="lg" className="h-12 w-full gap-2 shadow-[0_8px_24px_-10px_var(--primary)]" onClick={handleSubmit}>
+        <Button size="lg" className="h-12 w-full gap-2" onClick={handleSubmit}>
           <Send className="size-4" />
           Envoyer mes résultats au coach
         </Button>

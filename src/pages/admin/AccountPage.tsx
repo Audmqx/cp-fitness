@@ -121,7 +121,7 @@ export function AccountPage() {
 
   return (
     <div className="flex max-w-md flex-col gap-4">
-      <h1 className="text-xl font-semibold">Mon compte</h1>
+      <h1 className="titre text-xl">Mon compte</h1>
       <Card>
         <CardHeader>
           <CardTitle>

@@ -108,18 +108,18 @@ function ExerciseCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, delay: index * 0.05, ease: [0.16, 1, 0.3, 1] }}
     >
-      <Card className="border border-border/70 shadow-[0_8px_30px_-18px_rgba(0,0,0,0.6)]">
+      <Card className="border border-border/70">
         <CardHeader className="gap-1.5 pb-2">
-          <span className="w-fit rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
+          <span className="w-fit rounded-md border border-primary/30 bg-accent px-2 py-0.5 text-xs font-semibold text-primary uppercase">
             {blockTitle}
           </span>
-          <CardTitle className="text-xl font-semibold tracking-tight">{row.exercise}</CardTitle>
+          <CardTitle className="text-xl leading-tight">{row.exercise}</CardTitle>
           <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-            <span className="rounded-full bg-muted px-2 py-0.5">{formatPlan(row)}</span>
+            <span className="rounded-md bg-muted px-2 py-0.5">{formatPlan(row)}</span>
             {plannedLoad ? (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">Charge prévue : {plannedLoad}</span>
+              <span className="rounded-md bg-accent px-2 py-0.5 text-primary">Charge prévue : {plannedLoad}</span>
             ) : null}
-            {rest ? <span className="rounded-full bg-muted px-2 py-0.5">{rest}</span> : null}
+            {rest ? <span className="rounded-md bg-muted px-2 py-0.5">{rest}</span> : null}
           </div>
           {effort ? <p className="text-sm">{effort}</p> : null}
           {row.note ? <p className="text-sm text-muted-foreground">{row.note}</p> : null}

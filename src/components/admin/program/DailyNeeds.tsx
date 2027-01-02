@@ -95,7 +95,7 @@ export function DailyNeeds({ client, program }: { client: ClientProfile; program
           </fieldset>
 
           {healthIssue === true ? (
-            <p className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm" role="status">
+            <p className="rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm" role="status">
               Aucun chiffre dans ce cas. Orientez la personne vers son médecin ou un diététicien.
             </p>
           ) : null}

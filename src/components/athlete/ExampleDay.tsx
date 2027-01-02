@@ -16,7 +16,7 @@ export function ExampleDay({ goal, needs, open }: { goal: MealGoal; needs?: DayN
         <p className="mt-1 text-sm text-muted-foreground">{MEAL_GOALS[goal]}. Un nouvel exemple chaque jour.</p>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+      <div className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
         <p>
           <span className="font-medium">
             {needs

@@ -82,7 +82,7 @@ export function LibraryPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-        <h1 className="text-xl font-semibold">Bibliothèque</h1>
+        <h1 className="titre text-xl">Bibliothèque</h1>
         <div className="flex items-center gap-3">
           {dirty ? (
             <span role="status" className="text-xs text-primary">

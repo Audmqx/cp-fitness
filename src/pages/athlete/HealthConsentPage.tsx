@@ -69,8 +69,8 @@ export function HealthConsentPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 pb-4">
       <div>
-        <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">Votre accord</p>
-        <h1 className="mt-3 font-serif text-3xl leading-tight font-light text-balance">Mes données de santé</h1>
+        <p className="text-sm font-semibold text-primary">Votre accord</p>
+        <h1 className="mt-3 titre text-2xl leading-tight text-balance">Mes données de santé</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           Pour adapter vos séances et vos repères alimentaires, votre coach a besoin de votre accord avant de noter des informations de santé. Vous
           êtes libre d’accepter ou de refuser.
@@ -83,7 +83,7 @@ export function HealthConsentPage() {
       </div>
 
       {consent && consent.status !== 'pending' ? (
-        <p className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm" role="status">
+        <p className="rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm" role="status">
           {consent.status === 'granted' ? 'Vous avez accepté' : 'Vous avez refusé'}
           {consent.answeredAt
             ? ` le ${new Date(consent.answeredAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`

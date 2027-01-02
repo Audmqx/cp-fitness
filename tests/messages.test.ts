@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkinTime, messageDetails, messageTitle } from '../src/lib/messages.ts'
+import { checkinTime, latestExchangeFirst, messageDetails, messageTitle } from '../src/lib/messages.ts'
 import { videoEmbed } from '../src/lib/video-embed.ts'
 import { sendLogs } from '../src/lib/local-data.ts'
 
@@ -13,6 +13,15 @@ test('décrit une gêne et un point de la semaine', () => {
     'Aucune gêne',
   ])
   assert.deepEqual(messageDetails({ kind: 'reply', data: null }), [])
+})
+
+test('montre l’échange le plus récent en haut, chaque réponse sous sa question', () => {
+  const message = (id: string) => ({ id, fromCoach: id.startsWith('r') })
+  const order = (...ids: string[]) => latestExchangeFirst(ids.map(message)).map(({ id }) => id)
+  assert.deepEqual(order('q1', 'r1', 'q2', 'r2', 'r2bis'), ['q2', 'r2', 'r2bis', 'q1', 'r1'])
+  assert.deepEqual(order('q1', 'q2'), ['q2', 'q1'])
+  assert.deepEqual(order('r0', 'q1'), ['q1', 'r0'])
+  assert.deepEqual(order(), [])
 })
 
 test('propose le point de la semaine du vendredi au dimanche', () => {

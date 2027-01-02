@@ -331,8 +331,8 @@ export function SessionPage() {
         />
       ) : null}
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-1 items-center gap-2 overflow-x-auto">
+      <div className="-mx-4">
+        <div className="flex items-center gap-2 overflow-x-auto px-4">
           {program.sessions.map((session) => {
             const active = session.id === selectedSessionId
             return (
@@ -344,7 +344,7 @@ export function SessionPage() {
                 {active ? (
                   <motion.span
                     layoutId="session-active-pill"
-                    className="absolute inset-0 rounded-full bg-primary"
+                    className="absolute inset-0 rounded-lg bg-primary"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 ) : null}
@@ -353,9 +353,6 @@ export function SessionPage() {
             )
           })}
         </div>
-        {phase === 'active' ? (
-          <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">{formatSeconds(elapsedSeconds)}</span>
-        ) : null}
       </div>
 
       {totalSets > 0 && phase !== 'gate' ? (
@@ -365,12 +362,16 @@ export function SessionPage() {
               className="h-full rounded-full bg-primary"
               animate={{ width: `${progressRatio * 100}%` }}
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              style={progressRatio >= 1 ? { boxShadow: '0 0 12px 1px var(--primary)' } : undefined}
             />
           </div>
           <span className="whitespace-nowrap text-xs text-muted-foreground">
             {doneSets} / {totalSets} séries
           </span>
+          {phase === 'active' ? (
+            <span className="text-sm tabular-nums" role="timer" aria-label="Durée de la séance">
+              {formatSeconds(elapsedSeconds)}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -411,7 +412,7 @@ export function SessionPage() {
       ) : null}
 
       {phase === 'active' && movedCount > 0 ? (
-        <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+        <p role="status" className="rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
           Votre coach a modifié cette séance depuis. Les séries déjà validées sont gardées et lui seront envoyées.
         </p>
       ) : null}
@@ -498,7 +499,7 @@ export function SessionPage() {
             <motion.div whileTap={hasAnyValidatedSet ? { scale: 0.98 } : undefined}>
               <Button
                 size="lg"
-                className="h-12 w-full shadow-[0_10px_30px_-12px_var(--primary)]"
+                className="h-12 w-full"
                 disabled={!hasAnyValidatedSet}
                 onClick={() => setConfirmOpen(true)}
               >
@@ -531,7 +532,7 @@ export function SessionPage() {
                 initial={{ scale: 0, rotate: -15 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-                className="flex size-7 items-center justify-center rounded-full bg-primary/15 text-primary"
+                className="flex size-7 items-center justify-center rounded-full bg-accent text-primary"
               >
                 <Flag className="size-4" />
               </motion.span>
@@ -542,7 +543,7 @@ export function SessionPage() {
             Encore un court bilan à remplir, puis vous enverrez vos résultats à votre coach.
           </p>
           {incomplete ? (
-            <div role="alert" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+            <div role="alert" className="rounded-lg border border-primary/40 bg-accent px-3 py-2 text-sm">
               {missing > 0 ? (
                 <p className="font-medium">
                   {missing > 1
@@ -597,10 +598,10 @@ function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProp
 
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-      <Card className="border border-primary/40 bg-primary/5">
+      <Card className="border border-primary/40 bg-accent">
         <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-background text-primary">
               <Clock className="size-4" />
             </span>
             <div>
@@ -632,7 +633,7 @@ function ResumeBanner({ record, program, onResume, onDiscard }: ResumeBannerProp
 
 function cnPill(active: boolean) {
   return [
-    'relative min-h-11 shrink-0 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors',
+    'relative min-h-11 shrink-0 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors',
     active ? 'text-primary-foreground' : 'border border-border/70 bg-card/60 text-muted-foreground hover:text-foreground',
   ].join(' ')
 }

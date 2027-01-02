@@ -21,7 +21,7 @@ export function ChoiceRow<T extends string | number | boolean>({ label, options,
             onClick={() => onChange(option.value)}
             className={cn(
               'min-h-11 rounded-lg border px-3 text-sm transition-colors',
-              value === option.value ? 'border-primary bg-primary/15 font-medium text-primary' : 'border-border/70 hover:border-primary/40',
+              value === option.value ? 'border-primary bg-accent font-medium text-primary' : 'border-border/70 hover:border-primary/40',
             )}
           >
             {option.label}

@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'CP Coaching — Charles Pennone',
         short_name: 'CP Coaching',
         description: "Suivi d'entraînement du sportif",
-        theme_color: '#0B0D12',
-        background_color: '#0B0D12',
+        theme_color: '#0d1a33',
+        background_color: '#0d1a33',
         display: 'standalone',
         start_url: '/entrainement',
         icons: [
@@ -26,7 +26,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
+        // Deux polices seulement, en alphabet latin : elles doivent s'afficher sans réseau.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}', '**/{archivo-latin-standard,instrument-sans-latin-wght}-*.woff2'],
         navigateFallbackDenylist: [/^\/admin/],
       },
     }),

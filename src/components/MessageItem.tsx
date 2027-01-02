@@ -16,7 +16,7 @@ export function MessageItem({ message, date, mine, author, note }: MessageItemPr
   const details = messageDetails(message)
   return (
     <li className={cn('flex flex-col gap-1', mine ? 'items-end' : 'items-start')}>
-      <div className={cn('max-w-[85%] rounded-xl px-3 py-2 text-sm break-words', mine ? 'bg-primary/15' : 'border border-border/70 bg-card')}>
+      <div className={cn('max-w-[85%] rounded-xl px-3 py-2 text-sm break-words', mine ? 'bg-accent' : 'border border-border/70 bg-card')}>
         {title ? <p className="font-medium text-primary">{title}</p> : null}
         {details.map((line) => (
           <p key={line}>{line}</p>

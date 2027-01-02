@@ -86,7 +86,7 @@ export function ResumePage() {
     <div className="flex flex-col gap-3 pb-4">
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-6 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
+          <span className="flex size-14 items-center justify-center rounded-full border border-primary/40 bg-accent text-primary">
             <Trophy className="size-6" aria-hidden />
           </span>
           <CardTitle>Séance terminée !</CardTitle>
@@ -123,7 +123,7 @@ export function ResumePage() {
               <div className="flex flex-wrap gap-2">
                 {exerciseSets.map((set, index) => (
                   <div key={index} className="rounded-md border bg-muted px-2 py-1 text-center">
-                    <p className="text-[10px] text-muted-foreground">S{index + 1}</p>
+                    <p className="text-xs text-muted-foreground">S{index + 1}</p>
                     <p className="text-sm font-semibold text-primary">{formatSet(set)}</p>
                   </div>
                 ))}
@@ -140,7 +140,7 @@ function StatTile({ value, label }: { value: string | number; label: string }) {
   return (
     <div className="rounded-lg bg-muted px-2 py-3">
       <p className="text-lg font-bold text-primary">{value}</p>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
     </div>
   )
 }

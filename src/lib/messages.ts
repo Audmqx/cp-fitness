@@ -78,3 +78,14 @@ export function messageDetails({ kind, data }: Pick<Message, 'kind' | 'data'>): 
 export function checkinTime(today: Date): boolean {
   return [5, 6, 0].includes(today.getDay())
 }
+
+/** Échange le plus récent en haut, mais chaque réponse du coach toujours sous la demande qui la précède. */
+export function latestExchangeFirst<T extends Pick<Message, 'fromCoach'>>(messages: T[]): T[] {
+  const exchanges: T[][] = []
+  for (const message of messages) {
+    const current = exchanges.at(-1)
+    if (message.fromCoach && current) current.push(message)
+    else exchanges.push([message])
+  }
+  return exchanges.reverse().flat()
+}

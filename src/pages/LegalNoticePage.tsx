@@ -4,7 +4,7 @@ import { LEGAL_INFO } from '@/lib/legal-info'
 
 export function LegalNoticePage() {
   return (
-    <LegalLayout title="Mentions légales">
+    <LegalLayout title="Mentions légales" path="/mentions-legales">
       <LegalSection title="Éditeur du site">
         <p>Le site cp-coaching.fr est édité par :</p>
         <ul>

@@ -366,7 +366,7 @@ export function ClientDetailPage() {
     <div className="flex flex-col gap-4">
       <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
         <div className="min-w-0 flex-1 basis-40">
-          <h1 className="truncate text-xl font-semibold">{client.name}</h1>
+          <h1 className="truncate titre text-xl">{client.name}</h1>
           {programDirty || profileDirty ? (
             <p role="status" className="text-sm text-primary">
               {programDirty ? 'Programme non enregistré' : 'Profil non enregistré'}
@@ -411,7 +411,7 @@ export function ClientDetailPage() {
       </div>
 
       {clientVersion ? (
-        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-lg border border-primary/40 bg-primary/10 px-3 text-sm">
+        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-lg border border-primary/40 bg-accent px-3 text-sm">
           Brouillon : le client voit encore l’ancienne version.
           <Button variant="link" className="h-11 px-0 sm:h-8" onClick={() => void handleDiscardDraft()}>
             Revenir à sa version
@@ -445,7 +445,7 @@ export function ClientDetailPage() {
           ))}
         </nav>
         {currentGroup.tabs.length > 1 ? (
-          <TabsList className="w-full max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-11 sm:w-fit">
+          <TabsList className="w-full max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-horizontal/tabs:h-[52px] sm:w-fit">
             {currentGroup.tabs.map(({ id, label }) => (
               <TabsTrigger key={id} value={id} className="px-3">
                 {label}

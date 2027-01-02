@@ -60,7 +60,7 @@ export function TodoList({ clientId }: { clientId?: number }) {
 
   return (
     <section aria-labelledby="todo-title" className="flex flex-col gap-2">
-      <h2 id="todo-title" className={clientId === undefined ? 'text-xl font-semibold' : 'font-semibold'}>
+      <h2 id="todo-title" className={clientId === undefined ? 'titre text-xl' : 'font-semibold'}>
         À faire{items?.length ? ` (${items.length})` : ''}
       </h2>
       {failed ? <LoadError message="La liste n’a pas pu se charger." onRetry={() => void load()} /> : null}

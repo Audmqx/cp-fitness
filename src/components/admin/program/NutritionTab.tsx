@@ -62,7 +62,7 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
     <div className="flex flex-col gap-6">
       <DailyNeeds key={client.id} client={client} program={program} />
 
-      <section className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+      <section className="rounded-lg border border-primary/40 bg-accent px-4 py-3 text-sm">
         <p className="font-medium">Des repères, pas un régime</p>
         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
           <li>

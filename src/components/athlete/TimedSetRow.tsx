@@ -23,7 +23,7 @@ export function TimedSetRow({ slotIndex, setCount, durationLabel, done, disabled
           initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-          className="rounded-xl border border-primary/40 bg-primary/10 p-3"
+          className="rounded-xl border border-primary/40 bg-accent p-3"
         >
           <p className="text-xs font-semibold text-muted-foreground">
             Série {slotIndex + 1} / {setCount}
