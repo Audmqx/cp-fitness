@@ -25,7 +25,7 @@ Une note ne remplace jamais l'accord explicite de Charles pour une mise en ligne
   `/entrainement`, coach `/admin`.
 - `backend/` : API Laravel 13 (PHP 8.4), Sanctum. SQLite en local, PostgreSQL en production.
 - `docs/api-contract.md` : contrat d'API, à mettre à jour avant toute divergence.
-- `STATUS.md` et `docs/lovable-claude-workflow.md` : historique. Lovable et MySQL ne sont plus utilisés.
+- `docs/deploiement-planethoster.md` : hébergement, mise en ligne, retour arrière, sauvegardes. Lovable et MySQL ne sont plus utilisés.
 - `src/lib/legal-info.ts` : informations des pages légales (médiateur encore à renseigner).
 
 ## Identité visuelle (choix de Charles, janvier 2027)

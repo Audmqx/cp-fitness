@@ -247,13 +247,6 @@ export async function updateCoachAccount(
   return data
 }
 
-export async function uploadCoachLogo(file: File) {
-  const form = new FormData()
-  form.append('logo', file)
-  const { data } = await coachApi.post<{ logoUrl: string }>('/coach/account/logo', form)
-  return data.logoUrl
-}
-
 /** Partie du programme que le client voit et qui peut rester en brouillon. */
 export type ClientVersion = Pick<ProgramData, 'startDate' | 'sessions' | 'phases' | 'weeklySchedule' | 'nutrition'>
 
