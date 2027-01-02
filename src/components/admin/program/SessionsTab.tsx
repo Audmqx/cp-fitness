@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, BookmarkPlus, Copy, LayoutTemplate, Library, Replace, TrendingUp, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookmarkPlus, Calculator, ChevronDown, Copy, LayoutTemplate, Library, Replace, TrendingUp, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { FieldCard, type CardField } from '@/components/admin/FieldCard'
 import { CopySessionsDialog, type CopyRequest } from '@/components/admin/program/CopySessionsDialog'
 import { ExerciseLibraryPicker } from '@/components/admin/program/ExerciseLibraryPicker'
 import { LimitsNote } from '@/components/admin/program/LimitsNote'
 import { NextMonthDialog } from '@/components/admin/program/NextMonthDialog'
+import { OneRmDialog } from '@/components/admin/program/OneRmDialog'
 import { ReplaceExerciseDialog } from '@/components/admin/program/ReplaceExerciseDialog'
 import { ChooseTemplateDialog } from '@/components/admin/templates/ChooseTemplateDialog'
 import { SaveTemplateDialog } from '@/components/admin/templates/SaveTemplateDialog'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -50,7 +52,7 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, nextMonth, 
   const sessions = program.sessions
   const library = useExerciseLibrary()
   const [activeIndex, setActiveIndex] = useState(0)
-  const [dialog, setDialog] = useState<'copy' | 'template' | 'save' | 'next' | null>(null)
+  const [dialog, setDialog] = useState<'copy' | 'template' | 'save' | 'next' | 'load' | null>(null)
   const clampedIndex = Math.min(activeIndex, Math.max(sessions.length - 1, 0))
   const active = sessions[clampedIndex]
 
@@ -108,6 +110,7 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, nextMonth, 
           }}
         />
       ) : null}
+      {dialog === 'load' ? <OneRmDialog onClose={close} /> : null}
       {dialog === 'save' ? <SaveTemplateDialog plan={program} library={library.exercises ?? []} onClose={close} /> : null}
     </>
   )
@@ -192,14 +195,30 @@ export function SessionsTab({ clientId, program, limits = NO_LIMITS, nextMonth, 
             <LayoutTemplate />
             Partir d’un modèle
           </Button>
-          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('copy')}>
-            <Copy />
-            Copier depuis un autre client
-          </Button>
-          <Button variant="outline" size="sm" className="h-11 sm:h-7" onClick={() => setDialog('save')}>
-            <BookmarkPlus />
-            Garder comme modèle
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-11 sm:h-7">
+                Plus
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-auto">
+              {nextMonth ? (
+                <DropdownMenuItem className="min-h-11" onSelect={() => setDialog('load')}>
+                  <Calculator />
+                  Calculer une charge
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem className="min-h-11" onSelect={() => setDialog('copy')}>
+                <Copy />
+                Copier depuis un autre client
+              </DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" onSelect={() => setDialog('save')}>
+                <BookmarkPlus />
+                Garder comme modèle
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
       {dialogs}
@@ -397,7 +416,7 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
 
   function rowActions(row: ProgramExerciseRow, index: number) {
     return (
-      <div className="flex gap-3 sm:gap-1">
+      <div className="flex gap-1">
         {row.exercise?.trim() ? (
           <Button
             variant="outline"
@@ -406,7 +425,7 @@ function ExerciseRowsEditor({ rows, library, limits, onChange }: ExerciseRowsEdi
             title="Remplacer par un exercice proche"
             onClick={() => void openLibrary(() => setReplacing(index))}
           >
-            <Replace />
+            <Replace className="hidden sm:block" />
             Remplacer
           </Button>
         ) : null}

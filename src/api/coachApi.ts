@@ -3,6 +3,7 @@ import { createApi, COACH_TOKEN_KEY, SESSION_EXPIRED } from './http'
 import { hasUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import type { ClosedReason, Message, TodoItem } from '@/lib/messages'
 import type { PhotoAlbum } from '@/lib/photos'
+import type { SessionLoad } from '@/lib/follow-up'
 import type { HealthConsent } from '@/lib/health-consent'
 import type { MealGoal } from '@/lib/meals'
 import type { SavedDayNeeds } from '@/lib/meal-portions'
@@ -41,6 +42,7 @@ export interface ClientSummary {
   status: 'invited' | 'active' | 'archived'
   level: string | null
   updatedAt: string
+  lastSessionAt: string | null
 }
 
 export interface ClientProfile {
@@ -89,7 +91,7 @@ export interface ProgramSession {
   blocks: ProgramBlock[]
 }
 
-export type MeasureGroup = 'body' | 'test'
+export type MeasureGroup = 'body' | 'test' | 'feeling'
 
 export interface MeasureMetric {
   id: string
@@ -300,12 +302,12 @@ export async function eraseHealthData(id: number) {
 }
 
 export async function saveProgram(id: number, program: ProgramData, { revision, draft }: { revision: number; draft: boolean }) {
-  const { data } = await coachApi.put<ProgramData & Omit<ClientFile, 'client' | 'program'> & Pick<ClientProfile, 'healthConsent'>>(
+  const { data } = await coachApi.put<ProgramData & Omit<ClientFile, 'client' | 'program'> & Pick<ClientProfile, 'healthConsent' | 'weightKg'>>(
     `/coach/clients/${id}/program`,
     { ...program, revision, draft },
   )
-  const { healthConsent, revision: savedRevision, clientVersion, ...saved } = data
-  return { program: saved as ProgramData, revision: savedRevision, clientVersion, healthConsent }
+  const { healthConsent, weightKg, revision: savedRevision, clientVersion, ...saved } = data
+  return { program: saved as ProgramData, revision: savedRevision, clientVersion, healthConsent, weightKg }
 }
 
 /** Abandonne le brouillon et repart de ce que voit le client. */
@@ -326,6 +328,12 @@ export async function fetchClientWorkoutLogs(id: number, page = 1) {
     `/coach/clients/${id}/workout-logs`,
     { params: { page } },
   )
+  return data
+}
+
+/** Courbes de charge calculées à partir des séances faites. */
+export async function fetchSessionLoads(id: number) {
+  const { data } = await coachApi.get<SessionLoad[]>(`/coach/clients/${id}/session-loads`)
   return data
 }
 

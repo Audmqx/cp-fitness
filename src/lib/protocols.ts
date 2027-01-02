@@ -49,37 +49,14 @@ const MOB_ALL: (Omit<MobilityRow, 'test' | 'targetArea'> & { art: string; g: str
   { art: 'Épaule RI + RE + Scapula', g: 'Apley Scratch Test', side: 'Bi', minutes: 1.5, score: '', alertLimit: 'Distance mains > 5 cm', normal: 'Mains qui se touchent ou se chevauchent', lvls: [1, 2, 3] },
   { art: 'Cheville', g: 'Dorsiflexion genou fléchi (dist. mur)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 10 cm', normal: '≥ 10 cm', lvls: [1, 2, 3] },
   { art: 'Chaîne postérieure (ischio-jambiers+lombaires)', g: 'Sit-and-Reach (assis-mains-pieds)', side: 'Bi', minutes: 1, score: '', alertLimit: "Doigts n'atteignent pas les pieds", normal: 'Mains dépassent les pieds (≥ 5 cm)', lvls: [1, 2, 3] },
-  { art: 'Ischio+Hanche+Stabilité lombaire', g: 'Single-Leg RDL', side: 'Bi', minutes: 2, score: '', alertLimit: 'Oscillation > 5cm / genou fléchi', normal: 'Stable, jambe tendue, dos neutre', lvls: [2, 3] },
+  { art: 'Ischio+Hanche+Stabilité lombaire', g: 'Single-Leg RDL', side: 'Bi', minutes: 2, score: '', alertLimit: 'Oscillation > 5 cm / genou d’appui qui bouge', normal: 'Stable, genou d’appui légèrement fléchi, dos neutre', lvls: [2, 3] },
+  { art: 'Hanche+Dos', g: 'Charnière de hanche (bâton le long du dos)', side: 'Bi', minutes: 1, score: '', alertLimit: 'Dos qui s’arrondit ou bâton qui décolle', normal: 'Hanches en arrière, dos neutre, bâton en contact', lvls: [2, 3] },
   { art: 'Ischio+Hanche+Stabilité lombaire', g: 'Active SLR (Straight Leg Raise)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 70° / lombaires qui se soulèvent', normal: '70-90° sans compensation lombaire', lvls: [2, 3] },
   { art: 'Thoracique+Hanche+Tronc', g: 'Half-Kneeling Rotation', side: 'Bi', minutes: 2, score: '', alertLimit: '< 40° ou bassin qui tourne', normal: '≥ 45° rotation pure sans compensation', lvls: [2, 3] },
   { art: 'Hanche', g: 'Rotation interne (assis)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 30°', normal: '30-45°', lvls: [2, 3] },
   { art: 'Hanche', g: 'Rotation externe (assis)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 40°', normal: '40-60°', lvls: [2, 3] },
   { art: 'Thoracique', g: 'Extension (sur foam roller)', side: 'Bi', minutes: 1.5, score: '', alertLimit: 'Limitée / douleur', normal: 'Extension fluide et indolore', lvls: [3] },
   { art: 'Cervicale', g: 'Rotation', side: 'Bi', minutes: 1, score: '', alertLimit: '< 60°', normal: '70-80°', lvls: [3] },
-]
-
-export const MUSCLES_DEFAULT: MuscleRow[] = [
-  { name: 'Psoas-iliaque', side: 'Bi', level: '' },
-  { name: 'Ischio-jambiers', side: 'Bi', level: '' },
-  { name: 'Adducteurs de hanche', side: 'Bi', level: '' },
-  { name: 'Grand pectoral', side: 'Bi', level: '' },
-  { name: 'Trapèze supérieur', side: 'Bi', level: '' },
-]
-
-const CARDIO_ALL: (Omit<CardioTestRow, 'test'> & { test: string; lvls: number[] })[] = [
-  { test: 'Test de Ruffier (FC repos / effort / récup)', level: 'Tous niveaux', minutes: 5, result: '', interpretation: '', lvls: [1, 2, 3] },
-  { test: 'Test de marche 6 minutes (6MWT)', level: 'Débutant', minutes: 8, result: '', interpretation: '', lvls: [2] },
-  { test: 'Test Cooper (12 min)', level: 'Avancé', minutes: 15, result: '', interpretation: '', lvls: [3] },
-  { test: 'Step Test (Harvard / 3 min)', level: 'Intermédiaire', minutes: 7, result: '', interpretation: '', lvls: [] },
-]
-
-const FORCE_ALL: (Omit<StrengthTestRow, 'test'> & { test: string; lvls: number[] })[] = [
-  { test: 'Gainage (planche ventrale)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 30 sec', normal: '≥ 60 sec', lvls: [1, 2, 3] },
-  { test: 'Squat au poids du corps', side: 'Bi', minutes: 1.5, score: '', alertLimit: 'Talons levés / dos rond', normal: 'ROM complète, dos neutre', lvls: [1, 2, 3] },
-  { test: 'Tenir sur une jambe (yeux ouverts)', side: 'Bi', minutes: 2, score: '', alertLimit: '< 20 sec', normal: '≥ 45 sec', lvls: [1, 2, 3] },
-  { test: 'Gainage latéral', side: 'Bi', minutes: 2, score: '', alertLimit: '< 20 sec', normal: '≥ 45 sec', lvls: [2, 3] },
-  { test: 'Hip Hinge (charnière de hanche)', side: 'Bi', minutes: 1.5, score: '', alertLimit: "Dos qui s'arrondit / genoux qui avancent", normal: 'Dos neutre, mouvement de hanche pur', lvls: [2, 3] },
-  { test: 'Pompes (max reps, forme stricte)', side: 'Bi', minutes: 1.5, score: '', alertLimit: '< 10 reps', normal: '≥ 20 reps', lvls: [3] },
 ]
 
 export const PROTOCOL_LEVELS: { key: 'express' | 'standard' | 'complet'; label: string; level: number }[] = [
@@ -100,43 +77,19 @@ export function protocolMobility(level: number): MobilityRow[] {
   }))
 }
 
-export function protocolCardio(level: number): CardioTestRow[] {
-  return filterByLevel(CARDIO_ALL, level).map((row) => ({
-    test: row.test,
-    level: row.level,
-    minutes: row.minutes,
-    result: row.result,
-    interpretation: row.interpretation,
-  }))
+/** Ajoute les tests du protocole qui manquent : ceux déjà là, notés ou non, ne changent pas. */
+export function withProtocolMobility(rows: MobilityRow[], level: number): MobilityRow[] {
+  const names = rows.map((row) => row.test.trim().toLowerCase())
+  return [...rows, ...protocolMobility(level).filter((row) => !names.includes(row.test.toLowerCase()))]
 }
 
-export function protocolStrength(level: number): StrengthTestRow[] {
-  return filterByLevel(FORCE_ALL, level).map((row) => ({
-    test: row.test,
-    side: row.side,
-    minutes: row.minutes,
-    score: row.score,
-    alertLimit: row.alertLimit,
-    normal: row.normal,
-  }))
-}
+/** Au-delà, l'estimation devient trop imprécise. */
+export const ONE_RM_MAX_REPS = 10
 
-export interface WellbeingAxis {
-  key: 'energie' | 'sommeil' | 'recup' | 'motiv' | 'nutri' | 'hydra'
-  label: string
-}
-
-export const WELLBEING_AXES: WellbeingAxis[] = [
-  { key: 'energie', label: 'Énergie' },
-  { key: 'sommeil', label: 'Sommeil' },
-  { key: 'recup', label: 'Récup.' },
-  { key: 'motiv', label: 'Motivation' },
-  { key: 'nutri', label: 'Nutrition' },
-  { key: 'hydra', label: 'Hydratation' },
-]
-
-export function estimateOneRepMax(weightKg: number, reps: number): number {
-  return Math.round(weightKg * (1 + reps / 30))
+/** Charge maximale estimée (formule d'Epley). Une seule répétition : c'est déjà la charge maximale. Null hors de 1 à 10 répétitions. */
+export function estimateOneRepMax(weightKg: number, reps: number): number | null {
+  if (!(weightKg > 0) || !Number.isInteger(reps) || reps < 1 || reps > ONE_RM_MAX_REPS) return null
+  return reps === 1 ? weightKg : Math.round(weightKg * (1 + reps / 30))
 }
 
 export const ONE_RM_PERCENTAGES = [100, 95, 90, 85, 80, 75, 70, 65, 60]
@@ -147,26 +100,26 @@ export const POSTURE_FRONT_OPTIONS = [
   'Épaule gauche abaissée',
   'Inclinaison latérale droite',
   'Inclinaison latérale gauche',
-  'Genou valgus (rentrant)',
-  'Genou varus (sortant)',
+  'Genoux rentrants',
+  'Genoux vers l’extérieur',
 ]
 
 export const POSTURE_PROFILE_OPTIONS = [
   'Posture neutre',
-  'Hyperlordose lombaire',
-  'Hypercyphose dorsale (dos rond)',
-  'Tête en avant (forward head)',
-  'Bassin antéversé',
-  'Bassin rétroversé',
-  'Sway back (dos cambré + bassin en avant)',
+  'Bas du dos très creusé',
+  'Haut du dos arrondi',
+  'Tête en avant',
+  'Bassin basculé vers l’avant',
+  'Bassin basculé vers l’arrière',
+  'Dos cambré et bassin en avant',
 ]
 
 export const POSTURE_BACK_OPTIONS = [
   'Alignement correct',
-  'Scoliose légère',
-  'Scoliose marquée',
-  'Scapulas décollées',
-  'Asymétrie lombaire',
+  'Dos qui semble dévié',
+  'Dos nettement dévié : conseiller un avis médical',
+  'Omoplates décollées',
+  'Bas du dos asymétrique',
 ]
 
 export const SMOKING_OPTIONS = ['Non', 'Occasionnel', 'Quotidien', 'Sevré']

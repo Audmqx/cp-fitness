@@ -12,13 +12,13 @@ const withUnit = (value: number, unit: string) => `${formatNumber(value)}${unit 
 
 /** Courbe légère en SVG : Chart.js reste réservé à l'espace coach pour garder l'espace client rapide. */
 export function ProgressChart({ line }: { line: ChartLine }) {
-  const { points, unit } = line
+  const { points, unit, scale = [] } = line
   const [touched, setTouched] = useState<number | null>(null)
   const first = points[0]
   const last = points[points.length - 1]
   const shown = touched === null ? undefined : points[touched]
 
-  const ticks = chartTicks(points.map((point) => point.value))
+  const ticks = chartTicks([...points.map((point) => point.value), ...scale])
   const low = ticks[0]
   const y = (value: number) => HEIGHT - BOTTOM - ((value - low) / (ticks[ticks.length - 1] - low)) * (HEIGHT - TOP - BOTTOM)
   const x = (value: number) => LEFT + RIGHT + ((value - first.x) / (last.x - first.x || 1)) * (WIDTH - LEFT - 2 * RIGHT)

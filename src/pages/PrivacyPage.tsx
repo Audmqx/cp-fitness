@@ -159,7 +159,7 @@ export function PrivacyPage() {
           <li>deux cookies techniques de session et de sécurité, valables 2 heures ;</li>
           <li>
             pour les clients connectés, un identifiant de connexion (la connexion se ferme après 90 jours sans visite), votre numéro de client, votre réponse sur les données de santé, le programme (séances,
-            planning, phases, nutrition, dont les calories et protéines visées qui servent à adapter votre journée type, progression avec vos mesures et vos tests, dernières séances réalisées), la séance en cours, les séances et les messages pas encore envoyés (celui que vous êtes en train d’écrire reste dans l’onglet du navigateur jusqu’à l’envoi, la déconnexion ou la fermeture de l’onglet), avec le
+            planning, phases, nutrition, dont les calories et protéines visées qui servent à adapter votre journée type, progression avec vos mesures, vos tests, votre ressenti et vos charges, dernières séances réalisées), la séance en cours, les séances et les messages pas encore envoyés (celui que vous êtes en train d’écrire reste dans l’onglet du navigateur jusqu’à l’envoi, la déconnexion ou la fermeture de l’onglet), avec le
             commentaire et, si vous avez donné votre accord, la douleur que vous y avez notés. Ils sont gardés sur
             l’appareil pour un usage sans réseau et effacés quand vous vous déconnectez. Si votre connexion est coupée
             sans déconnexion, votre réponse sur les données de santé est retirée aussitôt. Le reste demeure sur
