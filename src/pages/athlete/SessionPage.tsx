@@ -59,6 +59,7 @@ export function SessionPage() {
   // Fixé à l'ouverture de la page : la séance reste au nom du client qui l'a commencée.
   const [owner] = useState(currentOwner)
   const consent = useHealthConsent((state) => state.consent?.status)
+  const check = useHealthConsent((state) => state.consent?.check)
   // `undefined` : réponse pas encore connue sur cet appareil. On garde, mais on n'envoie pas.
   const healthRefused = consent !== undefined && consent !== 'granted'
   const { program, source, loading } = useClientProgram()
@@ -398,6 +399,7 @@ export function SessionPage() {
           performed={performed}
           today={today}
           resuming={resumeRecord !== null}
+          waitingDoctor={check === 'medical'}
           position={position ? positionText(position) : null}
           canAsk={program.messagesOpen === true && consent === 'granted'}
           onStart={startSession}

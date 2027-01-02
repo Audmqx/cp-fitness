@@ -15,6 +15,7 @@ use App\Services\MeasureLog;
 use App\Services\PasswordResetLinks;
 use App\Services\Photos;
 use App\Services\ProgramDefaults;
+use App\Services\Retention;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -86,6 +87,7 @@ class ClientController extends Controller
             'messaging' => 'messaging',
             'photos' => 'photos',
             'coachingEndedOn' => 'coaching_ended_on',
+            'noFollowUp' => 'no_follow_up',
         ];
 
         $mapped = [];
@@ -114,6 +116,10 @@ class ClientController extends Controller
             Photos::erase($client);
         }
 
+        if (array_key_exists('healthCheck', $data)) {
+            $this->updateHealthCheck($client, $data['healthCheck']);
+        }
+
         // Un lien déjà envoyé à l'ancienne adresse ne doit plus servir.
         if ($emailChanged) {
             PasswordResetLinks::forClients()->forget($client);
@@ -128,9 +134,7 @@ class ClientController extends Controller
         $this->authorizeClient($request, $client);
 
         DB::transaction(function () use ($client) {
-            // La base efface les lignes, pas les fichiers.
-            Photos::erase(Client::lockForUpdate()->findOrFail($client->id));
-            $client->delete();
+            Retention::delete(Client::lockForUpdate()->findOrFail($client->id));
         });
 
         return response()->json(null, 204);
@@ -272,6 +276,14 @@ class ClientController extends Controller
         return response()->json(LoadHistory::lines(
             $client->workoutSessionLogs()->orderByDesc('performed_at')->orderByDesc('id')->limit(60)->get(['id', 'performed_at', 'sets']),
         ));
+    }
+
+    private function updateHealthCheck(Client $client, ?string $result): void
+    {
+        // Jamais « vu » sans avis demandé, ni sans l'accord santé du client.
+        if ($result === null ? $client->healthCheck() !== null : $client->healthCheck() === 'medical') {
+            $client->noteHealthCheck($result);
+        }
     }
 
     private function file(Client $client): array

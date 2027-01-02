@@ -41,6 +41,8 @@ export interface ClientSummary {
   name: string
   email: string | null
   status: 'invited' | 'active' | 'archived'
+  /** Accompagnement terminé. */
+  ended: boolean
   level: string | null
   updatedAt: string
   lastSessionAt: string | null
@@ -63,9 +65,14 @@ export interface ClientProfile {
   /** Photos d'évolution ouvertes pour ce client : fermées au départ. */
   photos: boolean
   coachingEndedOn: string | null
+  /** Bilan sans suite : la fiche entière est effacée 3 mois après la date, au lieu d'un an. */
+  noFollowUp: boolean
   lastPhotoOn: string | null
   healthConsent: HealthConsent
 }
+
+/** `seen` : avis médical montré. `null` : reposer les questions. */
+export type HealthCheckUpdate = { healthCheck: 'seen' | null }
 
 export interface ProgramExerciseRow {
   exercise: string
@@ -284,7 +291,7 @@ export async function fetchClient(id: number) {
   return data
 }
 
-export async function updateClient(id: number, payload: Partial<ClientProfile>) {
+export async function updateClient(id: number, payload: Partial<ClientProfile> & Partial<HealthCheckUpdate>) {
   const { data } = await coachApi.put<ClientProfile>(`/coach/clients/${id}`, payload)
   return data
 }

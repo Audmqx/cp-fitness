@@ -17,8 +17,11 @@ import {
   type ClientFile,
   type ClientProfile,
   type ClientVersion,
+  type HealthCheckUpdate,
   type ProgramData,
 } from '@/api/coachApi'
+import { EndCoachingDialog } from '@/components/admin/EndCoachingDialog'
+import { EndNotice } from '@/components/admin/EndNotice'
 import { MinorRules } from '@/components/admin/MinorRules'
 import { SaveConflictDialog } from '@/components/admin/SaveConflictDialog'
 import { LoadError } from '@/components/LoadError'
@@ -123,6 +126,7 @@ export function ClientDetailPage() {
   const [params, setParams] = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [ending, setEnding] = useState(false)
 
   const programDirty = useMemo(
     () => JSON.stringify(program) !== JSON.stringify(savedProgram),
@@ -304,11 +308,19 @@ export function ClientDetailPage() {
     }
   }
 
-  async function handleSaveClient(payload: Partial<ClientProfile>, message = 'Profil enregistré.') {
+  async function handleSaveClient(payload: Partial<ClientProfile> & Partial<HealthCheckUpdate>, message = 'Profil enregistré.') {
     const updated = await updateClient(clientId, payload)
     setClient(updated)
     notifySaved(message, updated.healthConsent)
     return updated
+  }
+
+  async function handleResume() {
+    try {
+      await handleSaveClient({ coachingEndedOn: null, noFollowUp: false }, 'Accompagnement repris. Plus aucun effacement prévu.')
+    } catch {
+      toast.error('Rien n’a été enregistré. Réessayez.')
+    }
   }
 
   async function handleResendInvite() {
@@ -390,6 +402,9 @@ export function ClientDetailPage() {
               <DropdownMenuItem className="min-h-11" onSelect={() => void handleResendInvite()}>
                 Renvoyer l’invitation
               </DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" onSelect={() => setEnding(true)}>
+                Fin d’accompagnement
+              </DropdownMenuItem>
               <DropdownMenuItem className="min-h-11" variant="destructive" onSelect={() => void handleDelete()}>
                 Supprimer ce client
               </DropdownMenuItem>
@@ -423,6 +438,10 @@ export function ClientDetailPage() {
 
       {conflict ? <SaveConflictDialog parts={conflict.parts} onKeepMine={conflict.keepMine} onTakeOther={conflict.takeOther} onClose={cancel} /> : null}
 
+      {ending ? <EndCoachingDialog client={client} onSave={handleSaveClient} onClose={() => setEnding(false)} /> : null}
+
+      {client.coachingEndedOn ? <EndNotice client={client} endedOn={client.coachingEndedOn} onEdit={() => setEnding(true)} onResume={() => void handleResume()} /> : null}
+
       {minor ? <MinorRules /> : null}
 
       <Tabs value={tab} onValueChange={openTab}>
@@ -452,7 +471,7 @@ export function ClientDetailPage() {
           </TabsList>
         ) : null}
         <TabsContent value="overview">
-          <OverviewTab client={client} program={program} shownProgram={shownProgram ?? program} minor={minor} onOpen={openTab} />
+          <OverviewTab client={client} program={program} shownProgram={shownProgram ?? program} minor={minor} onOpen={openTab} onSaveClient={handleSaveClient} />
         </TabsContent>
         {/* Toujours monté : changer d'onglet ne doit pas effacer un profil en cours de saisie. */}
         <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden">

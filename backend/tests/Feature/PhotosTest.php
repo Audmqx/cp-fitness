@@ -7,6 +7,7 @@ use App\Models\Coach;
 use App\Models\HealthConsent;
 use App\Models\PhotoConsent;
 use App\Models\ProgressPhoto;
+use App\Services\DailyCleanup;
 use App\Services\JpegCleaner;
 use App\Services\Photos;
 use App\Services\ProgramDefaults;
@@ -235,7 +236,7 @@ class PhotosTest extends TestCase
     public function test_photos_disappear_three_months_after_the_end_even_for_a_client_who_still_visits(): void
     {
         $id = $this->ready();
-        $this->asCoach('PUT', '', ['coachingEndedOn' => '2027-01-02'])->assertJson(['coachingEndedOn' => '2027-01-02']);
+        $this->asCoach('PUT', '', ['coachingEndedOn' => '2027-01-02', 'noFollowUp' => false])->assertJson(['coachingEndedOn' => '2027-01-02']);
         $this->asClient('GET', '/photos')->assertJson(['canAdd' => false])->assertJsonCount(1, 'photos');
         $this->upload(['view' => 'back'])->assertForbidden()->assertJson(['closed' => 'ended']);
 
@@ -259,10 +260,10 @@ class PhotosTest extends TestCase
         $this->travelTo('2029-01-03 10:00:00');
         $this->client->fresh()->forceFill(['last_seen_at' => now()])->save();
         // Le ménage du jour est déjà passé : la photo ne se montre pas quand même.
-        cache()->put('photos-cleaned', true, now()->addDay());
+        cache()->put(DailyCleanup::CACHE_KEY, true, now()->addDay());
         $this->asCoach('GET', '/photos')->assertJsonCount(0, 'photos');
         $this->assertCount(1, $this->files());
-        cache()->forget('photos-cleaned');
+        cache()->forget(DailyCleanup::CACHE_KEY);
         $this->asCoach('GET', '/photos');
         $this->assertGone();
     }

@@ -9,13 +9,16 @@ use Illuminate\Support\Arr;
 /**
  * Données de santé contenues dans le dossier d'un client (article 9 du RGPD) :
  * anamnèse santé, douleurs, bilan postural, allergies, tests physiques, poids, taille, mensurations,
- * mesures et tests suivis dans le temps, calories et macros du jour, aliments à éviter et semaine type (calculée avec le poids), bilan mensuel (sommeil, énergie…), fatigue et commentaires
+ * résultat du questionnaire de santé, mesures et tests suivis dans le temps, calories et macros du jour, aliments à éviter et semaine type (calculée avec le poids), bilan mensuel (sommeil, énergie…), fatigue et commentaires
  * du suivi hebdo.
  */
 class HealthData
 {
     /** Colonnes de la fiche client. */
     public const PROFILE_COLUMNS = ['height_cm', 'weight_kg'];
+
+    /** Résultat du questionnaire de santé : jamais modifié avec le profil. */
+    private const CHECK_COLUMNS = ['health_check', 'health_checked_on'];
 
     private const KEYS = ['healthAnamnesis', 'nutritionAnamnesis', 'painPoints', 'postureProtocol', 'measurements', 'wellbeing', 'monthlyMetrics', 'measureLog'];
 
@@ -80,17 +83,23 @@ class HealthData
      */
     public static function erase(Client $client): void
     {
-        $client->update(array_fill_keys(self::PROFILE_COLUMNS, null));
+        $client->forceFill(array_fill_keys([...self::PROFILE_COLUMNS, ...self::CHECK_COLUMNS], null))->save();
 
         $program = $client->program()->first();
 
         if ($program) {
-            $program->update([
-                'data' => self::without($program->data ?? []),
-                'draft' => $program->draft === null ? null : Arr::only(self::without($program->workingData()), ClientProgram::DRAFT_KEYS),
-                // Un écran du coach resté ouvert ne doit pas remettre ce qui vient d'être effacé.
-                'revision' => $program->revision + 1,
-            ]);
+            $data = self::without($program->data ?? []);
+            $draft = $program->draft === null ? null : Arr::only(self::without($program->workingData()), ClientProgram::DRAFT_KEYS);
+
+            // Rien à effacer (ménage de chaque jour après la fin) : ne pas gêner un écran ouvert pour rien.
+            if ($data != $program->data || $draft != $program->draft) {
+                $program->update([
+                    'data' => $data,
+                    'draft' => $draft,
+                    // Un écran du coach resté ouvert ne doit pas remettre ce qui vient d'être effacé.
+                    'revision' => $program->revision + 1,
+                ]);
+            }
         }
 
         Photos::erase($client);

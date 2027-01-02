@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { ClipboardList, LogOut, MessagesSquare, ShieldCheck } from 'lucide-react'
 import { BarbellIcon } from '@/components/BarbellIcon'
 import { BrandMark } from '@/components/BrandMark'
+import { HealthCheckPrompt } from '@/components/athlete/HealthCheckPrompt'
 import { Badge } from '@/components/ui/badge'
 import { syncNow, useOfflineSync } from '@/hooks/useOfflineSync'
 import { useQueuedLogs } from '@/hooks/useQueuedLogs'
@@ -114,6 +115,7 @@ export function AthleteLayout() {
             <span className="font-medium text-primary underline underline-offset-4">Répondre</span>
           </Link>
         ) : null}
+        {location.pathname === '/entrainement' ? <HealthCheckPrompt check={consent?.check} /> : null}
         <motion.div
           key={location.pathname}
           initial={{ opacity: 0 }}

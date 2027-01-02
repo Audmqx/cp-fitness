@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, ChevronRight, Circle } from 'lucide-react'
-import { fetchClientWorkoutLogs, type ClientProfile, type ProgramData, type WorkoutLog } from '@/api/coachApi'
+import { fetchClientWorkoutLogs, type HealthCheckUpdate, type ClientProfile, type ProgramData, type WorkoutLog } from '@/api/coachApi'
+import { HealthCheckNote } from '@/components/admin/program/HealthCheckNote'
 import { LimitsNote } from '@/components/admin/program/LimitsNote'
 import { TodoList } from '@/components/admin/TodoList'
 import { Badge } from '@/components/ui/badge'
@@ -21,10 +22,11 @@ interface OverviewTabProps {
   shownProgram: ProgramData
   minor: boolean
   onOpen: (tab: string) => void
+  onSaveClient: (payload: HealthCheckUpdate, message?: string) => Promise<unknown>
 }
 
 /** La fiche en une page : ce qui attend, où en est le client, ce qu'il faut respecter. */
-export function OverviewTab({ client, program, shownProgram, minor, onOpen }: OverviewTabProps) {
+export function OverviewTab({ client, program, shownProgram, minor, onOpen, onSaveClient }: OverviewTabProps) {
   const today = useToday()
   const [logs, setLogs] = useState<WorkoutLog[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -44,6 +46,7 @@ export function OverviewTab({ client, program, shownProgram, minor, onOpen }: Ov
   const steps = [
     { done: client.status === 'active', text: 'Accès créé par le client', tab: null },
     { done: client.healthConsent.status !== 'pending', text: 'Réponse du client sur ses données de santé', tab: null },
+    ...(client.healthConsent.check ? [{ done: client.healthConsent.check !== 'todo', text: 'Questionnaire de santé rempli par le client', tab: null }] : []),
     { done: (program.objectives.primary ?? '').trim() !== '', text: 'Noter son objectif', tab: 'profile' },
     { done: shownProgram.sessions.length > 0, text: 'Publier ses séances', tab: 'sessions' },
     { done: filledDays(shownProgram.weeklySchedule).length > 0, text: 'Remplir son planning', tab: 'schedule' },
@@ -85,6 +88,8 @@ export function OverviewTab({ client, program, shownProgram, minor, onOpen }: Ov
             </CardContent>
           </Card>
         )}
+
+        <HealthCheckNote consent={client.healthConsent} onSave={onSaveClient} />
 
         {limits.length > 0 ? <LimitsNote limits={limits} /> : null}
       </div>

@@ -9,6 +9,7 @@ use App\Http\Controllers\Coach\PasswordController as CoachPasswordController;
 use App\Http\Controllers\Coach\PhotoController as CoachPhotoController;
 use App\Http\Controllers\Coach\ProgramTemplateController as CoachProgramTemplateController;
 use App\Http\Controllers\ClientPortal\AuthController as ClientAuthController;
+use App\Http\Controllers\ClientPortal\HealthCheckController as ClientHealthCheckController;
 use App\Http\Controllers\ClientPortal\HealthConsentController as ClientHealthConsentController;
 use App\Http\Controllers\ClientPortal\MessageController as ClientMessageController;
 use App\Http\Controllers\ClientPortal\PasswordResetController as ClientPasswordResetController;
@@ -71,6 +72,8 @@ Route::middleware(['auth:sanctum', 'client'])->prefix('client')->group(function 
 
     Route::get('/health-consent', [ClientHealthConsentController::class, 'show']);
     Route::post('/health-consent', [ClientHealthConsentController::class, 'store']);
+
+    Route::post('/health-check', [ClientHealthCheckController::class, 'store']);
 
     Route::get('/program', [ClientProgramController::class, 'show']);
     Route::get('/messages', [ClientMessageController::class, 'index']);

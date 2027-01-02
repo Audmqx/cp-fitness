@@ -17,6 +17,8 @@ class MessageController extends Controller
 
     private const ENDING_DAYS = 7;
 
+    private const FORGOTTEN_DAYS = 60;
+
     public function index(Request $request, Client $client)
     {
         $this->own($request, $client);
@@ -69,7 +71,8 @@ class MessageController extends Controller
     public function todo(Request $request)
     {
         Message::purgeOld();
-        $clients = $request->user()->clients()->where('status', 'active')->with('program')->get()->keyBy('id');
+        $all = $request->user()->clients()->with('program')->get()->keyBy('id');
+        $clients = $all->where('status', 'active');
         $items = [];
 
         $waiting = Message::whereIn('client_id', $clients->keys())->where('from_coach', false)->whereNull('read_at')->orderBy('id')->get();
@@ -108,44 +111,30 @@ class MessageController extends Controller
 
         $last = WorkoutSessionLog::whereIn('client_id', $clients->keys())->groupBy('client_id')
             ->selectRaw('client_id, max(performed_at) as last_at')->pluck('last_at', 'client_id');
-        foreach ($clients as $client) {
+        foreach ($clients->reject->hasEnded() as $client) {
             if (($end = $this->programEnd($client)) && $end->lte(now('Europe/Paris')->addDays(self::ENDING_DAYS))) {
-                $items[] = [
-                    'type' => 'ending',
-                    'clientId' => $client->id,
-                    'clientName' => $client->name,
-                    'messageId' => null,
-                    'logId' => null,
-                    'text' => null,
-                    'zone' => null,
-                    'exercise' => null,
-                    'data' => null,
-                    'date' => $end->utc()->toJSON(),
-                ];
+                $items[] = $this->clientItem('ending', $client, $end->utc());
             }
 
             $since = isset($last[$client->id]) ? now()->parse($last[$client->id]) : $client->activated_at;
             $hasSessions = ($client->program?->data['sessions'] ?? []) !== [];
             if ($hasSessions && $since && $since->lt(now()->subDays(self::SILENT_DAYS))) {
-                $items[] = [
-                    'type' => 'silent',
-                    'clientId' => $client->id,
-                    'clientName' => $client->name,
-                    'messageId' => null,
-                    'logId' => null,
-                    'text' => null,
-                    'zone' => null,
-                    'exercise' => null,
-                    'data' => null,
-                    'date' => $since->toJSON(),
-                ];
+                $items[] = $this->clientItem('silent', $client, $since);
             }
         }
 
-        $order = array_flip(['discomfort', 'question', 'checkin', 'ending', 'silent']);
+        // Fiche ouverte pour un bilan, puis oubliée : elle doit partir au plus tard 3 mois après l'appel.
+        foreach ($all as $client) {
+            if ($client->coaching_ended_on === null && $client->created_at->lt(now()->subDays(self::FORGOTTEN_DAYS))
+                && ($client->program?->data['sessions'] ?? []) === [] && ! isset($last[$client->id])) {
+                $items[] = $this->clientItem('forgotten', $client, $client->created_at);
+            }
+        }
+
+        $order = array_flip(['discomfort', 'question', 'checkin', 'ending', 'forgotten', 'silent']);
         usort($items, fn ($a, $b) => [$order[$a['type']], $a['date']] <=> [$order[$b['type']], $b['date']]);
 
-        $open = $clients->map(fn (Client $client) => $client->messagingClosed() === null);
+        $open = $all->map(fn (Client $client) => $client->messagingClosed() === null);
 
         return response()->json(array_map(fn ($item) => [...$item, 'canReply' => $open[$item['clientId']]], $items));
     }
@@ -156,6 +145,23 @@ class MessageController extends Controller
         $log->update(['pain_handled_at' => now()]);
 
         return response()->json(null, 204);
+    }
+
+    /** Ligne qui parle du client lui-même, sans message ni séance. */
+    private function clientItem(string $type, Client $client, Carbon $date): array
+    {
+        return [
+            'type' => $type,
+            'clientId' => $client->id,
+            'clientName' => $client->name,
+            'messageId' => null,
+            'logId' => null,
+            'text' => null,
+            'zone' => null,
+            'exercise' => null,
+            'data' => null,
+            'date' => $date->toJSON(),
+        ];
     }
 
     /** Dernier jour du programme vu par le client, à midi. Null sans date de début ou sans durée. */

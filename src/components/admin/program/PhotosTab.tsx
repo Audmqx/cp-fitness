@@ -4,8 +4,6 @@ import { deleteClientPhoto, fetchClientPhotoImage, fetchClientPhotos, type Clien
 import { LoadError } from '@/components/LoadError'
 import { PhotoCompare } from '@/components/PhotoCompare'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { photoDate, type PhotoAlbum, type ProgressPhoto } from '@/lib/photos'
 
 interface PhotosTabProps {
@@ -23,7 +21,6 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
   const [album, setAlbum] = useState<PhotoAlbum | null>(null)
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [endedOn, setEndedOn] = useState(client.coachingEndedOn ?? '')
   const open = client.photos
   const clientId = client.id
 
@@ -65,11 +62,6 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
   async function close() {
     if (!window.confirm('Fermer les photos pour ce client ? Celles qu’il a ajoutées seront effacées définitivement.')) return
     if (await save({ photos: false }, 'Photos fermées et effacées.')) setAlbum(null)
-  }
-
-  async function saveEnd() {
-    if (endedOn && !window.confirm(`Noter la fin de l’accompagnement au ${photoDate(endedOn)} ? Ses photos seront effacées définitivement 3 mois après cette date.`)) return
-    if (await save({ coachingEndedOn: endedOn || null }, endedOn ? 'Date de fin enregistrée.' : 'Date de fin retirée.')) load()
   }
 
   async function remove(photo: ProgressPhoto) {
@@ -126,17 +118,6 @@ export function PhotosTab({ client, onSaveClient }: PhotosTabProps) {
         <li>Une photo ne sert ni à estimer une masse grasse, ni à juger une posture.</li>
         <li>Ne faites ni copie ni capture. Publier une photo demande un autre accord, écrit, pour cette photo.</li>
       </ul>
-
-      <section className="flex max-w-2xl flex-col gap-3 rounded-lg border p-4">
-        <Label htmlFor="photos-end">Fin de l’accompagnement</Label>
-        <p className="text-sm text-muted-foreground">À remplir quand le client arrête. Il ne peut plus ajouter de photo, et toutes sont effacées 3 mois après.</p>
-        <div className="flex flex-wrap gap-2">
-          <Input id="photos-end" type="date" className="h-11 w-44 [color-scheme:dark]" value={endedOn} onChange={(event) => setEndedOn(event.target.value)} />
-          <Button variant="outline" className="h-11" disabled={saving || endedOn === (client.coachingEndedOn ?? '')} onClick={() => void saveEnd()}>
-            Enregistrer la date
-          </Button>
-        </div>
-      </section>
 
       <Button variant="outline" className="h-11 self-start" disabled={saving} onClick={() => void close()}>
         Fermer et effacer les photos

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Coach;
 
 use App\Models\Client;
+use App\Services\Retention;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,7 +33,16 @@ class UpdateClientRequest extends FormRequest
             'programDurationWeeks' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:104'],
             'messaging' => ['sometimes', 'boolean'],
             'photos' => ['sometimes', 'boolean'],
-            'coachingEndedOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            // Bornes : une faute de frappe ne doit ni tout effacer le jour même, ni repousser l'effacement de dix ans.
+            'coachingEndedOn' => [
+                'sometimes', 'nullable', 'date_format:Y-m-d',
+                'after_or_equal:'.today('Europe/Paris')->subDays(Retention::OLDEST_END_DAYS)->toDateString(),
+                'before_or_equal:'.today('Europe/Paris')->addYear()->toDateString(),
+            ],
+            // Raccourcit le délai d'effacement : jamais sans redonner la date.
+            'noFollowUp' => ['boolean', 'required_with:coachingEndedOn', Rule::prohibitedIf($this->boolean('noFollowUp') && ! $this->filled('coachingEndedOn'))],
+            // « seen » : avis médical montré, puis rendu. null : reposer les questions.
+            'healthCheck' => ['sometimes', 'nullable', Rule::in(['seen'])],
         ];
     }
 }

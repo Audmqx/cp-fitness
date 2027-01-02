@@ -16,6 +16,8 @@ interface SessionGateProps {
   today: Date
   /** Une autre séance est en cours : « Reprendre » passe avant « Commencer ». */
   resuming: boolean
+  /** Avis médical demandé, pas encore montré au coach : « Commencer » n'est plus mis en avant. */
+  waitingDoctor: boolean
   /** Échanges écrits ouverts avec le coach. */
   canAsk: boolean
   /** « Semaine 3 sur 6 », si le coach a donné une date de début. */
@@ -53,10 +55,10 @@ function dayStatus({ suggestion, week, performed, today }: Pick<SessionGateProps
   return planned.length > 0 ? `Prévu aujourd’hui : ${planned.join(', ')}` : 'Pas de séance prévue aujourd’hui.'
 }
 
-export function SessionGate({ session, suggestion, week, performed, today, resuming, canAsk, position, onStart }: SessionGateProps) {
+export function SessionGate({ session, suggestion, week, performed, today, resuming, waitingDoctor, canAsk, position, onStart }: SessionGateProps) {
   const status = dayStatus({ suggestion, week, performed, today })
   // Jour sans séance à faire : on peut s'avancer, sans y être poussé.
-  const secondary = resuming || (status !== '' && suggestion?.sessionId === session.id)
+  const secondary = resuming || waitingDoctor || (status !== '' && suggestion?.sessionId === session.id)
   const details = [session.subtitle?.trim(), sessionSize(session)].filter(Boolean).join(' · ')
 
   return (

@@ -156,8 +156,8 @@ Coach — gestion clients (auth coach requise):
 - `GET /api/coach/clients/{id}/session-loads` → `[{label,points:[{date,value}]}]` : charge en kilos la plus lourde de chaque séance, pour les exercices faits au moins deux fois dans les 60 dernières séances (12 exercices au plus, les plus récents d'abord). Même forme que `sessionLoads` côté client
 - `GET /api/coach/clients/{id}/workout-logs?page=` → historique de séances réalisées (remplace l'import manuel de résultats)
 
-Échanges (fermés — 403 `{message,closed}` — pour un mineur `minor`, si le coach les ferme `coach`, sans accord santé `consent`) :
-- `GET /api/coach/todo` → `[{type:"discomfort"|"question"|"checkin"|"ending"|"silent",clientId,clientName,messageId,logId,text,zone,exercise,data,canReply,date}]`, gênes d'abord ; `ending` : dernier jour (`startDate` + durée des phases) passé ou dans 7 jours au plus ; `silent` : client actif avec des séances, sans séance depuis plus de 7 jours
+Échanges (fermés — 403 `{message,closed}` — pour un mineur `minor`, si le coach les ferme `coach`, sans accord santé `consent`, après la date de fin `ended`) :
+- `GET /api/coach/todo` → `[{type:"discomfort"|"question"|"checkin"|"ending"|"forgotten"|"silent",clientId,clientName,messageId,logId,text,zone,exercise,data,canReply,date}]`, gênes d'abord ; `ending` : dernier jour (`startDate` + durée des phases) passé ou dans 7 jours au plus ; `forgotten` : fiche créée il y a plus de 60 jours, sans séance publiée ni faite, sans date de fin ; aucune ligne `ending` ni `silent` après `coachingEndedOn` ; `silent` : client actif avec des séances, sans séance depuis plus de 7 jours
 - `POST /api/coach/workout-logs/{id}/pain-handled` → 204 ; la douleur notée en séance quitte la liste
 - `GET /api/coach/clients/{id}/messages` → `{closed,messages:[{id,clientUuid,fromCoach,kind,exercise,body,data,read,createdAt}]}`
 - `POST /api/coach/clients/{id}/messages` `{body,upTo?}` → même forme ; les demandes jusqu'à `upTo` passent en lues, sauf une gêne, qui attend `messages/read`
@@ -183,7 +183,8 @@ Client (app Workout, auth client requise):
 - `POST /api/client/workout-logs/sync` `{logs:[{clientUuid,performedAt,sessionId?,planned?,sessionLabel,durationMinutes,sets,totalSets,totalKg,rating,painPresent,painZone,comment}, ...]}` → flush idempotent de l'outbox offline, que l'app envoie séance par séance pour qu'un refus (422) ne bloque pas les autres ; réponse `{results:[{clientUuid,status:"created"|"duplicate"}]}`
 
 Accord sur les données de santé (auth client requise) :
-- `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt}`
+- `GET /api/client/health-consent` → `{status:"pending"|"granted"|"refused",answeredAt,check:"todo"|"clear"|"medical"|"seen"|null,checkedOn}`
+- `POST /api/client/health-check` `{result:"clear"|"medical"}` → même forme ; résultat du questionnaire de santé, jamais les réponses. 409 avec la même forme si `check` vaut `null` (mineur, sans accord santé, accompagnement terminé) ou `medical` : seul le coach lève un avis demandé. Redevient `todo` au bout d'un an ; effacé avec les données de santé
 - `POST /api/client/health-consent` `{granted,textVersion}` → même forme ; un refus efface les données de santé et le choix `nutrition.exampleDay`, les échanges écrits, ainsi que les commentaires et les notes des séances
 - Données concernées : `healthAnamnesis`, `painPoints`, `postureProtocol`, `nutritionAnamnesis`,
   `physicalTests`, `nutrition.macros`, `nutrition.exampleDayNeeds`, `nutrition.week`, `measurements`, `wellbeing`, `monthlyMetrics`, `measureLog`, `heightCm` et `weightKg` du profil, `fatigueScore` et `comment` de `weeklyTracking.weeks`, et
@@ -191,7 +192,12 @@ Accord sur les données de santé (auth client requise) :
   ceux déjà enregistrés jusqu'à la réponse du client. Le commentaire et les notes d'une séance restent acceptés sans accord, sauf pour une séance
   faite avant un refus et envoyée après : ils sont alors retirés.
 - Un accord donné sur une ancienne version du texte ne compte plus : `status` repasse à `pending`. Un refus reste un refus.
-- Le profil client côté coach contient `healthConsent` (même forme).
+- Le profil client côté coach contient `healthConsent` (même forme). `PUT /api/coach/clients/{id}` accepte `healthCheck` : `"seen"` (avis médical montré, ignoré si aucun n'est demandé) ou `null` (reposer les questions).
+
+Fin d'accompagnement :
+- `PUT /api/coach/clients/{id}` `{coachingEndedOn:"AAAA-MM-JJ"|null,noFollowUp}` : `noFollowUp` obligatoire avec une date ; date entre 80 jours avant et un an après aujourd'hui. `null` et `false` : accompagnement repris. Le profil renvoie les deux, la liste des clients renvoie `ended`.
+- À partir de cette date : échanges fermés (`closed:"ended"`), plus de photo ajoutée, programme toujours lisible.
+- Ménage du jour (`App\Services\Retention`) : santé, photos et échanges effacés 3 mois après, compte entier 1 an après. `noFollowUp` (bilan sans suite) : compte entier 3 mois après.
 
 Photos d'évolution (adultes seulement, âge connu ; ouvertes par le coach ; accord santé ET accord photos à jour) :
 - Forme commune : `{closed:"age"|"coach"|"health"|"consent"|null,canAdd,consent:{status,answeredAt},hasPhotos,photos:[{id,view,takenOn}]}` ; `hasPhotos` : il en reste, même si la partie est fermée ; `photos` vide si fermé ; `canAdd` faux aussi après `coachingEndedOn`
@@ -200,8 +206,8 @@ Photos d'évolution (adultes seulement, âge connu ; ouvertes par le coach ; acc
 - `POST /api/client/photos` (multipart `takenOn,view,photo`) → forme commune ; JPEG de 2 Mo et 1600 points de côté au plus, 40 par heure ; GPS et informations de l'appareil retirés ; même date et même vue : remplace ; 403 `{closed}` si fermé (`ended` : accompagnement terminé ; `full` : 150 photos)
 - `GET /api/client/photos/{photo}`, `GET /api/coach/clients/{id}/photos/{photo}` → `image/jpeg`, `no-store`
 - `DELETE` sur les mêmes adresses → forme commune ; toujours possible, même partie fermée
-- `PUT /api/coach/clients/{id}` accepte `photos` et `coachingEndedOn` ; `photos: false` ou un âge de mineur efface les photos. Le profil renvoie aussi `lastPhotoOn`. `GET /api/client/program` renvoie `photosOffered`.
-- Effacement du fichier : suppression, retrait d'un des deux accords, effacement des données de santé, client supprimé, 24 mois après l'ajout, 3 mois après `coachingEndedOn` ou la dernière visite du client. Ménage une fois par jour au plus, après une page demandée par un client ou le coach ; une photo expirée ne se montre jamais.
+- `PUT /api/coach/clients/{id}` accepte `photos` ; `photos: false` ou un âge de mineur efface les photos. Le profil renvoie aussi `lastPhotoOn`. `GET /api/client/program` renvoie `photosOffered`.
+- Effacement du fichier : suppression, retrait d'un des deux accords, effacement des données de santé, client supprimé, 24 mois après l'ajout, 3 mois après `coachingEndedOn` ou la dernière visite du client. Ménage une fois par jour au plus, après une demande de n'importe quel visiteur ; une photo expirée ne se montre jamais.
 
 ## Conventions
 

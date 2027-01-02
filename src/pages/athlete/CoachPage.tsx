@@ -187,6 +187,8 @@ function Closed({ reason }: { reason: ClosedReason }) {
           </p>
           <p className="text-muted-foreground">Sans cet accord, vous pouvez toujours lui écrire à {email}, sans parler de votre santé.</p>
         </>
+      ) : reason === 'ended' ? (
+        <p>Votre accompagnement est terminé. Pour reprendre ou poser une question à Charles : {email}.</p>
       ) : reason === 'minor' ? (
         <p>Pour une question, parlez-en à Charles pendant la séance ou demandez à un parent de lui écrire : {email}.</p>
       ) : (

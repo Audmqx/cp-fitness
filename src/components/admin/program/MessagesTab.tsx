@@ -33,14 +33,14 @@ export function MessagesTab({ client, onDirtyChange, onSaveClient }: MessagesTab
   }, [client.id])
 
   // Relu quand l'accord ou le réglage change : la liste peut se vider ou s'ouvrir.
-  const { messaging, healthConsent } = client
+  const { messaging, healthConsent, coachingEndedOn } = client
   useEffect(() => {
     void load()
     const timer = window.setInterval(() => {
       if (!document.hidden) void load()
     }, REFRESH_MS)
     return () => window.clearInterval(timer)
-  }, [load, messaging, healthConsent.status])
+  }, [load, messaging, healthConsent.status, coachingEndedOn])
 
   useEffect(() => onDirtyChange(text.trim() !== ''), [text, onDirtyChange])
 
@@ -93,6 +93,8 @@ export function MessagesTab({ client, onDirtyChange, onSaveClient }: MessagesTab
           Les échanges s’ouvriront quand le client aura accepté l’utilisation de ses données de santé : un message peut en parler.
         </p>
       ) : null}
+
+      {thread.closed === 'ended' ? <p className="text-sm text-muted-foreground">Accompagnement terminé : les échanges sont fermés.</p> : null}
 
       {thread.closed ? null : (
         <form

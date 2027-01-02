@@ -317,7 +317,7 @@ export function ProfileTab({
           </Button>
         ) : null}
         <p className="mt-3 text-xs text-muted-foreground">
-          Pas de suite après le bilan ? Supprimez la fiche entière avec « Supprimer ce client », dans le menu en haut, au plus tard 3 mois après l’appel.
+          Pas de suite après le bilan, ou accompagnement terminé ? Ouvrez « Autres » en haut, puis « Fin d’accompagnement » : l’effacement se fait ensuite tout seul.
         </p>
       </section>
     </div>

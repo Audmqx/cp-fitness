@@ -7,7 +7,7 @@ import { CONNECTION_ERROR } from '@/lib/api-errors'
 import { useHealthConsent } from '@/stores/useHealthConsent'
 
 const ERASE_WARNING =
-  'Vos données de santé déjà enregistrées (antécédents, traitements, douleurs, posture, allergies et aliments à éviter, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, votre semaine type) seront effacées définitivement, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Continuer ?'
+  'Vos données de santé déjà enregistrées (résultat du questionnaire de santé, antécédents, traitements, douleurs, posture, allergies et aliments à éviter, tabac, alcool, poids, taille, mensurations, tests physiques, mesures de suivi, tests cardio, sommeil, énergie, fatigue, ressenti, votre semaine type) seront effacées définitivement, ainsi que vos photos d’évolution, vos échanges écrits avec votre coach, les commentaires et les notes de vos séances. Continuer ?'
 
 const REFUSE_WARNING =
   'Votre coach ne pourra noter aucune information de santé. S’il en existe déjà dans votre dossier, elles seront effacées, ainsi que vos photos d’évolution, vos échanges écrits avec lui, les commentaires et les notes de vos séances. Confirmer votre refus ?'
@@ -16,6 +16,10 @@ const DETAILS = [
   {
     title: 'Ce qui est demandé',
     text: 'Antécédents, blessures, douleurs, traitements, allergies, consommation de tabac ou d’alcool, observations sur votre posture. Poids, taille, mensurations (taille, hanches, poitrine, bras, cuisses…), masse grasse, tests physiques et cardio, mesures de suivi, sommeil, énergie, fatigue et ressenti. Votre coach voit une estimation de vos besoins en calories, calculée avec ces informations et votre activité. Avant de créer votre semaine type de repas, il vous demande si une grossesse, un allaitement, un trouble alimentaire (même passé), une allergie grave, une maladie ou un traitement s’y oppose : cette réponse n’est pas enregistrée. Votre semaine type est gardée dans votre dossier avec le poids, la taille, l’activité, les calories et les protéines utilisés.',
+  },
+  {
+    title: 'Quelques questions avant la première séance',
+    text: 'Après votre accord, 9 questions par oui ou non disent si un avis médical est utile avant de commencer. Vos réponses ne sont ni envoyées, ni gardées : votre coach sait seulement si le questionnaire est fait, sa date, et si un avis médical est demandé, puis montré. Les questions reviennent une fois par an. Réservé aux adultes.',
   },
   {
     title: 'Les aliments que vous évitez',
@@ -61,7 +65,8 @@ export function HealthConsentPage() {
     try {
       await answer(granted)
       toast.success(granted ? 'Merci, votre accord est enregistré.' : 'Votre refus est enregistré.')
-      if (status === 'pending') navigate('/entrainement')
+      if (useHealthConsent.getState().consent?.check === 'todo') navigate('/entrainement/questionnaire')
+      else if (status === 'pending') navigate('/entrainement')
     } catch (error) {
       const unreachable = axios.isAxiosError(error) && !error.response
       toast.error(unreachable ? CONNECTION_ERROR : 'Réponse non enregistrée. Rechargez la page, puis réessayez.')
@@ -122,6 +127,12 @@ export function HealthConsentPage() {
           médicale sans attendre. Si une gêne revient ou empire, consultez un médecin.
         </p>
       </section>
+
+      {consent?.check ? (
+        <Button asChild variant="outline" className="h-11">
+          <Link to="/entrainement/questionnaire">{consent.check === 'todo' ? 'Répondre aux questions de santé' : 'Mon questionnaire de santé'}</Link>
+        </Button>
+      ) : null}
 
       <div className="flex flex-col gap-3">
         {status !== 'granted' ? (
