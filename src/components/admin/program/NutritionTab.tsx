@@ -64,13 +64,19 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
   useEffect(() => () => void toast.dismiss(undoToast.current), [])
 
   /** Change la fiche en laissant quelques secondes pour revenir en arrière. */
-  function updateWithUndo(message: string, patch: Partial<Nutrition>) {
+  function updateWithUndo(message: string, patch: Partial<Nutrition>, onUndo?: () => void) {
     const before = Object.fromEntries(Object.keys(patch).map((key) => [key, nutrition[key as keyof Nutrition]]))
     update(patch)
     toast.dismiss(undoToast.current)
     undoToast.current = toast(message, {
       duration: 10_000,
-      action: { label: 'Annuler', onClick: () => onChange({ nutrition: { ...latest.current, ...before } }) },
+      action: {
+        label: 'Annuler',
+        onClick: () => {
+          onChange({ nutrition: { ...latest.current, ...before } })
+          onUndo?.()
+        },
+      },
     })
   }
 
@@ -140,7 +146,10 @@ export function NutritionTab({ client, program, onChange }: NutritionTabProps) {
           medications={program.healthAnamnesis.medications.trim()}
           locked={Boolean(notedIssue)}
           onGoal={chooseGoal}
-          onRefuse={() => (goal || nutrition.supplements.length > 0) && updateWithUndo('Semaine et compléments retirés.', { ...noWeek, supplements: [] })}
+          onRefuse={(reset) => {
+            if (!goal && nutrition.supplements.length === 0) return
+            updateWithUndo('Semaine et compléments retirés. Publiez pour que le client ne les voie plus.', { ...noWeek, supplements: [] }, reset)
+          }}
           onActivity={(next) =>
             recalculate({ activity: next }, { metabolism: { activityPro: next.pro, activitySport: next.sport, activityNeat: next.neat } })
           }
@@ -297,7 +306,10 @@ function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, on
   if (!goal) return <Section title="Semaine type"><p className="text-sm text-muted-foreground">Touchez l’un des trois objectifs ci-dessus : la semaine se remplit toute seule.</p></Section>
 
   function changeDish(day: number, slot: number, id: string) {
-    if (week) onWeek({ ...week, days: week.days.map((dishes, index) => (index === day ? dishes.map((dish, at) => (at === slot ? id : dish)) : dishes)) })
+    if (!week) return
+    // Un aliment de nouveau permis n'a pas été vérifié pour ce plat : il ne compte plus comme évité.
+    const checked = (week.avoid ?? []).filter((item) => avoid.includes(item))
+    onWeek({ ...week, avoid: checked, days: week.days.map((dishes, index) => (index === day ? dishes.map((dish, at) => (at === slot ? id : dish)) : dishes)) })
   }
 
   return (
@@ -354,8 +366,8 @@ function WeekSection({ goal, needs, week, avoid, outdated, onRefresh, onWeek, on
       ) : null}
       {week && short.length > 0 ? (
         <p className="text-sm text-muted-foreground">
-          {short.length === 7 ? 'Tous les jours sont' : `${new Intl.ListFormat('fr').format(short)} : ${short.length > 1 ? 'jours' : 'jour'}`} loin des calories ou des
-          protéines visées. Changez un plat, ou baissez les protéines (1,6 g/kg suffit souvent).
+          À ajuster : {short.length === 7 ? 'toute la semaine' : new Intl.ListFormat('fr').format(short).toLowerCase()}. Calories ou protéines loin de la cible : changez un plat
+          {needs && needs.proteinPerKg > 1.6 ? ', ou baissez les protéines (1,6 g/kg suffit souvent)' : ''}.
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">

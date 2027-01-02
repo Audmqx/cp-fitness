@@ -38,7 +38,7 @@ interface EnergySettingProps {
   locked: boolean
   onGoal: (goal: MealGoal) => void
   /** Le client a un souci de santé, ou ne sait pas : rien ne doit lui être proposé. */
-  onRefuse: () => void
+  onRefuse: (reset: () => void) => void
   onActivity: (activity: Activity) => void
   onProtein: (proteinPerKg: number) => void
   onKcal: (kcal: number) => void
@@ -69,7 +69,7 @@ export function EnergySetting(props: EnergySettingProps) {
               }}
               className={cn(
                 'flex min-h-14 items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors sm:flex-col sm:items-start sm:gap-1',
-                goal === id || asked === id ? 'border-primary bg-accent' : 'border-border enabled:hover:border-primary/60',
+                goal === id ? 'border-primary bg-accent' : asked === id ? 'border-primary' : 'border-border enabled:hover:border-primary/60',
               )}
             >
               <span className="text-sm font-medium">{MEAL_GOALS[id]}</span>
@@ -85,7 +85,7 @@ export function EnergySetting(props: EnergySettingProps) {
         })}
       </div>
 
-      {asked && !refused ? (
+      {asked ? (
         <div className="flex flex-col gap-3 rounded-lg border border-primary/40 bg-accent p-4">
           <p className="text-sm font-medium">
             Grossesse, allaitement, trouble alimentaire (même passé), allergie grave, maladie ou traitement ?
@@ -103,8 +103,9 @@ export function EnergySetting(props: EnergySettingProps) {
               Non
             </Button>
             <Button type="button" variant="outline" className="min-h-11" onClick={() => {
+                setAsked(null)
                 setRefused(true)
-                onRefuse()
+                onRefuse(() => setRefused(false))
               }}>
               Oui ou ne sait pas
             </Button>

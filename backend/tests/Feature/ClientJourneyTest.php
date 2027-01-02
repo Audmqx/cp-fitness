@@ -361,7 +361,7 @@ class ClientJourneyTest extends TestCase
         $save([...$more, 'draft' => true]);
         $this->assertFalse($shown(), 'aliment ajouté en brouillon');
         $more['nutrition']['week']['avoid'][] = 'poissons';
-        $save($more);
+        $save([...$more, 'revision' => $this->api('GET', $url, [], $coach)->json('revision')]);
         $this->assertTrue($shown());
 
         $short = $program;
