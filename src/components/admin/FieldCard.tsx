@@ -26,7 +26,7 @@ export function FieldCard<K extends string>({ title, actions, footer, fields, va
   return (
     <li className="rounded-lg border bg-muted/30 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-primary">{title}</span>
+        <span className="shrink-0 text-xs font-medium text-primary">{title}</span>
         {actions}
       </div>
       <div className="grid grid-cols-6 gap-3">

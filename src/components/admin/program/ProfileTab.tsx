@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClientProfile, ProgramData } from '@/api/coachApi'
-import { HealthConsentGate } from '@/components/admin/program/HealthConsentGate'
+import { HealthConsentGate, HealthConsentNotice } from '@/components/admin/program/HealthConsentGate'
 import { mergeChanges } from '@/lib/merge-changes'
 import { isMinor } from '@/lib/minors'
 import { HEALTH_TAGS, SMOKING_OPTIONS } from '@/lib/protocols'
@@ -18,11 +17,15 @@ interface ProfileTabProps {
   onChange: (patch: Partial<ProgramData>) => void
   onSaveClient: (payload: Partial<ClientProfile> & { parentalConsent?: true }) => Promise<ClientProfile>
   onDirtyChange: (dirty: boolean) => void
+  /** Enregistre le profil depuis le bouton en haut de la fiche. Renvoie faux si rien n'a été enregistré. */
+  saveRef: Ref<() => Promise<boolean>>
   onEraseHealthData: () => Promise<void>
 }
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 const SEXES = ['Homme', 'Femme']
+/** Radix refuse une valeur vide. */
+const NOT_NOTED = 'aucun'
 
 function formFromClient(client: ClientProfile) {
   return {
@@ -34,7 +37,6 @@ function formFromClient(client: ClientProfile) {
     heightCm: client.heightCm != null ? String(client.heightCm) : '',
     weightKg: client.weightKg != null ? String(client.weightKg) : '',
     level: client.level ?? '',
-    programDurationWeeks: client.programDurationWeeks != null ? String(client.programDurationWeeks) : '',
   }
 }
 
@@ -44,6 +46,7 @@ export function ProfileTab({
   onChange,
   onSaveClient,
   onDirtyChange,
+  saveRef,
   onEraseHealthData,
 }: ProfileTabProps) {
   const [form, setForm] = useState(() => formFromClient(client))
@@ -68,19 +71,20 @@ export function ProfileTab({
 
   const minor = isMinor(client.age)
   const locked = client.healthConsent.status !== 'granted'
-  const [savingClient, setSavingClient] = useState(false)
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
-  async function handleSaveClient() {
+  useImperativeHandle(saveRef, () => handleSaveClient)
+
+  async function handleSaveClient(): Promise<boolean> {
     if (client.age !== null && !(Number(form.age) >= 1)) {
       toast.error('L’âge est obligatoire.')
-      return
+      return false
     }
     const becomesMinor = isMinor(Number(form.age)) && !isMinor(client.age)
-    if (becomesMinor && !window.confirm('Client mineur : avez-vous l’accord parental signé, sur papier ?')) return
+    if (becomesMinor && !window.confirm('Client mineur : avez-vous l’accord parental signé, sur papier ?')) return false
     // N'envoyer que ce qui a changé ici : un autre écran a pu modifier le reste.
     const before = formFromClient(client)
     const changed = (Object.keys(form) as (keyof typeof form)[]).filter((key) => form[key] !== before[key])
@@ -93,9 +97,7 @@ export function ProfileTab({
       heightCm: form.heightCm ? Number(form.heightCm) : null,
       weightKg: form.weightKg ? Number(form.weightKg) : null,
       level: form.level || null,
-      programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
     }
-    setSavingClient(true)
     try {
       const updated = await onSaveClient({
         ...Object.fromEntries(changed.map((key) => [key, values[key]])),
@@ -106,10 +108,10 @@ export function ProfileTab({
       }
       // Garder ce qui a été tapé pendant l'enregistrement.
       setForm((current) => (current === form ? formFromClient(updated) : current))
+      return true
     } catch {
-      toast.error("Échec de l'enregistrement du profil.")
-    } finally {
-      setSavingClient(false)
+      toast.error('Le profil n’a pas été enregistré. Votre saisie est toujours là : vérifiez-la, puis réessayez.')
+      return false
     }
   }
 
@@ -183,13 +185,6 @@ export function ProfileTab({
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Durée du programme (sem.)">
-            <Input
-              type="number"
-              value={form.programDurationWeeks}
-              onChange={(event) => set('programDurationWeeks', event.target.value)}
-            />
-          </Field>
         </div>
         {locked && !minor ? (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -198,12 +193,9 @@ export function ProfileTab({
         ) : null}
         {minor ? null : (
         <p className="mt-3 text-sm text-muted-foreground">
-          Le poids noté ici sert aux calculs. Pour suivre le poids et les mensurations dans le temps, utilisez l’onglet « Progression ».
+          Ensuite, notez son poids dans « Progression » : il se met à jour ici tout seul.
         </p>
         )}
-        <Button className="mt-3" onClick={handleSaveClient} disabled={savingClient}>
-          {savingClient ? 'Enregistrement…' : 'Enregistrer le profil'}
-        </Button>
       </section>
 
       <section className="rounded-lg border p-4">
@@ -247,7 +239,8 @@ export function ProfileTab({
       </section>
 
       <section className="rounded-lg border p-4">
-        <h3 className="mb-3 text-sm font-semibold">Anamnèse santé</h3>
+        <h3 className="mb-3 text-sm font-semibold">Santé</h3>
+        {locked ? null : <div className="mb-4"><HealthConsentNotice consent={client.healthConsent} /></div>}
         <HealthConsentGate consent={client.healthConsent}>
         {minor ? null : (
         <>
@@ -255,13 +248,14 @@ export function ProfileTab({
           <div>
             <Label className="mb-1 block text-xs">Tabac</Label>
             <Select
-              value={program.healthAnamnesis.smoking || undefined}
-              onValueChange={(value) => updateHealthAnamnesis({ smoking: value })}
+              value={program.healthAnamnesis.smoking || NOT_NOTED}
+              onValueChange={(value) => updateHealthAnamnesis({ smoking: value === NOT_NOTED ? '' : value })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="— Sélectionner —" />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value={NOT_NOTED}>Non noté</SelectItem>
                 {SMOKING_OPTIONS.map((option) => (
                   <SelectItem key={option} value={option}>
                     {option}
@@ -279,19 +273,14 @@ export function ProfileTab({
           </Field>
         </div>
 
-        <p className="mt-4 mb-2 text-xs font-semibold text-muted-foreground">Antécédents médicaux & chirurgicaux</p>
+        <p className="mt-4 mb-2 text-xs font-semibold text-muted-foreground">Problèmes de santé et opérations</p>
         <div className="mb-3 flex flex-wrap gap-2">
           {HEALTH_TAGS.map((tag) => {
             const active = program.healthAnamnesis.tags.includes(tag.id)
             return (
-              <Badge
-                key={tag.id}
-                variant={active ? 'default' : 'outline'}
-                className="cursor-pointer select-none"
-                onClick={() => toggleHealthTag(tag.id)}
-              >
+              <Button key={tag.id} variant={active ? 'default' : 'outline'} className="h-11" aria-pressed={active} onClick={() => toggleHealthTag(tag.id)}>
                 {tag.label}
-              </Badge>
+              </Button>
             )
           })}
         </div>
@@ -305,7 +294,7 @@ export function ProfileTab({
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {minor ? null : (
-          <Field label="Médicaments actuels">
+          <Field label="Médicaments">
             <Input
               placeholder="Ex : bêta-bloquants, Levothyrox…"
               value={program.healthAnamnesis.medications}
@@ -313,7 +302,7 @@ export function ProfileTab({
             />
           </Field>
           )}
-          <Field label="Blessures sportives antérieures">
+          <Field label="Blessures passées">
             <Input
               placeholder="Ex : entorse cheville droite (2022), tendinite épaule…"
               value={program.healthAnamnesis.injuries}

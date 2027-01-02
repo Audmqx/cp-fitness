@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,7 +37,6 @@ const emptyForm = {
   sex: '',
   age: '',
   level: '',
-  programDurationWeeks: '',
 }
 
 export function ClientsListPage() {
@@ -85,7 +84,6 @@ export function ClientsListPage() {
         age: Number(form.age),
         ...(minor ? { parentalConsent: true as const } : {}),
         level: form.level || null,
-        programDurationWeeks: form.programDurationWeeks ? Number(form.programDurationWeeks) : null,
       }
       const result = await createClient(payload)
       setInviteLink(result.inviteLink)
@@ -194,13 +192,6 @@ export function ClientsListPage() {
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field label="Durée (sem.)">
-                    <Input
-                      type="number"
-                      value={form.programDurationWeeks}
-                      onChange={(event) => set('programDurationWeeks', event.target.value)}
-                    />
-                  </Field>
                 </div>
                 {minor ? (
                   <>
@@ -242,23 +233,25 @@ export function ClientsListPage() {
               <TableHead>Nom</TableHead>
               <TableHead>Statut</TableHead>
               <TableHead className="hidden sm:table-cell">Niveau</TableHead>
-              <TableHead className="hidden sm:table-cell">Dernière mise à jour</TableHead>
+              <TableHead className="hidden sm:table-cell">Dernière séance</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {clients.map((client) => (
               <TableRow key={client.id} className="cursor-pointer" onClick={() => navigate(`/admin/clients/${client.id}`)}>
                 <TableCell className="font-medium whitespace-normal">
-                  {client.name}
+                  <Link to={`/admin/clients/${client.id}`} className="inline-flex min-h-8 items-center" onClick={(event) => event.stopPropagation()}>
+                    {client.name}
+                  </Link>
                   <span className="block text-sm font-normal text-muted-foreground sm:hidden">
-                    {[client.level, `mis à jour le ${new Date(client.updatedAt).toLocaleDateString('fr-FR')}`].filter(Boolean).join(', ')}
+                    {[client.level, client.lastSessionAt ? `dernière séance le ${new Date(client.lastSessionAt).toLocaleDateString('fr-FR')}` : 'aucune séance'].filter(Boolean).join(', ')}
                   </span>
                 </TableCell>
                 <TableCell>
                   <Badge variant={STATUS_VARIANT[client.status]}>{STATUS_LABEL[client.status]}</Badge>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">{client.level ?? '—'}</TableCell>
-                <TableCell className="hidden sm:table-cell">{new Date(client.updatedAt).toLocaleDateString('fr-FR')}</TableCell>
+                <TableCell className="hidden sm:table-cell">{client.lastSessionAt ? new Date(client.lastSessionAt).toLocaleDateString('fr-FR') : 'Aucune'}</TableCell>
               </TableRow>
             ))}
           </TableBody>

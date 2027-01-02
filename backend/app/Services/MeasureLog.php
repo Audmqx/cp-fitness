@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-/** Mesures et tests suivis dans le temps, tels que le client les voit dans « Mon suivi ». */
+/** Mesures, tests et ressenti suivis dans le temps. */
 class MeasureLog
 {
     /** Sans les mesures que le coach garde pour lui, ni les relevés qui deviennent vides. */
@@ -28,5 +28,23 @@ class MeasureLog
         }
 
         return ['metrics' => array_values($metrics), 'records' => $records];
+    }
+
+    /** Poids du relevé daté le plus récent qui en contient un, s'il est plausible. */
+    public static function latestWeight(array $log): ?float
+    {
+        $weights = [];
+
+        foreach ($log['records'] ?? [] as $record) {
+            $weight = $record['values']['weight'] ?? null;
+
+            if (($record['date'] ?? null) && is_numeric($weight) && $weight >= 20 && $weight <= 400) {
+                $weights[$record['date']] = (float) $weight;
+            }
+        }
+
+        ksort($weights);
+
+        return $weights === [] ? null : end($weights);
     }
 }

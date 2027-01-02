@@ -11,6 +11,7 @@ export function programLimits(program: ProgramData, healthAllowed: boolean): Lim
   return [
     { label: 'Blessures', text: healthAllowed ? program.healthAnamnesis.injuries : '' },
     { label: 'Douleurs', text: healthAllowed ? pains.join(' ; ') : '' },
+    { label: 'Attention', text: healthAllowed ? program.postureProtocol?.attentionNotes : '' },
     { label: 'À respecter', text: program.objectives.constraints },
     { label: 'Matériel', text: program.objectives.motivation },
   ]

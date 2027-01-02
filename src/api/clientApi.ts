@@ -1,4 +1,5 @@
 import { createApi, CLIENT_TOKEN_KEY, forgetClientSession, noteExpiredSession, SESSION_EXPIRED } from './http'
+import type { SessionLoad } from '@/lib/follow-up'
 import type { DayNeeds } from '@/lib/meal-portions'
 import type { MeasureLog, PlannedExercise, ProgramData, ProgramSession } from './coachApi'
 import { HEALTH_CONSENT_VERSION, type HealthConsent } from '@/lib/health-consent'
@@ -29,6 +30,7 @@ export interface ClientProgramView {
     exampleDayNeeds?: DayNeeds | null
   }
   loadProgress?: ProgramData['loadProgress']
+  sessionLoads?: SessionLoad[]
   /** null : pas d'accord santé en cours. */
   measureLog?: MeasureLog | null
   lastPerformances?: LastPerformance[]

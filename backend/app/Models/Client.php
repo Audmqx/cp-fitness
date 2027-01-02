@@ -7,6 +7,7 @@ use App\Services\Photos;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 
 class Client extends Authenticatable
@@ -157,6 +158,7 @@ class Client extends Authenticatable
             'status' => $this->status,
             'level' => $this->level,
             'updatedAt' => optional($this->updated_at)->toJSON(),
+            'lastSessionAt' => $this->workout_session_logs_max_performed_at ? Carbon::parse($this->workout_session_logs_max_performed_at)->toJSON() : null,
         ];
     }
 

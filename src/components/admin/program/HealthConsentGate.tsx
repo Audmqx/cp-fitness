@@ -44,13 +44,13 @@ interface HealthConsentGateProps {
   children: ReactNode
 }
 
-/** Affiche la réponse du client et bloque la saisie des données de santé sans son accord. */
+/** Explique et bloque la saisie des données de santé sans son accord. */
 export function HealthConsentGate({ consent, lockedText, children }: HealthConsentGateProps) {
   const locked = consent.status !== 'granted'
 
   return (
     <div className="flex flex-col gap-4">
-      <HealthConsentNotice consent={consent} lockedText={lockedText} />
+      {locked ? <HealthConsentNotice consent={consent} lockedText={lockedText} /> : null}
       <div inert={locked} className={locked ? 'opacity-70' : undefined}>
         {children}
       </div>

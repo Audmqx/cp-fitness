@@ -9,8 +9,10 @@ import type { ClientProfile, MeasureGroup, MeasureLog, MeasureMetric, ProgramDat
 import { formatNumber, toNumber } from '@/lib/follow-up'
 import {
   formatDay,
+  isPossible,
   MEASURE_CATALOG,
   MEASURE_GROUPS,
+  MEASURE_REFERENCES,
   measureLines,
   previousValue,
   today,
@@ -24,8 +26,15 @@ interface MeasuresSectionProps {
 }
 
 const ADVICE: Record<MeasureGroup, string> = {
-  body: 'Mesurez toujours pareil : même côté, même endroit, mètre non serré, même moment de la journée, même appareil. Le poids noté ici ne change pas celui du profil, qui sert aux calculs.',
-  test: 'Avant un test : échauffement, et pas de test en cas de douleur, blessure, fièvre ou malaise. Grossesse, maladie du cœur, traitement ou essoufflement inhabituel : avis médical d’abord. Arrêtez dès que la forme se dégrade. Douleur dans la poitrine, vertige ou malaise : arrêt immédiat, et appelez le 15 si cela ne passe pas vite. Pas de test de Cooper en première séance avec un débutant ou une reprise. Gardez toujours la même version du test et le même côté.',
+  body: 'Mesurez toujours pareil : même côté, même endroit, mètre non serré, même moment de la journée, même appareil. Le poids le plus récent devient celui du profil, qui sert aux calculs.',
+  test: 'Avant un test : échauffement, et pas de test en cas de douleur, blessure, fièvre ou malaise. Grossesse, maladie du cœur, traitement ou essoufflement inhabituel : avis médical d’abord. Arrêtez dès que la forme se dégrade. Douleur dans la poitrine, vertige ou malaise : arrêt immédiat, et aide médicale sans attendre si c’est fort ou si cela ne passe pas vite. Pas de test de Cooper en première séance avec un débutant ou une reprise. Gardez toujours la même version du test et le même côté.',
+  feeling: 'Demandez-lui une note de 1 (très mauvais) à 10 (excellent), avec ses mots, sans la corriger.',
+}
+
+const ADVICE_TITLE: Record<MeasureGroup, string> = {
+  body: 'Comment bien mesurer',
+  test: 'À lire avant un test : sécurité',
+  feeling: 'Comment poser la question',
 }
 
 type MeasureRecord = MeasureLog['records'][number]
@@ -35,7 +44,7 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
   const log = program.measureLog
   const { metrics, records } = log
   // Compté depuis la fin : l'ajout d'un relevé en tête ne déplace pas les autres.
-  const [opened, setOpened] = useState(records.length)
+  const [opened, setOpened] = useState(0)
   const chartLog = { ...log, metrics: metrics.map((metric) => ({ ...metric, label: withStatus(metric) })) }
 
   /** Valeur déjà notée dans le profil, rappelée au premier relevé. */
@@ -78,8 +87,8 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
-        Faites un premier relevé à la première séance : c’est le point de départ. Refaites-en un quand vous voulez, les champs vides ne sont pas
-        montrés. Environ toutes les 4 semaines pour le corps et 6 à 8 semaines pour les tests, c’est suffisant. Après « Enregistrer », le client voit les courbes dans « Mon parcours », sans pouvoir rien modifier.
+        Un relevé à la première séance, puis un toutes les 4 semaines (6 à 8 pour les tests). Laissez vide ce que vous ne mesurez pas. Le client
+        voit les courbes, sauf celles que vous cachez.
       </p>
 
       <Button onClick={addRecord} className="h-11 self-start">
@@ -133,7 +142,10 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
                       return (
                         <fieldset key={group.id}>
                           <legend className="mb-2 text-sm font-semibold">{group.label}</legend>
-                          <p className="mb-3 text-sm text-muted-foreground">{ADVICE[group.id]}</p>
+                          <details className="mb-3 text-sm text-muted-foreground">
+                            <summary className="flex min-h-11 w-fit cursor-pointer gap-2 after:content-['▾'] items-center text-primary">{ADVICE_TITLE[group.id]}</summary>
+                            <p>{ADVICE[group.id]}</p>
+                          </details>
                           <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
                             {fields.map((metric) => (
                               <MeasureField
@@ -158,7 +170,7 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
       ) : null}
 
       <details className="rounded-lg border px-4">
-        <summary className="flex min-h-12 cursor-pointer items-center text-sm font-medium">Choisir les mesures et les tests</summary>
+        <summary className="flex min-h-12 cursor-pointer justify-between gap-3 after:text-primary after:content-['▾'] items-center text-sm font-medium">Choisir ce que vous suivez</summary>
         <MetricPicker
           metrics={metrics}
           onAdd={(metric) => onChange({ ...log, metrics: [...metrics, metric] })}
@@ -171,7 +183,7 @@ export function MeasuresSection({ client, program, onChange }: MeasuresSectionPr
         const lines = measureLines(chartLog, group.id)
         return lines.length > 0 ? (
           <section key={group.id}>
-            <h4 className="mb-2 text-sm font-semibold">Courbes : {group.label.toLowerCase()}</h4>
+            <h4 className="mb-2 text-sm font-semibold">{group.label}</h4>
             <ChartGrid lines={lines} />
           </section>
         ) : null
@@ -210,7 +222,8 @@ interface MeasureFieldProps {
 function MeasureField({ id, metric, value, hint, onChange }: MeasureFieldProps) {
   // Texte tel qu'il est tapé, pour accepter « 79,5 » comme « 79.5 » sur tous les téléphones.
   const [text, setText] = useState(value == null ? '' : String(value).replace('.', ','))
-  const invalid = text.trim() !== '' && toNumber(text) === null
+  const typed = toNumber(text.trim())
+  const invalid = text.trim() !== '' && (typed === null || !isPossible(metric.group, typed))
 
   return (
     <div className="flex h-full flex-col justify-end gap-1.5">
@@ -228,11 +241,12 @@ function MeasureField({ id, metric, value, hint, onChange }: MeasureFieldProps) 
         value={text}
         onChange={(event) => {
           setText(event.target.value)
-          onChange(toNumber(event.target.value.trim()))
+          const next = toNumber(event.target.value.trim())
+          onChange(next !== null && isPossible(metric.group, next) ? next : null)
         }}
       />
       <p id={`${id}-aide`} className="min-h-4 text-xs text-muted-foreground">
-        {invalid ? 'Écrivez un nombre, par exemple 79,5' : hint}
+        {invalid ? (metric.group === 'feeling' ? 'Une note de 1 à 10' : 'Écrivez un nombre, par exemple 79,5') : [hint, MEASURE_REFERENCES[metric.id]].filter(Boolean).join('. ')}
       </p>
     </div>
   )
@@ -308,7 +322,7 @@ function MetricPicker({ metrics, onAdd, onToggle, onRemove }: MetricPickerProps)
 
       <form onSubmit={addCustom} className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="mesure-nom">Autre mesure ou test</Label>
+          <Label htmlFor="mesure-nom">Autre (mesure, test, charge…)</Label>
           <Input id="mesure-nom" className="h-11" maxLength={120} placeholder="Ex : Tour de mollet" value={label} onChange={(event) => setLabel(event.target.value)} />
         </div>
         <div className="flex flex-col gap-1.5">

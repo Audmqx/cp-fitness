@@ -40,7 +40,7 @@ class SaveProgramRequest extends FormRequest
             'measureLog.metrics.*.id' => ['required', 'string', 'max:60', 'distinct'],
             'measureLog.metrics.*.label' => ['nullable', 'string', 'max:120'],
             'measureLog.metrics.*.unit' => ['nullable', 'string', 'max:30'],
-            'measureLog.metrics.*.group' => ['required', 'in:body,test'],
+            'measureLog.metrics.*.group' => ['required', 'in:body,test,feeling'],
             'measureLog.metrics.*.hidden' => ['sometimes', 'boolean'],
             'measureLog.records' => ['sometimes', 'array', 'max:1000'],
             'measureLog.records.*.date' => ['nullable', 'date_format:Y-m-d'],

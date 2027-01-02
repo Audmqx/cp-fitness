@@ -27,6 +27,8 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
   }
 
   function remove(index: number) {
+    const { label, description } = phases[index]
+    if ((label.trim() || description.trim()) && !window.confirm(`Supprimer la phase « ${label || 'sans nom'} » ?`)) return
     onChange({ phases: phases.filter((_, i) => i !== index) })
   }
 
@@ -44,7 +46,7 @@ export function PhasesTab({ program, onChange }: PhasesTabProps) {
         <div key={index} className="rounded-lg border p-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="flex flex-col gap-1.5">
-              <Label>Libellé</Label>
+              <Label>Nom</Label>
               <Input value={phase.label} onChange={(event) => update(index, { label: event.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">

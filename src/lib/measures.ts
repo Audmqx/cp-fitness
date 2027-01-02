@@ -5,10 +5,11 @@ import { toNumber, type ChartLine } from './follow-up.ts'
 export const MEASURE_GROUPS: { id: MeasureGroup; label: string }[] = [
   { id: 'body', label: 'Poids et mensurations' },
   { id: 'test', label: 'Tests' },
+  { id: 'feeling', label: 'Ressenti' },
 ]
 
-/** Mesures proposées au coach ; `usual` : déjà cochées au premier relevé. */
-const CATALOG: (MeasureMetric & { usual?: boolean })[] = [
+/** Mesures proposées au coach ; `usual` : déjà cochées au premier relevé ; `protocol` : protocoles de bilan qui la proposent. */
+const CATALOG: (MeasureMetric & { usual?: boolean; protocol?: number[] })[] = [
   { id: 'weight', label: 'Poids', unit: 'kg', group: 'body', usual: true },
   { id: 'waist', label: 'Tour de taille', unit: 'cm', group: 'body', usual: true },
   { id: 'hips', label: 'Tour de hanches', unit: 'cm', group: 'body', usual: true },
@@ -16,19 +17,43 @@ const CATALOG: (MeasureMetric & { usual?: boolean })[] = [
   { id: 'arm', label: 'Tour de bras', unit: 'cm', group: 'body', usual: true },
   { id: 'thigh', label: 'Tour de cuisse', unit: 'cm', group: 'body', usual: true },
   { id: 'bodyFat', label: 'Masse grasse (estimation)', unit: '%', group: 'body' },
-  { id: 'plank', label: 'Gainage (planche)', unit: 's', group: 'test', usual: true },
+  { id: 'plank', label: 'Gainage (planche)', unit: 's', group: 'test', usual: true, protocol: [1, 2, 3] },
   { id: 'chair', label: 'Lever de chaise en 30 secondes', unit: 'répétitions', group: 'test', usual: true },
-  { id: 'balance', label: 'Tenir sur une jambe, yeux ouverts', unit: 's', group: 'test', usual: true },
-  { id: 'pushups', label: 'Pompes', unit: 'répétitions', group: 'test' },
-  { id: 'sidePlank', label: 'Gainage latéral', unit: 's', group: 'test' },
+  { id: 'balance', label: 'Tenir sur une jambe, yeux ouverts', unit: 's', group: 'test', usual: true, protocol: [1, 2, 3] },
+  { id: 'pushups', label: 'Pompes', unit: 'répétitions', group: 'test', protocol: [3] },
+  { id: 'sidePlank', label: 'Gainage latéral', unit: 's', group: 'test', protocol: [2, 3] },
   { id: 'sitAndReach', label: 'Souplesse (assis, mains vers les pieds)', unit: 'cm', group: 'test' },
-  { id: 'walk6', label: 'Marche de 6 minutes', unit: 'm', group: 'test' },
+  { id: 'walk6', label: 'Marche de 6 minutes', unit: 'm', group: 'test', protocol: [2] },
   { id: 'cooper', label: 'Test de Cooper (12 minutes, sportif déjà entraîné)', unit: 'm', group: 'test' },
-  { id: 'ruffier', label: 'Test de Ruffier (plus l’indice est bas, mieux c’est)', unit: '', group: 'test' },
+  { id: 'ruffier', label: 'Test de Ruffier (plus l’indice est bas, mieux c’est)', unit: '', group: 'test', protocol: [1, 2, 3] },
+  { id: 'energy', label: 'Énergie', unit: 'sur 10', group: 'feeling', usual: true },
+  { id: 'sleep', label: 'Sommeil', unit: 'sur 10', group: 'feeling', usual: true },
+  { id: 'recovery', label: 'Récupération', unit: 'sur 10', group: 'feeling', usual: true },
+  { id: 'motivation', label: 'Motivation', unit: 'sur 10', group: 'feeling', usual: true },
+  { id: 'eating', label: 'Alimentation', unit: 'sur 10', group: 'feeling' },
+  { id: 'hydration', label: 'Hydratation', unit: 'sur 10', group: 'feeling' },
 ]
 
 export const MEASURE_CATALOG: MeasureMetric[] = CATALOG.map(({ id, label, unit, group }) => ({ id, label, unit, group }))
 export const USUAL_MEASURES: MeasureMetric[] = MEASURE_CATALOG.filter((_, index) => CATALOG[index].usual)
+
+/** Repères affichés au coach à côté du champ. */
+export const MEASURE_REFERENCES: Record<string, string> = {
+  plank: 'À travailler sous 30 s, bon dès 60 s',
+  balance: 'À travailler sous 20 s, bon dès 45 s',
+  sidePlank: 'À travailler sous 20 s, bon dès 45 s',
+  pushups: 'À travailler sous 10, bon dès 20',
+}
+
+/** Ajoute les tests chiffrés d'un protocole de bilan, sans toucher aux mesures déjà choisies. */
+export function withProtocolTests(log: MeasureLog, level: number): MeasureLog {
+  const metrics = log.metrics.length > 0 ? log.metrics : USUAL_MEASURES
+  const added = MEASURE_CATALOG.filter((item, index) => CATALOG[index].protocol?.includes(level) && !metrics.some(({ id }) => id === item.id))
+  return { ...log, metrics: [...metrics, ...added] }
+}
+
+/** Un ressenti se note de 1 à 10. */
+export const isPossible = (group: MeasureGroup, value: number) => group !== 'feeling' || (value >= 1 && value <= 10)
 
 /** Le serveur renvoie `[]` à la place d'un objet vide. */
 export function normalizeMeasureLog(log: Partial<MeasureLog> | null | undefined): MeasureLog {
@@ -71,7 +96,12 @@ function points(records: Records, id: string) {
 export function measureLines(log: ClientProgramView['measureLog'], group: MeasureGroup): ChartLine[] {
   return (log?.metrics ?? [])
     .filter((metric) => metric.group === group)
-    .map((metric) => ({ label: metric.label, unit: metric.unit, points: points(log?.records ?? [], metric.id) }))
+    .map((metric): ChartLine => ({
+      label: metric.label,
+      unit: metric.unit,
+      points: points(log?.records ?? [], metric.id),
+      ...(group === 'feeling' ? { scale: [0, 10] } : {}),
+    }))
     .filter((line) => line.points.length > 0)
 }
 

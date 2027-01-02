@@ -4,6 +4,12 @@ type Phases = NonNullable<ClientProgramView['phases']>
 type LoadProgress = NonNullable<ClientProgramView['loadProgress']>
 type Nutrition = NonNullable<ClientProgramView['nutrition']>
 
+/** Courbe de charge d'un exercice, calculée par le serveur à partir des séances faites. */
+export interface SessionLoad {
+  label: string
+  points: { date: string; value: number }[]
+}
+
 /** Nombre lisible, ou null si le coach n'a rien saisi. Accepte « 22,5 » (anciens dossiers importés). */
 export function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null
@@ -32,6 +38,8 @@ export interface ChartLine {
   label: string
   unit: string
   points: { x: number; label: string; value: number }[]
+  /** Échelle imposée, quand le zéro ou une note maximale a un sens. */
+  scale?: [number, number]
 }
 
 /** Lignes de charges ayant au moins une valeur, sans les semaines vides. */
@@ -46,6 +54,33 @@ export function progressLines(lines: LoadProgress): ChartLine[] {
       }),
     }))
     .filter((line) => line.points.length > 0)
+}
+
+/** Charges lues dans les séances faites : la plus lourde de chaque séance. */
+export function sessionLoadLines(lines: SessionLoad[] | undefined): ChartLine[] {
+  return (lines ?? []).map(({ label, points }) => ({
+    label,
+    unit: 'kg',
+    points: points.map(({ date, value }) => ({
+      x: Date.parse(date) / 86_400_000,
+      label: new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }),
+      value,
+    })),
+  }))
+}
+
+/** Nombre de séances par semaine, sans la semaine en cours, pas encore finie. `weeks` : la plus récente d'abord. */
+export function attendanceLine(weeks: { monday: Date; done: number }[]): ChartLine {
+  return {
+    label: 'Séances par semaine',
+    unit: '',
+    scale: [0, Math.max(2, ...weeks.map(({ done }) => done))],
+    points: weeks.slice(1).reverse().map(({ monday, done }) => ({
+      x: monday.getTime() / 86_400_000,
+      label: `Semaine du ${monday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`,
+      value: done,
+    })),
+  }
 }
 
 /**

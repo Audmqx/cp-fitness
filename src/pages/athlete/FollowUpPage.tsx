@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ClientProgramView } from '@/api/clientApi'
 import { useClientProgram } from '@/hooks/useClientProgram'
 import { NUTRITION_NOTICE } from '@/lib/protocols'
-import { formatNumber, macroTargets, phaseWeeks, progressLines, toNumber } from '@/lib/follow-up'
+import { formatNumber, macroTargets, phaseWeeks, progressLines, sessionLoadLines, toNumber } from '@/lib/follow-up'
 import { MEASURE_GROUPS, measureLines } from '@/lib/measures'
 import { positionText, programPosition } from '@/lib/program-weeks'
 import { filledDays, weekDay } from '@/lib/schedule'
@@ -241,7 +241,7 @@ function itemMacros(item: { protein: number; carbs: number; fat: number }) {
 function ProgressView({ program }: ViewProps) {
   const groups = [
     ...MEASURE_GROUPS.map((group) => ({ title: group.label, lines: measureLines(program.measureLog, group.id) })),
-    { title: 'Charges', lines: progressLines(program.loadProgress ?? []) },
+    { title: 'Charges', lines: [...sessionLoadLines(program.sessionLoads), ...progressLines(program.loadProgress ?? [])] },
   ].filter((group) => group.lines.length > 0)
   const needsConsent = program.measureLog === null
 
@@ -258,7 +258,7 @@ function ProgressView({ program }: ViewProps) {
       ) : null}
       {groups.length > 0 ? (
         <p className="text-sm text-muted-foreground">
-          Valeurs notées par votre coach. Touchez une courbe pour voir une date. De petits écarts d’une fois à l’autre sont
+          Valeurs notées par votre coach, et charge la plus lourde de chacune de vos séances. Touchez une courbe pour voir une date. De petits écarts d’une fois à l’autre sont
           normaux : regardez plutôt la tendance.
         </p>
       ) : needsConsent ? null : (

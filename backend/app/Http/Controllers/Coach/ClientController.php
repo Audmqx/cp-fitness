@@ -10,6 +10,8 @@ use App\Mail\ClientInviteMail;
 use App\Models\Client;
 use App\Models\ClientProgram;
 use App\Services\HealthData;
+use App\Services\LoadHistory;
+use App\Services\MeasureLog;
 use App\Services\PasswordResetLinks;
 use App\Services\Photos;
 use App\Services\ProgramDefaults;
@@ -25,7 +27,7 @@ class ClientController extends Controller
 {
     public function index(Request $request)
     {
-        $clients = $request->user()->clients()->orderBy('updated_at', 'desc')->get();
+        $clients = $request->user()->clients()->withMax('workoutSessionLogs', 'performed_at')->orderBy('updated_at', 'desc')->get();
 
         return response()->json($clients->map->toSummaryArray());
     }
@@ -179,9 +181,17 @@ class ClientController extends Controller
                 'revision' => $program->revision + 1,
             ])->save();
 
+            // Le poids se note à un seul endroit : un nouveau relevé met à jour celui du profil, qui sert aux calculs.
+            $weight = MeasureLog::latestWeight($data['measureLog'] ?? []);
+
+            if ($weight !== null && $weight !== MeasureLog::latestWeight($stored['measureLog'] ?? []) && $client->hasHealthConsent() && ! $client->isMinor()) {
+                $client->update(['weight_kg' => $weight]);
+            }
+
             return response()->json([
                 ...$data,
                 'revision' => $program->revision,
+                'weightKg' => $client->toProfileArray()['weightKg'],
                 'clientVersion' => $program->clientVersion(),
                 // Le coach doit savoir si l'accord a changé pendant sa saisie.
                 'healthConsent' => $client->toProfileArray()['healthConsent'],
@@ -251,6 +261,15 @@ class ClientController extends Controller
         $logs = $client->workoutSessionLogs()->orderBy('performed_at', 'desc')->paginate(20);
 
         return response()->json($logs->through(fn ($log) => $log->toApiArray()));
+    }
+
+    public function sessionLoads(Request $request, Client $client)
+    {
+        $this->authorizeClient($request, $client);
+
+        return response()->json(LoadHistory::lines(
+            $client->workoutSessionLogs()->orderByDesc('performed_at')->orderByDesc('id')->limit(60)->get(['id', 'performed_at', 'sets']),
+        ));
     }
 
     private function file(Client $client): array
