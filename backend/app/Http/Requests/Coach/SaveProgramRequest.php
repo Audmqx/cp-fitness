@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Coach;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SaveProgramRequest extends FormRequest
@@ -22,9 +23,8 @@ class SaveProgramRequest extends FormRequest
             'measurements' => ['present', 'array'],
             // Facultatif : une page coach restée ouverte pendant une mise à jour doit pouvoir enregistrer.
             'metabolism' => ['sometimes', 'array'],
-            'nutritionAnamnesis' => ['present', 'array'],
-            'nutritionAnamnesis.allergies' => ['sometimes', 'array', 'max:150'],
-            'nutritionAnamnesis.allergies.*' => ['string', 'max:60'],
+            // Une règle « nutrition.week » ferait disparaître les autres clés de validated() : ces deux tableaux se contrôlent en entier.
+            'nutritionAnamnesis' => ['present', 'array', $this->avoidedFoods(...)],
             'healthAnamnesis' => ['present', 'array'],
             'painPoints' => ['present', 'array'],
             'postureProtocol' => ['present', 'array'],
@@ -33,13 +33,7 @@ class SaveProgramRequest extends FormRequest
             'phases' => ['present', 'array'],
             'weeklySchedule' => ['present', 'array'],
             'sessions' => ['present', 'array'],
-            'nutrition' => ['present', 'array'],
-            // Semaine type : sept jours de quatre plats (src/lib/meal-week.ts).
-            'nutrition.week' => ['sometimes', 'nullable', 'array'],
-            'nutrition.week.days' => ['required_with:nutrition.week', 'array', 'size:7'],
-            'nutrition.week.days.*' => ['array', 'size:4'],
-            'nutrition.week.days.*.*' => ['string', 'max:10'],
-            'nutrition.week.dairy' => ['required_with:nutrition.week', 'boolean'],
+            'nutrition' => ['present', 'array', $this->mealWeek(...)],
             'weeklyTracking' => ['present', 'array'],
             'loadProgress' => ['present', 'array'],
             // Facultatif, comme `metabolism`.
@@ -57,5 +51,41 @@ class SaveProgramRequest extends FormRequest
             'wellbeing' => ['present', 'array'],
             'monthlyMetrics' => ['present', 'array'],
         ];
+    }
+
+    /** Aliments à éviter : une liste de noms courts. */
+    private function avoidedFoods(string $attribute, mixed $value, Closure $fail): void
+    {
+        $foods = is_array($value) ? ($value['allergies'] ?? []) : [];
+
+        if (! is_array($foods) || count($foods) > 150 || ! self::allShortTexts($foods, 60)) {
+            $fail('La liste des aliments à éviter est illisible.');
+        }
+    }
+
+    /** Semaine type : absente, ou sept jours de quatre plats (src/lib/meal-week.ts). */
+    private function mealWeek(string $attribute, mixed $value, Closure $fail): void
+    {
+        $week = is_array($value) ? ($value['week'] ?? null) : null;
+
+        if ($week === null) {
+            return;
+        }
+
+        $days = is_array($week) ? ($week['days'] ?? null) : null;
+        $valid = is_array($days) && count($days) === 7 && is_bool($week['dairy'] ?? null);
+
+        foreach ($valid ? $days : [] as $dishes) {
+            $valid = $valid && is_array($dishes) && count($dishes) === 4 && self::allShortTexts($dishes, 10);
+        }
+
+        if (! $valid) {
+            $fail('La semaine type est illisible.');
+        }
+    }
+
+    private static function allShortTexts(array $values, int $max): bool
+    {
+        return array_all($values, fn ($value) => is_string($value) && mb_strlen($value) <= $max);
     }
 }
