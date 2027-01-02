@@ -81,6 +81,6 @@ export const COMPANY: Offer = {
   pricePrefix: 'À partir de',
   price: '120 €',
   unit: 'l’heure, sur devis',
-  forWhom: 'Pour vos équipes, de Cannes à Monaco, jusqu’à 12 personnes, tous niveaux.',
+  forWhom: 'Pour vos équipes, à Nice et ses alentours, jusqu’à 12 personnes, tous niveaux.',
   includes: ['Dans vos locaux ou à proximité', 'Déplacement compris à Nice', 'Séance unique ou régulière'],
 }
